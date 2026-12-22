@@ -77,8 +77,10 @@ import {
   getManualRecordKind,
   getManualSpecialtyDetails,
   normalizeImagingDetails,
+  parseManualAllergyFields,
   parseManualCoverageFields,
   parseManualFamilyRelationship,
+  parseManualMedicationUse,
   parseManualObservationFields,
 } from '../manualRecordBuilders';
 import {
@@ -87,6 +89,12 @@ import {
   LIBRE_CONNECTION_LOCATION,
   parseLibreViewFile,
 } from '../../diabetes/libreView';
+import type {
+  ManualAllergySeverity,
+  ManualMedicationUse,
+} from '../manualFhirDocument';
+import { vitalValueProblem } from '../knownVitals';
+import { recordListRoute } from '../addRecordPath';
 import { appendAuditLog } from '../../audit/auditLog';
 import { notifyRecordsChanged } from '../../../shared/utils/recordChangeSignal';
 
@@ -220,6 +228,13 @@ type MedicationFields = {
   dose: string;
   frequency: string;
   route: string;
+  medicationUse: ManualMedicationUse;
+  medicationStopped: string;
+};
+
+type AllergyFields = {
+  allergyReaction: string;
+  allergySeverity: ManualAllergySeverity | '';
 };
 
 type CoverageFields = {
@@ -332,6 +347,13 @@ const initialMedicationFields: MedicationFields = {
   dose: '',
   frequency: '',
   route: '',
+  medicationUse: 'taking',
+  medicationStopped: '',
+};
+
+const initialAllergyFields: AllergyFields = {
+  allergyReaction: '',
+  allergySeverity: '',
 };
 
 const initialCoverageFields: CoverageFields = {
@@ -419,25 +441,6 @@ export function useManualRecordForm(options: UseManualRecordFormOptions = {}) {
     requestedDental ||
     requestedOptometry
   );
-  // What the user pressed to get here, as a title — "Add medication". The page
-  // header used to read "Add record" whichever button you came from, so the
-  // page could not confirm it was the one you asked for. Derived from the
-  // *requested* kind, not `recordType`, which moves as soon as the form is
-  // used; each half is translated on its own because an interpolated string
-  // can never match a dictionary key.
-  const requestedTypeLabel = requestedRecordType
-    ? recordTypes.find((entry) => entry.value === requestedRecordType)?.label
-    : undefined;
-  const presetAddTitle =
-    requestedDeviceImportType === 'freestyle_libre'
-      ? t('Import device file')
-      : requestedTypeLabel
-        ? `${t('Add')} ${t(requestedTypeLabel).toLowerCase()}`
-        : requestedSpecialty === 'dental'
-          ? t('Add dental record')
-          : requestedSpecialty === 'optometry'
-            ? t('Add eye-care record')
-            : undefined;
   // Where to go when leaving the form — saved, cancelled, discarded, or the
   // record failed to load: the page named by `returnTo`, else the page you
   // were on before (a step back in history), else — only when the form was
@@ -489,7 +492,7 @@ export function useManualRecordForm(options: UseManualRecordFormOptions = {}) {
   const [failedSubmitCount, setFailedSubmitCount] = useState(0);
   const createInitialGeneralFields = (): GeneralFields => ({
     specialty: requestedSpecialty,
-    recordType: 'condition',
+    recordType: requestedRecordType ?? 'condition',
     dentalEntryKind: 'cleaning',
     optometryEntryKind: 'checkup',
     deviceImportType: requestedDeviceImportType,
@@ -522,6 +525,24 @@ export function useManualRecordForm(options: UseManualRecordFormOptions = {}) {
     familyRelationship,
     selectedTerminology,
   } = generalFields;
+  // What the user pressed to get here, as a title — "Add medication". The page
+  // header used to read "Add record" whichever button you came from, so the
+  // page could not confirm it was the one you asked for. It follows "Change
+  // record type"; each half is translated on its own because an interpolated
+  // string can never match a dictionary key.
+  const requestedTypeLabel = requestedRecordType
+    ? recordTypes.find((entry) => entry.value === recordType)?.label
+    : undefined;
+  const presetAddTitle =
+    recordType === 'device' && requestedDeviceImportType === 'freestyle_libre'
+      ? t('Import device file')
+      : requestedTypeLabel
+        ? `${t('Add')} ${t(requestedTypeLabel).toLowerCase()}`
+        : requestedSpecialty === 'dental'
+          ? t('Add dental record')
+          : requestedSpecialty === 'optometry'
+            ? t('Add eye-care record')
+            : undefined;
   const setSpecialty = (specialty: ManualSpecialty) =>
     setGeneralFields({ specialty });
   const setRecordType = (recordType: ManualRecordKind) =>
@@ -771,11 +792,26 @@ export function useManualRecordForm(options: UseManualRecordFormOptions = {}) {
     initialMedicationFields,
   );
   const setMedicationFields = trackDirty(patchMedicationFields);
-  const { dose, frequency, route } = medicationFields;
+  const { dose, frequency, route, medicationUse, medicationStopped } =
+    medicationFields;
   const setDose = (dose: string) => setMedicationFields({ dose });
   const setFrequency = (frequency: string) =>
     setMedicationFields({ frequency });
   const setRoute = (route: string) => setMedicationFields({ route });
+  const setMedicationUse = (medicationUse: ManualMedicationUse) =>
+    setMedicationFields({ medicationUse });
+  const setMedicationStopped = (medicationStopped: string) =>
+    setMedicationFields({ medicationStopped });
+  const [allergyFields, patchAllergyFields] = useReducer(
+    patchReducer<AllergyFields>,
+    initialAllergyFields,
+  );
+  const setAllergyFields = trackDirty(patchAllergyFields);
+  const { allergyReaction, allergySeverity } = allergyFields;
+  const setAllergyReaction = (allergyReaction: string) =>
+    setAllergyFields({ allergyReaction });
+  const setAllergySeverity = (allergySeverity: ManualAllergySeverity | '') =>
+    setAllergyFields({ allergySeverity });
   const [coverageFields, patchCoverageFields] = useReducer(
     patchReducer<CoverageFields>,
     initialCoverageFields,
@@ -878,6 +914,17 @@ export function useManualRecordForm(options: UseManualRecordFormOptions = {}) {
   const existingFileSet = loadedDocument?.metadata?.file_set;
   const fileMissing =
     isDocumentType && !fileData && storedFiles.length === 0 && !existingFileSet;
+  // A reading saved with no value sat in the list as if it had been taken.
+  // Eye and tooth findings keep theirs in fields of their own.
+  const valueProblem =
+    recordType === 'vital' && specialty === 'general'
+      ? vitalValueProblem(title, valueKind, value)
+      : undefined;
+  const stoppedBeforeStarted =
+    recordType === 'medicationstatement' &&
+    medicationUse === 'stopped' &&
+    medicationStopped !== '' &&
+    medicationStopped < date;
   const labRowsMissing = isNewLabEntry && completedLabRows.length === 0;
   const terminologyProfile = localConfig.terminology_profile || 'canada';
   const terminologyLanguage = localConfig.terminology_language || 'en';
@@ -895,6 +942,7 @@ export function useManualRecordForm(options: UseManualRecordFormOptions = {}) {
       });
       setObservationFields(initialObservationFields);
       setMedicationFields(initialMedicationFields);
+      setAllergyFields(initialAllergyFields);
       setCoverageFields(initialCoverageFields);
       setDocumentFileFields(initialDocumentFileFields);
       setDentalFields(initialDentalFields);
@@ -1160,6 +1208,12 @@ export function useManualRecordForm(options: UseManualRecordFormOptions = {}) {
         setDose(medication.dose);
         setFrequency(medication.frequency);
         setRoute(medication.route);
+        if (doc.data_record.resource_type === 'medicationstatement') {
+          setMedicationFields(parseManualMedicationUse(doc));
+        }
+        if (doc.data_record.resource_type === 'allergyintolerance') {
+          setAllergyFields(parseManualAllergyFields(doc));
+        }
         const coveragePatch = parseManualCoverageFields(doc);
         if (coveragePatch) setCoverageFields(coveragePatch);
         if (doc.data_record.resource_type === 'documentreference_attachment') {
@@ -1195,7 +1249,13 @@ export function useManualRecordForm(options: UseManualRecordFormOptions = {}) {
     setSubmitAttempted(true);
     if (!db || isSaving) return;
     if (recordType === 'device') return;
-    if (titleMissing || fileMissing || labRowsMissing) {
+    if (
+      titleMissing ||
+      fileMissing ||
+      labRowsMissing ||
+      valueProblem ||
+      stoppedBeforeStarted
+    ) {
       // Let the form scroll the first invalid field into view — a blocked
       // submit must never look like a silent no-op.
       setFailedSubmitCount((count) => count + 1);
@@ -1351,7 +1411,19 @@ export function useManualRecordForm(options: UseManualRecordFormOptions = {}) {
                   interpretation,
                   absentReason,
                 },
-                medication: { dose, frequency, route },
+                medication: {
+                  dose,
+                  frequency,
+                  route,
+                  use: medicationUse,
+                  stoppedOn: medicationStopped
+                    ? dayToTimestamp(medicationStopped)
+                    : undefined,
+                },
+                allergy: {
+                  reaction: allergyReaction,
+                  severity: allergySeverity,
+                },
                 coverage: {
                   memberId: coverageMemberId,
                   groupNumber: coverageGroupNumber,
@@ -1447,7 +1519,14 @@ export function useManualRecordForm(options: UseManualRecordFormOptions = {}) {
             : `${docs.length} ${t('records added')}`,
         variant: 'success',
       });
-      complete();
+      // Chosen from the general "Add record" list, there is no page it was
+      // for, so land on the list the new record is in.
+      const list =
+        !loadedDocument && !hasTypePreset && !returnTo && !options.onComplete
+          ? recordListRoute(recordType, specialty)
+          : undefined;
+      if (list) navigate(list, { replace: true });
+      else complete();
     } catch (error) {
       console.error(error);
       notifyDispatch({
@@ -1697,6 +1776,14 @@ export function useManualRecordForm(options: UseManualRecordFormOptions = {}) {
     setFrequency,
     route,
     setRoute,
+    medicationUse,
+    setMedicationUse,
+    medicationStopped,
+    setMedicationStopped,
+    allergyReaction,
+    setAllergyReaction,
+    allergySeverity,
+    setAllergySeverity,
     coverageMemberId,
     setCoverageMemberId,
     coverageGroupNumber,
@@ -1754,6 +1841,8 @@ export function useManualRecordForm(options: UseManualRecordFormOptions = {}) {
     titleMissing,
     fileMissing,
     labRowsMissing,
+    valueProblem,
+    stoppedBeforeStarted,
     isDirty,
     markClean,
     failedSubmitCount,

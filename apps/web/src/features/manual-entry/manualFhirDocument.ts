@@ -135,6 +135,7 @@ export function buildClinicalDocument({
   imagingDetails,
   observation,
   medication,
+  allergy,
   coverage,
   familyRelationship,
   linkedDocumentId,
@@ -165,11 +166,8 @@ export function buildClinicalDocument({
     interpretation: string;
     absentReason: ManualObservationAbsentReason;
   };
-  medication?: {
-    dose: string;
-    frequency: string;
-    route: string;
-  };
+  medication?: ManualMedicationInput;
+  allergy?: ManualAllergyInput;
   coverage?: ManualCoverageInput;
   familyRelationship?: string;
   linkedDocumentId?: string;
@@ -202,6 +200,7 @@ export function buildClinicalDocument({
           specialtyDetails,
           coverage,
           familyRelationship,
+          allergy,
         );
 
   return {
@@ -269,6 +268,44 @@ export function buildClinicalDocument({
           : undefined,
     },
   };
+}
+
+export type ManualMedicationUse = 'taking' | 'stopped' | 'planned';
+
+export type ManualMedicationInput = {
+  dose: string;
+  frequency: string;
+  route: string;
+  use?: ManualMedicationUse;
+  /** The day it was stopped, as a timestamp, when known. */
+  stoppedOn?: string;
+};
+
+export type ManualAllergySeverity = 'mild' | 'moderate' | 'severe';
+
+export type ManualAllergyInput = {
+  reaction: string;
+  severity: ManualAllergySeverity | '';
+};
+
+/** `completed` is how DSTU2 says a medication is no longer taken. */
+const MEDICATION_STATUS: Record<ManualMedicationUse, string> = {
+  taking: 'active',
+  stopped: 'completed',
+  planned: 'intended',
+};
+
+function buildAllergyReaction(allergy?: ManualAllergyInput) {
+  const reaction = allergy?.reaction.trim();
+  const severity = allergy?.severity || undefined;
+  if (!reaction && !severity) return undefined;
+  return [
+    {
+      // A reaction must say what happened, even when only its severity is known.
+      manifestation: [{ text: reaction || 'Reaction not described' }],
+      severity,
+    },
+  ];
 }
 
 export type ManualCoverageInput = {
@@ -352,15 +389,12 @@ function buildManualFhirEntry(
     interpretation: string;
     absentReason: ManualObservationAbsentReason;
   },
-  medication?: {
-    dose: string;
-    frequency: string;
-    route: string;
-  },
+  medication?: ManualMedicationInput,
   terminology?: TerminologyEntry,
   specialtyDetails?: ManualSpecialtyDetails,
   coverage?: ManualCoverageInput,
   familyRelationship?: string,
+  allergy?: ManualAllergyInput,
 ) {
   if (recordType === 'coverage' && coverage) {
     return buildManualCoverageEntry(id, title, notes, coverage);
@@ -398,6 +432,12 @@ function buildManualFhirEntry(
     absentReason: 'pending' as ManualObservationAbsentReason,
   };
   const vitalCoding = terminology ?? knownVitalCoding(recordType, title);
+  const medicationUse =
+    recordType === 'medicationstatement'
+      ? medication?.use ?? 'taking'
+      : undefined;
+  const stoppedOn =
+    medicationUse === 'stopped' ? medication?.stoppedOn : undefined;
   const medicationData = medication ?? { dose: '', frequency: '', route: '' };
   const hasMedicationDetail =
     recordType === 'medicationstatement' &&
@@ -470,12 +510,21 @@ function buildManualFhirEntry(
           ? buildVisionLensSpecification(specialtyDetails)
           : undefined,
       recordedDate: date,
-      effectiveDateTime: date,
+      effectiveDateTime: stoppedOn ? undefined : date,
+      effectivePeriod: stoppedOn ? { start: date, end: stoppedOn } : undefined,
+      reaction:
+        recordType === 'allergyintolerance'
+          ? buildAllergyReaction(allergy)
+          : undefined,
       date,
       issued: date,
       status:
         dentalFhirStatus(recordType, specialtyDetails) ??
-        (recordType === 'careplan' ? 'active' : 'final'),
+        (medicationUse
+          ? MEDICATION_STATUS[medicationUse]
+          : recordType === 'careplan' || recordType === 'allergyintolerance'
+            ? 'active'
+            : 'final'),
       clinicalStatus: dentalClinicalStatus(recordType, specialtyDetails),
       class: recordType === 'encounter' ? 'manual' : undefined,
       location:
@@ -719,7 +768,10 @@ function buildObservationValue(
   }
 
   if (observationData.valueKind === 'quantity') {
-    const numericValue = Number(parsedQuantity.value);
+    // "37,5" is thirty-seven and a half on much of the world's keypads.
+    const numericValue = Number(
+      parsedQuantity.value.replace(/^(-?\d+),(\d{1,2})$/, '$1.$2'),
+    );
     if (Number.isFinite(numericValue)) {
       return {
         valueQuantity: {

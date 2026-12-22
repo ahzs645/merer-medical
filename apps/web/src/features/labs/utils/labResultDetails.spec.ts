@@ -1,4 +1,5 @@
 import { ClinicalDocument } from '../../../models/clinical-document/ClinicalDocument.type';
+import { labResultFlag } from './labFlag';
 import { getLabGroupInsight, getLabResultDetail } from './labResultDetails';
 
 function lab(
@@ -149,5 +150,41 @@ describe('labResultDetails', () => {
     expect(getLabGroupInsight(group, reports).distinctPerformers).toEqual([
       'AHS Calgary Lab',
     ]);
+  });
+});
+
+describe('one status for one result', () => {
+  const status = (resource: any) =>
+    getLabResultDetail(lab('x', { code: { text: 'LYMPHS' }, ...resource }));
+
+  it('says there is no range rather than "In range"', () => {
+    expect(status({ valueQuantity: { value: 5 } })).toMatchObject({
+      status: 'unknown',
+      statusLabel: 'No range',
+    });
+  });
+
+  it.each([
+    [{ low: { value: 1 }, high: { value: 3 } }, 'high'],
+    [{ high: { value: 3 } }, 'high'],
+    [{ low: { value: 6 } }, 'low'],
+    [{ text: '< 5' }, 'high'],
+    [{ low: { value: 1 }, high: { value: 9 } }, 'normal'],
+  ])('measures 5 against %j', (range, expected) => {
+    const resource = { valueQuantity: { value: 5 }, referenceRange: [range] };
+    expect(status(resource).status).toBe(expected);
+    // The table asks the same question through the enrichment module.
+    const document = lab('x', { code: { text: 'LYMPHS' }, ...resource });
+    expect(labResultFlag(document)).toBe(expected);
+  });
+
+  it('keeps a flag the lab raised, even inside the printed range', () => {
+    expect(
+      status({
+        valueQuantity: { value: 2 },
+        referenceRange: [{ low: { value: 1 }, high: { value: 3 } }],
+        interpretation: [{ coding: [{ code: 'HH' }] }],
+      }).status,
+    ).toBe('high');
   });
 });

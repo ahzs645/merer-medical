@@ -8,6 +8,10 @@ import {
   ManualObservationAbsentReason,
   ManualObservationValueKind,
 } from './clinicalTerminology';
+import type {
+  ManualAllergySeverity,
+  ManualMedicationUse,
+} from './manualFhirDocument';
 import { ManualRecordKind } from './manualRecordTypes';
 
 export function normalizeAbsentReason(
@@ -98,7 +102,11 @@ export function parseManualObservationFields(
   }
 
   const observationValue = getManualObservationValue(doc);
-  if (observationValue) {
+  if (parsed.valueKind === 'string' || parsed.valueKind === 'coded') {
+    // Words are one value: splitting them put half in the Unit box.
+    parsed.value = observationValue;
+    parsed.unit = '';
+  } else if (observationValue && parsed.valueKind === 'quantity') {
     const [first, ...rest] = observationValue.split(' ');
     parsed.value = first;
     parsed.unit = rest.join(' ');
@@ -170,4 +178,51 @@ export function parseManualFamilyRelationship(doc: ClinicalDocument): string {
     }
   ).resource;
   return familyResource?.relationship?.text || '';
+}
+
+export function parseManualMedicationUse(doc: ClinicalDocument): {
+  medicationUse: ManualMedicationUse;
+  medicationStopped: string;
+} {
+  const resource = (
+    doc.data_record.raw as {
+      resource?: { status?: string; effectivePeriod?: { end?: string } };
+    }
+  ).resource;
+  const status = resource?.status;
+  const end = resource?.effectivePeriod?.end;
+  return {
+    medicationUse:
+      status === 'intended'
+        ? 'planned'
+        : status === 'completed' || status === 'stopped' || end
+          ? 'stopped'
+          : 'taking',
+    medicationStopped: end ? end.slice(0, 10) : '',
+  };
+}
+
+export function parseManualAllergyFields(doc: ClinicalDocument): {
+  allergyReaction: string;
+  allergySeverity: ManualAllergySeverity | '';
+} {
+  const reaction = (
+    doc.data_record.raw as {
+      resource?: {
+        reaction?: Array<{
+          manifestation?: Array<{ text?: string }>;
+          severity?: string;
+        }>;
+      };
+    }
+  ).resource?.reaction?.[0];
+  const text = reaction?.manifestation?.[0]?.text || '';
+  const severity = reaction?.severity;
+  return {
+    allergyReaction: text === 'Reaction not described' ? '' : text,
+    allergySeverity:
+      severity === 'mild' || severity === 'moderate' || severity === 'severe'
+        ? severity
+        : '',
+  };
 }

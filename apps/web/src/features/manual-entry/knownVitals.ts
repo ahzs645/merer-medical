@@ -1,3 +1,4 @@
+import type { ManualObservationValueKind } from './clinicalTerminology';
 import type { ClinicalManualRecordKind } from './manualRecordTypes';
 
 export const LOINC_SYSTEM = 'http://loinc.org';
@@ -41,6 +42,33 @@ export function knownVitalCoding(
   return match
     ? { system: LOINC_SYSTEM, code: match[1], display: match[2] }
     : undefined;
+}
+
+export function isBloodPressureName(title: string): boolean {
+  return knownVitalCoding('vital', title)?.code === BLOOD_PRESSURE;
+}
+
+/** What stops this reading from being saved, or nothing. */
+export function vitalValueProblem(
+  title: string,
+  valueKind: ManualObservationValueKind,
+  value: string,
+): string | undefined {
+  if (valueKind === 'absent') return undefined;
+  if (isBloodPressureName(title) && valueKind === 'quantity') {
+    const coding = knownVitalCoding('vital', title);
+    return parseBloodPressure(coding, value)
+      ? undefined
+      : 'Enter both numbers, such as 120 and 80, or tick Not measured.';
+  }
+  if (!value.trim()) return 'Enter the reading, or tick Not measured.';
+  if (
+    valueKind === 'quantity' &&
+    !/^(<=|>=|<|>)?\s*-?\d+(\.\d+|,\d{1,2})?$/.test(value.trim())
+  ) {
+    return 'Enter a number. For words, choose Text under More details.';
+  }
+  return undefined;
 }
 
 /** "120/80" as its two readings, when the record is a blood pressure. */

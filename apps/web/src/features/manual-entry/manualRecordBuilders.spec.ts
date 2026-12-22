@@ -8,7 +8,11 @@ import {
   buildSpecialtyDetails,
   getManualSpecialtyDetails,
   normalizeAbsentReason,
+  parseManualAllergyFields,
+  parseManualMedicationUse,
 } from './manualRecordBuilders';
+import { normalizeMedicationDocument } from '../medications/medicationNormalizer';
+import { toMedicationViewItem } from '../medications/medicationViewModel';
 
 /** The predicate VitalsTab selects observations with (VitalsTab.tsx). */
 function isVitalSign(resource: Record<string, unknown>): boolean {
@@ -444,5 +448,93 @@ describe('manual dental records read back as entered', () => {
       },
     });
     expect(resourceOf(doc).clinicalStatus.coding[0].code).toBe('resolved');
+  });
+});
+
+describe('what a typed medication, allergy or vital keeps', () => {
+  const build = (
+    overrides: Partial<Parameters<typeof buildClinicalDocument>[0]>,
+  ) =>
+    buildClinicalDocument({
+      connectionId: 'c',
+      userId: 'u',
+      recordType: 'medicationstatement',
+      recordDate: '2026-02-03T10:00:00.000Z',
+      title: 'Metformin',
+      notes: '',
+      fileName: '',
+      fileContentType: '',
+      ...overrides,
+    });
+  const medication = (
+    use: 'taking' | 'stopped' | 'planned',
+    stoppedOn?: string,
+  ) =>
+    build({
+      medication: {
+        dose: '10 mg',
+        frequency: 'twice daily',
+        route: '',
+        use,
+        stoppedOn,
+      },
+    });
+
+  it.each([
+    ['taking', 'active', 'current'],
+    ['stopped', 'stopped', 'stopped'],
+    ['planned', 'intended', 'planned'],
+  ] as const)(
+    'files one marked %s under the right heading',
+    (use, status, group) => {
+      const doc = medication(use);
+      const item = toMedicationViewItem(normalizeMedicationDocument(doc)!);
+      expect(item).toMatchObject({ status, group });
+      expect(item.reconciliationState).not.toBe('needs-review');
+      expect(parseManualMedicationUse(doc).medicationUse).toBe(use);
+    },
+  );
+
+  it('keeps the day it was stopped, there and back', () => {
+    const doc = medication('stopped', '2026-03-04T10:00:00.000Z');
+    expect(parseManualMedicationUse(doc)).toEqual({
+      medicationUse: 'stopped',
+      medicationStopped: '2026-03-04',
+    });
+    expect(normalizeMedicationDocument(doc)).toMatchObject({
+      startDate: '2026-02-03T10:00:00.000Z',
+      stopDate: '2026-03-04T10:00:00.000Z',
+    });
+  });
+
+  it('counts one typed before the question existed as current, for review', () => {
+    const doc = medication('taking');
+    resourceOf(doc)['status'] = 'final';
+    const item = toMedicationViewItem(normalizeMedicationDocument(doc)!);
+    expect(item).toMatchObject({
+      group: 'current',
+      reconciliationState: 'needs-review',
+    });
+  });
+
+  it('keeps what an allergy did and how bad it was, there and back', () => {
+    const doc = build({
+      recordType: 'allergyintolerance',
+      title: 'Penicillin',
+      allergy: { reaction: ' Hives ', severity: 'severe' },
+    });
+    expect(resourceOf(doc)).toMatchObject({
+      status: 'active',
+      reaction: [{ manifestation: [{ text: 'Hives' }], severity: 'severe' }],
+    });
+    expect(parseManualAllergyFields(doc)).toEqual({
+      allergyReaction: 'Hives',
+      allergySeverity: 'severe',
+    });
+    const bare = build({
+      recordType: 'allergyintolerance',
+      allergy: { reaction: '', severity: '' },
+    });
+    expect(resourceOf(bare)['reaction']).toBeUndefined();
   });
 });

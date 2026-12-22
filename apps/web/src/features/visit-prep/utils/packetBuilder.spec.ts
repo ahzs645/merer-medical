@@ -85,4 +85,26 @@ describe('buildPacket', () => {
     ]).labs;
     expect(lab.detail).toContain('though within the range it printed');
   });
+
+  it('prints instructions as written, with how often', () => {
+    const [medication] = buildPacket([
+      record('medicationstatement', {
+        status: 'active',
+        dosage: [
+          {
+            text: 'take 0.5-1 tablet',
+            timing: { code: { text: 'twice daily' } },
+          },
+        ],
+      }),
+    ]).medications;
+    expect(medication.detail).toBe('Active | take 0.5-1 tablet | twice daily');
+  });
+
+  it('leaves out a medication that has not been started', () => {
+    expect(
+      buildPacket([record('medicationstatement', { status: 'intended' })])
+        .medications,
+    ).toEqual([]);
+  });
 });

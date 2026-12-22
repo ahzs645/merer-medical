@@ -29,6 +29,7 @@ import {
 
 import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvider';
 import { Routes as AppRoutes } from '../../Routes';
+import { UTILITY_TOOLS } from '../../features/utilities/utilityTools';
 import { ALL_RECORD_CATEGORIES } from '../../features/records/recordCategories';
 import { resourceTypeLabel } from '../utils/resourceTypeLabels';
 import { useRecordSearch, type RecordSearchHit } from './useRecordSearch';
@@ -54,7 +55,7 @@ const COMMAND_ITEMS: CommandPaletteItem[] = [
     title: 'Summary',
     description: 'Current health snapshot',
     route: AppRoutes.Summary,
-    keywords: ['overview', 'health summary', 'wallet card', 'conditions'],
+    keywords: ['overview', 'health summary', 'conditions'],
     icon: QueueListIcon,
   },
   {
@@ -211,6 +212,18 @@ const COMMAND_ITEMS: CommandPaletteItem[] = [
 // (Vitals, Allergies, Immunizations, Visits, Referrals, Procedures, Goals,
 // Histories, Insurance, Providers, All results, …) is searchable too. Derived
 // from the same category config the hub/side nav use, so it stays in sync.
+const UTILITY_KEYWORDS: Record<string, string[]> = {
+  [AppRoutes.WalletCard]: ['emergency card', 'blood type', 'allergies', 'ice'],
+  [AppRoutes.HealthMaintenance]: [
+    'screening',
+    'vaccines due',
+    'overdue',
+    'reminders',
+    'checkup',
+  ],
+  [AppRoutes.GrowthCharts]: ['percentile', 'height', 'child', 'bmi'],
+  [AppRoutes.RecordExport]: ['download', 'fhir', 'backup', 'copy'],
+};
 const curatedRoutes = new Set(COMMAND_ITEMS.map((item) => item.route));
 const ALL_COMMAND_ITEMS: CommandPaletteItem[] = [
   ...COMMAND_ITEMS,
@@ -223,6 +236,17 @@ const ALL_COMMAND_ITEMS: CommandPaletteItem[] = [
     keywords: [],
     icon: category.icon,
   })),
+  // The remaining tools, from the list the Utilities page uses: Wallet card,
+  // Health maintenance, Growth charts and Export could not be found here.
+  ...UTILITY_TOOLS.filter((tool) => !curatedRoutes.has(tool.to)).map(
+    (tool) => ({
+      title: tool.label,
+      description: tool.description,
+      route: tool.to,
+      keywords: UTILITY_KEYWORDS[tool.to] ?? [],
+      icon: tool.icon,
+    }),
+  ),
   // Specialty sub-pages (Dental → Chart & teeth, Optometry → Exams, …), so
   // deep workspace destinations are searchable too. Overview pages are skipped
   // because the category entry above already points at the same route.

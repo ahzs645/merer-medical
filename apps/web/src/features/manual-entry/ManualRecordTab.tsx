@@ -1,3 +1,5 @@
+import { useLocation } from 'react-router-dom';
+
 import { AppPage } from '../../shared/components/AppPage';
 import { ConfirmDeleteDialog } from '../../shared/components/ConfirmDeleteDialog';
 import { useUnsavedChangesGuard } from '../../shared/hooks/useUnsavedChangesGuard';
@@ -6,7 +8,13 @@ import { ALL_RECORD_CATEGORIES } from '../records/recordCategories';
 import { ManualRecordForm } from './ManualRecordForm';
 import { useManualRecordForm } from './hooks/useManualRecordForm';
 
+/** A link to another "Add …" from here starts that form, not this one renamed. */
 export function ManualRecordTab() {
+  const { pathname, search } = useLocation();
+  return <ManualRecordPage key={`${pathname}${search}`} />;
+}
+
+function ManualRecordPage() {
   const form = useManualRecordForm();
   const { t, isEditing, presetAddTitle, returnTo, isDirty, markClean } = form;
   const unsaved = useUnsavedChangesGuard({ isDirty, markClean });

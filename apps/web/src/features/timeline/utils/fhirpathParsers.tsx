@@ -130,25 +130,37 @@ function withoutNegatedFindings(text: string): string {
     );
 }
 
+/** The lab's own flag, or nothing when it did not state one. */
+export function getStatedInterpretationFlag(
+  item: ClinicalDocument<BundleEntry<Observation>>,
+): ObservationInterpretationFlag | undefined {
+  const stated = getInterpretationValues(getFhirResource<any>(item)).join(' ');
+  const interpretationValues = withoutNegatedFindings(stated);
+
+  if (/\b(low|below|decreased|l|ll|lu)\b/.test(interpretationValues)) {
+    return 'low';
+  }
+  if (
+    /\b(high|above|elevated|increased|h|hh|hu)\b/.test(interpretationValues)
+  ) {
+    return 'high';
+  }
+  if (/\b(borderline|indeterminate|ind)\b/.test(interpretationValues)) {
+    return 'borderline';
+  }
+  if (
+    /\b(abnormal|positive|detected|a|aa|pos|det)\b/.test(interpretationValues)
+  ) {
+    return 'abnormal';
+  }
+  return stated.trim() ? 'normal' : undefined;
+}
+
 export function getObservationInterpretationFlag(
   item: ClinicalDocument<BundleEntry<Observation>>,
 ): ObservationInterpretationFlag {
-  const resource = getFhirResource<any>(item);
-  const interpretationValues = withoutNegatedFindings(
-    getInterpretationValues(resource).join(' '),
-  );
-
-  if (/\b(low|below|decreased|l)\b/.test(interpretationValues)) return 'low';
-  if (/\b(high|above|elevated|increased|h)\b/.test(interpretationValues)) {
-    return 'high';
-  }
-  if (/\b(borderline|indeterminate)\b/.test(interpretationValues)) {
-    return 'borderline';
-  }
-  if (/\b(abnormal|positive|detected|a)\b/.test(interpretationValues)) {
-    return 'abnormal';
-  }
-
+  const stated = getStatedInterpretationFlag(item);
+  if (stated && stated !== 'normal') return stated;
   return isOutOfRangeResult(item) ? 'abnormal' : 'normal';
 }
 /**
@@ -164,15 +176,14 @@ export function isOutOfRangeResult(
   const high = resource?.referenceRange?.[0]?.high?.value;
   const value = resource?.valueQuantity?.value;
 
-  if (
-    low !== undefined &&
-    high !== undefined &&
-    value !== undefined &&
-    !isNaN(Number(low)) &&
-    !isNaN(Number(high)) &&
-    !isNaN(Number(value))
-  ) {
-    return value < low || value > high;
+  if (value === undefined || value === null || Number.isNaN(Number(value))) {
+    return false;
   }
-  return false;
+  // A range may have only one end: "under 5" is still a limit.
+  const isNumber = (limit: unknown) =>
+    limit !== undefined && limit !== null && !Number.isNaN(Number(limit));
+  return (
+    (isNumber(low) && Number(value) < Number(low)) ||
+    (isNumber(high) && Number(value) > Number(high))
+  );
 }

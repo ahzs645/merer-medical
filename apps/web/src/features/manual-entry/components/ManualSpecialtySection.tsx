@@ -115,23 +115,15 @@ export function ManualSpecialtySection({
     isDeviceImportType,
   } = form;
 
-  // The panel exists to say the selects inside it belong together. With the
-  // general section chosen there is only one, so the box groups nothing and
-  // reads as a stray container around a dropdown that sits under an unboxed
-  // one.
   const hasSubKind = specialty === 'dental' || specialty === 'optometry';
   const dentalShows = dentalFieldsFor(dentalEntryKind);
   const statusOptions = dentalStatusOptions(dentalEntryKind, dentalStatus);
 
-  return !isDeviceImportType ? (
-    <div
-      className={
-        hasSubKind ? 'rounded-md border border-gray-200 bg-gray-50 p-4' : ''
-      }
-    >
-      {/* Two columns only when a second select shares the row; alone, a
-          half-width Section sat ragged under a full-width Type and Name. */}
-      <div className={`grid gap-4 ${hasSubKind ? 'sm:grid-cols-2' : ''}`}>
+  // The picker already offers Dental and Eye care. On every other form this
+  // was a "Section: General medical" dropdown above the first question.
+  return !isDeviceImportType && hasSubKind ? (
+    <div className="rounded-md border border-gray-200 bg-gray-50 p-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label
             htmlFor="manual-record-specialty"
@@ -419,12 +411,14 @@ export function ManualSpecialtySection({
               />
               <SpecialtyTextInput
                 label={t('Aligner current')}
+                inputMode="numeric"
                 value={alignerCurrent}
                 placeholder={t('e.g. 8')}
                 onChange={setAlignerCurrent}
               />
               <SpecialtyTextInput
                 label={t('Aligner total')}
+                inputMode="numeric"
                 value={alignerTotal}
                 placeholder={t('e.g. 24')}
                 onChange={setAlignerTotal}
@@ -519,6 +513,7 @@ export function ManualSpecialtySection({
                 />
                 <PrescriptionInput
                   label={t('OD axis')}
+                  inputMode="numeric"
                   value={odAxis}
                   onChange={setOdAxis}
                 />
@@ -529,6 +524,7 @@ export function ManualSpecialtySection({
                 />
                 <PrescriptionInput
                   label={t('PD')}
+                  inputMode="decimal"
                   value={pd}
                   onChange={setPd}
                 />
@@ -544,6 +540,7 @@ export function ManualSpecialtySection({
                 />
                 <PrescriptionInput
                   label={t('OS axis')}
+                  inputMode="numeric"
                   value={osAxis}
                   onChange={setOsAxis}
                 />
@@ -579,12 +576,14 @@ export function ManualSpecialtySection({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <PrescriptionInput
                 label={t('OD IOP')}
+                inputMode="decimal"
                 value={iopOd}
                 placeholder="14"
                 onChange={setIopOd}
               />
               <PrescriptionInput
                 label={t('OS IOP')}
+                inputMode="decimal"
                 value={iopOs}
                 placeholder="15"
                 onChange={setIopOs}

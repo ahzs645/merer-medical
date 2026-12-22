@@ -29,6 +29,9 @@ const NON_TEXT_INPUTS = new Set([
   'submit',
 ]);
 
+/** Long enough for the tap that took focus away to land and be handled. */
+const TAP_SETTLE_MS = 400;
+
 /** A keyboard takes far more than this; browser toolbars take less. */
 const KEYBOARD_MIN_HEIGHT = 150;
 
@@ -50,6 +53,16 @@ export function useSoftKeyboardOpen(): boolean {
     let width = window.innerWidth;
     let tallest = 0;
 
+    // A tap on Save first takes focus out of the field. Bringing the bars back
+    // in that same moment moved Save from under the finger, and the tap was
+    // lost. So once the keyboard is up, focus alone never closes it here: wait
+    // for the screen to grow back, or for the tap to be over.
+    let closing: number | undefined;
+    const close = () => {
+      closing = undefined;
+      setOpen(false);
+    };
+
     const measure = () => {
       const height = viewport?.height ?? window.innerHeight;
       if (window.innerWidth !== width) {
@@ -57,10 +70,14 @@ export function useSoftKeyboardOpen(): boolean {
         tallest = 0;
       }
       tallest = Math.max(tallest, height);
-      setOpen(
-        isTextEntry(document.activeElement) &&
-          tallest - height > KEYBOARD_MIN_HEIGHT,
-      );
+      const covered = tallest - height > KEYBOARD_MIN_HEIGHT;
+      window.clearTimeout(closing);
+      closing = undefined;
+      if (covered && !isTextEntry(document.activeElement)) {
+        closing = window.setTimeout(close, TAP_SETTLE_MS);
+      } else {
+        setOpen(covered);
+      }
     };
 
     measure();
@@ -71,6 +88,7 @@ export function useSoftKeyboardOpen(): boolean {
     const onFocusOut = () => window.setTimeout(measure, 0);
     document.addEventListener('focusout', onFocusOut);
     return () => {
+      window.clearTimeout(closing);
       viewport?.removeEventListener('resize', measure);
       window.removeEventListener('resize', measure);
       document.removeEventListener('focusin', measure);

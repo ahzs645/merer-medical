@@ -527,6 +527,17 @@ function MedicationCard({ item }: { item: MedicationViewItem }) {
   // often. Desktop has the width to show the fields at a glance, so only the
   // history and record details wait behind the toggle there.
   const summary = [item.dose, item.frequency].filter(Boolean).join(' · ');
+  const cardDate =
+    item.status === 'stopped' && item.stopDate
+      ? { label: 'Stopped', date: item.stopDate }
+      : item.startDate
+        ? {
+            label: item.status === 'intended' ? 'Planned' : 'Started',
+            date: item.startDate,
+          }
+        : item.stopDate
+          ? { label: 'Stopped', date: item.stopDate }
+          : undefined;
   const showAdherence = Boolean(item.adherence && item.adherence !== 'unknown');
   const hasFields = Boolean(
     item.dose || item.frequency || item.route || showAdherence,
@@ -543,16 +554,18 @@ function MedicationCard({ item }: { item: MedicationViewItem }) {
             <Badge tone={statusTone(item.status)}>
               {humanize(item.status)}
             </Badge>
-            <Badge>{humanize(item.category || item.resourceType)}</Badge>
+            {item.category !== 'unknown' && (
+              <Badge>{humanize(item.category)}</Badge>
+            )}
             <ReconciliationBadge state={item.reconciliationState} />
           </div>
         </div>
         {/* A bare date did not say what happened on it. */}
-        {(item.startDate || item.stopDate) && (
+        {cardDate && (
           <div className="shrink-0 text-xs text-gray-500 sm:text-end">
-            {t(item.startDate ? 'Started' : 'Stopped')}{' '}
+            {t(cardDate.label)}{' '}
             <span className="text-sm text-gray-700 sm:block">
-              {formatDate(item.startDate || item.stopDate)}
+              {formatDate(cardDate.date)}
             </span>
           </div>
         )}
@@ -687,8 +700,12 @@ function DetailPanel({ item }: { item: MedicationViewItem }) {
     <div className="rounded-md border border-gray-200 bg-gray-50 p-3">
       <h4 className="text-sm font-semibold text-gray-900">Record details</h4>
       <dl className="mt-3 grid gap-3">
-        {item.startDate && <Detail label="Start date" value={item.startDate} />}
-        {item.stopDate && <Detail label="Stop date" value={item.stopDate} />}
+        {item.startDate && (
+          <Detail label="Start date" value={formatDate(item.startDate)} />
+        )}
+        {item.stopDate && (
+          <Detail label="Stop date" value={formatDate(item.stopDate)} />
+        )}
         <Detail label="FHIR resource" value={humanize(item.resourceType)} />
       </dl>
       {item.nutritionFacts.length > 0 && (

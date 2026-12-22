@@ -3,13 +3,22 @@ export function ManualTextInput({
   value,
   placeholder,
   onChange,
+  id: givenId,
+  inputMode,
+  type = 'text',
 }: {
   label: string;
   value: string;
   placeholder?: string;
   onChange: (value: string) => void;
+  /** Labels are translated, so give one where the id must stay put. */
+  id?: string;
+  inputMode?: 'numeric' | 'decimal';
+  type?: 'text' | 'tel';
 }) {
-  const id = `manual-record-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+  const id =
+    givenId ??
+    `manual-record-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
   return (
     <div>
       <label htmlFor={id} className="block text-sm font-semibold text-gray-900">
@@ -17,7 +26,8 @@ export function ManualTextInput({
       </label>
       <input
         id={id}
-        type="text"
+        type={type}
+        inputMode={inputMode}
         value={value}
         placeholder={placeholder}
         onChange={(event) => onChange(event.target.value)}

@@ -49,7 +49,15 @@ export function normalizeMedicationDocument(
   const codes = getMedicationCodes(resource);
   const notes = getNotes(resource);
   const sourceExcerpts = getSourceExcerpts(document, resource, notes);
-  const status = normalizeStatus(resourceType, getRawStatus(resource));
+  // Typed here, the person has answered whether they take it.
+  const typedHere =
+    (document.data_record?.raw as AnyRecord | undefined)?.manual_kind ===
+    'medicationstatement';
+  const recordedStatus = normalizeStatus(resourceType, getRawStatus(resource));
+  // DSTU2 has only `completed` for a medication no longer taken; the form's
+  // word for it was Stopped.
+  const status =
+    typedHere && recordedStatus === 'completed' ? 'stopped' : recordedStatus;
   const startDate = getStartDate(document, resource);
   const stopDate = getStopDate(resource, status);
   const category = getCategory(resource);
@@ -89,7 +97,8 @@ export function normalizeMedicationDocument(
       status,
       adherence,
       notes,
-      adherenceIsAnswered(resource, status),
+      adherenceIsAnswered(resource, status) ||
+        (typedHere && getRawStatus(resource) !== 'final'),
     ),
   };
 
@@ -184,6 +193,10 @@ function normalizeStatus(
   ) {
     return normalized as MedicationTimelineStatus;
   }
+
+  // Typed into this app before the form asked. It described itself as for a
+  // medication you take, so it is current, and still flagged for review.
+  if (normalized === 'final') return 'active';
 
   if (['draft', 'requested', 'intended', 'planned'].includes(normalized)) {
     return 'intended';

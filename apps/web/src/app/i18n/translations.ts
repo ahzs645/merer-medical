@@ -127,6 +127,48 @@ export const arabicTranslations: Record<string, string> = {
   Eye: 'العين',
   Values: 'القيم',
   Severity: 'الخطورة',
+  'This is before the day it was started.': 'هذا قبل يوم البدء.',
+  'Call in an emergency': 'اتصل في حالة الطوارئ',
+  'Edit emergency details': 'تعديل تفاصيل الطوارئ',
+  'Add an emergency contact, blood type and critical notes':
+    'أضف جهة اتصال للطوارئ وفصيلة الدم وملاحظات مهمة',
+  'Shown on the wallet card. Nothing is published.':
+    'تظهر على بطاقة المحفظة. لا يُنشر أي شيء.',
+  'Names and contact details only. This gives nobody access.':
+    'أسماء ووسائل اتصال فقط. هذا لا يمنح أحدًا حق الوصول.',
+  'A file to give to someone yourself. Nothing is sent.':
+    'ملف تعطيه لشخص ما بنفسك. لا يُرسل أي شيء.',
+  'Note who received a copy and what you sent.':
+    'سجّل من استلم نسخة وما الذي أرسلته.',
+  'Open the wallet card': 'فتح بطاقة المحفظة',
+  'No range': 'لا يوجد نطاق',
+  'Taking now': 'أتناوله الآن',
+  'Planned start': 'بداية مخطط لها',
+  'Are you taking it?': 'هل تتناوله؟',
+  'Stopped on': 'توقف في',
+  optional: 'اختياري',
+  Mild: 'خفيف',
+  Moderate: 'متوسط',
+  Severe: 'شديد',
+  'Not sure': 'غير متأكد',
+  'What happened?': 'ماذا حدث؟',
+  'e.g. hives, swelling, trouble breathing': 'مثل: شرى، تورم، صعوبة في التنفس',
+  'How bad was it?': 'ما مدى شدته؟',
+  'Not sure? A close guess is fine.': 'غير متأكد؟ يكفي تقدير قريب.',
+  'Imaging details': 'تفاصيل التصوير',
+  'More details': 'مزيد من التفاصيل',
+  'Not measured': 'لم يُقَس',
+  Number: 'رقم',
+  Reason: 'السبب',
+  'e.g. never, or 10 a day until 2019': 'مثل: أبدًا، أو 10 يوميًا حتى 2019',
+  'Systolic (top)': 'الرقم العلوي (الانقباضي)',
+  'Diastolic (bottom)': 'الرقم السفلي (الانبساطي)',
+  'Enter both numbers, such as 120 and 80, or tick Not measured.':
+    'أدخل الرقمين، مثل 120 و80، أو حدّد «لم يُقَس».',
+  'Enter the reading, or tick Not measured.':
+    'أدخل القراءة، أو حدّد «لم يُقَس».',
+  'Enter a number. For words, choose Text under More details.':
+    'أدخل رقمًا. للكلمات، اختر «نص» ضمن «مزيد من التفاصيل».',
   'Checking your medications…': 'جارٍ فحص أدويتك…',
   'Interaction checks are on, but the interaction list is not loaded, so nothing was checked.':
     'فحص التداخلات مفعّل، لكن قائمة التداخلات غير محمّلة، لذلك لم يُفحص شيء.',

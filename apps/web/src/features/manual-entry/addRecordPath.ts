@@ -74,3 +74,32 @@ export function formExitTarget(
   if (locationKey !== 'default') return -1;
   return AppRoutes.Timeline;
 }
+
+const RECORD_LISTS: Partial<Record<ManualRecordKind, AppRoutes>> = {
+  condition: AppRoutes.Conditions,
+  visionprescription: AppRoutes.OptometryPrescriptions,
+  medicationstatement: AppRoutes.Medications,
+  immunization: AppRoutes.Immunizations,
+  procedure: AppRoutes.Procedures,
+  allergyintolerance: AppRoutes.Allergies,
+  familymemberhistory: AppRoutes.Histories,
+  socialhistory: AppRoutes.Histories,
+  encounter: AppRoutes.Encounters,
+  careplan: AppRoutes.CarePlans,
+  goal: AppRoutes.Goals,
+  coverage: AppRoutes.Insurance,
+  servicerequest: AppRoutes.Referrals,
+  document: AppRoutes.Documents,
+  lab: AppRoutes.Labs,
+  vital: AppRoutes.Vitals,
+};
+
+/** The page that lists this kind of record. */
+export function recordListRoute(
+  type: ManualRecordKind,
+  specialty: 'general' | 'dental' | 'optometry',
+): string | undefined {
+  if (specialty === 'dental') return AppRoutes.DentalRecords;
+  if (specialty === 'optometry') return AppRoutes.OptometryRecords;
+  return RECORD_LISTS[type];
+}

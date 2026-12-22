@@ -1,6 +1,8 @@
 import { getFhirResource } from '../../../shared/utils/fhirResource';
 import { getReferenceRangeDisplay } from '../../timeline/utils/fhirpathParsers';
+import type { LabFlag } from '../enrichment/types';
 import { LabDocument, LabGroup, ReportLink } from '../types';
+import { labResultFlag } from './labFlag';
 import { formatLabValue } from './labFormatters';
 import {
   providerFromNotes,
@@ -8,12 +10,7 @@ import {
   withoutProviderLine,
 } from '../../../shared/utils/clinicalNotes';
 
-export type LabResultStatus =
-  | 'high'
-  | 'low'
-  | 'abnormal'
-  | 'normal'
-  | 'unknown';
+export type LabResultStatus = LabFlag;
 
 export interface LabResultDetail {
   id: string;
@@ -42,7 +39,7 @@ export interface LabGroupInsight {
 export function getLabResultDetail(lab: LabDocument): LabResultDetail {
   const resource = getFhirResource<any>(lab),
     interpretation = getInterpretationText(resource),
-    status = getLabResultStatus(resource, lab),
+    status = labResultFlag(lab),
     accessionId = getAccessionId(resource),
     notes = getLabComments(resource, lab),
     // A package built before the builder set `performer` names its provider
@@ -116,7 +113,7 @@ export function getLabGroupInsight(
     highCount: details.filter((detail) => detail.status === 'high').length,
     lowCount: details.filter((detail) => detail.status === 'low').length,
     abnormalCount: details.filter((detail) =>
-      ['high', 'low', 'abnormal'].includes(detail.status),
+      ['high', 'low', 'abnormal', 'borderline'].includes(detail.status),
     ).length,
     commentedCount: details.filter((detail) => detail.comments.length > 0)
       .length,
@@ -125,46 +122,12 @@ export function getLabGroupInsight(
 }
 
 export function getLabResultStatusClass(status: LabResultStatus): string {
-  if (status === 'high' || status === 'low' || status === 'abnormal') {
-    return 'text-red-700';
+  if (status === 'high' || status === 'low') return 'text-red-700';
+  if (status === 'abnormal' || status === 'borderline') {
+    return 'text-amber-700';
   }
   if (status === 'normal') return 'text-green-700';
   return 'text-gray-600';
-}
-
-function getLabResultStatus(resource: any, lab: LabDocument): LabResultStatus {
-  const codes = getInterpretationCodes(resource);
-
-  if (codes.some((code) => ['HH', 'H', 'HU'].includes(code))) return 'high';
-  if (codes.some((code) => ['LL', 'L', 'LU'].includes(code))) return 'low';
-  if (
-    codes.some((code) =>
-      ['A', 'AA', 'ABN', 'POS', 'DET', 'IND', 'R', 'WR'].includes(code),
-    )
-  ) {
-    return 'abnormal';
-  }
-  if (codes.some((code) => ['N', 'NEG', 'ND', 'NORMAL'].includes(code))) {
-    return 'normal';
-  }
-
-  const value = toNumber(resource?.valueQuantity?.value),
-    low = toNumber(resource?.referenceRange?.[0]?.low?.value),
-    high = toNumber(resource?.referenceRange?.[0]?.high?.value);
-
-  if (value !== undefined) {
-    if (high !== undefined && value > high) return 'high';
-    if (low !== undefined && value < low) return 'low';
-    if (high !== undefined || low !== undefined) return 'normal';
-  }
-
-  const interpretationText = getInterpretationText(resource)?.toLowerCase();
-  if (interpretationText?.includes('high')) return 'high';
-  if (interpretationText?.includes('low')) return 'low';
-  if (interpretationText?.includes('abnormal')) return 'abnormal';
-  if (interpretationText?.includes('normal')) return 'normal';
-
-  return lab.metadata?.mapping_confidence === 'unknown' ? 'unknown' : 'unknown';
 }
 
 function getLabResultStatusLabel(
@@ -175,25 +138,9 @@ function getLabResultStatusLabel(
   if (status === 'high') return 'High';
   if (status === 'low') return 'Low';
   if (status === 'abnormal') return 'Abnormal';
+  if (status === 'borderline') return 'Borderline';
   if (status === 'normal') return 'In range';
-  return 'No flag';
-}
-
-function getInterpretationCodes(resource: any): string[] {
-  const interpretations: any[] = Array.isArray(resource?.interpretation)
-    ? resource.interpretation
-    : [resource?.interpretation];
-
-  return interpretations
-    .flatMap((interpretation: any) => [
-      interpretation?.text,
-      ...(interpretation?.coding || []).flatMap((coding: any) => [
-        coding?.code,
-        coding?.display,
-      ]),
-    ])
-    .filter(isPresent)
-    .map((value: string) => value.trim().toUpperCase());
+  return 'No range';
 }
 
 function getInterpretationText(resource: any): string | undefined {
@@ -261,11 +208,6 @@ function firstCodingDisplay(coding: any): string | undefined {
 
 function unique(values: string[]): string[] {
   return [...new Set(values.map((value) => value.trim()).filter(Boolean))];
-}
-
-function toNumber(value: unknown): number | undefined {
-  const numeric = Number(value);
-  return Number.isFinite(numeric) ? numeric : undefined;
 }
 
 function isPresent(value: unknown): value is string {

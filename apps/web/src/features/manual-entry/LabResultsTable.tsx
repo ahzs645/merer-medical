@@ -319,6 +319,7 @@ function ValueField({ row, onUpdateRow }: LabRowControlProps) {
     <input
       type="text"
       value={row.value}
+      inputMode={row.valueKind === 'quantity' ? 'decimal' : undefined}
       onChange={(event) => onUpdateRow(row.id, { value: event.target.value })}
       className={inputClass}
     />
@@ -340,6 +341,7 @@ function RangeLowField({ row, onUpdateRow }: LabRowControlProps) {
     <input
       type="text"
       value={row.rangeLow}
+      inputMode="decimal"
       onChange={(event) =>
         onUpdateRow(row.id, { rangeLow: event.target.value })
       }
@@ -353,6 +355,7 @@ function RangeHighField({ row, onUpdateRow }: LabRowControlProps) {
     <input
       type="text"
       value={row.rangeHigh}
+      inputMode="decimal"
       onChange={(event) =>
         onUpdateRow(row.id, { rangeHigh: event.target.value })
       }

@@ -1,3 +1,4 @@
+import { vitalValueProblem } from './knownVitals';
 import { getManualObservationValue } from '../../shared/utils/manualRecordUtils';
 import { buildClinicalDocument } from './manualRecordBuilders';
 import { parseManualObservationFields } from './manualRecordParsing';
@@ -69,5 +70,29 @@ describe('hand-entered vitals', () => {
     expect(vital('Grip strength', '30', 'kg').metadata?.loinc_coding).toEqual(
       [],
     );
+  });
+});
+
+describe('vitalValueProblem', () => {
+  it.each([
+    ['Heart rate', 'quantity', '72'],
+    ['Body temperature', 'quantity', '37,5'],
+    ['Oxygen saturation', 'quantity', '> 95'],
+    ['Blood pressure', 'quantity', '120/80'],
+    ['Heart rhythm', 'string', 'regular'],
+    ['Heart rate', 'absent', ''],
+  ] as const)('accepts %s (%s) %s', (title, kind, value) => {
+    expect(vitalValueProblem(title, kind, value)).toBeUndefined();
+  });
+
+  it.each([
+    ['Heart rate', 'quantity', ''],
+    ['Heart rate', 'quantity', 'fast'],
+    ['Body weight', 'quantity', '1,200'],
+    ['Blood pressure', 'quantity', '120'],
+    ['Blood pressure', 'quantity', '120/'],
+    ['Heart rhythm', 'string', '  '],
+  ] as const)('stops %s (%s) "%s"', (title, kind, value) => {
+    expect(vitalValueProblem(title, kind, value)).toBeTruthy();
   });
 });

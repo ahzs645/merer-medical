@@ -17,6 +17,9 @@ import {
   ChevronDownIcon,
 } from '@heroicons/react/24/outline';
 
+import { Link, useLocation } from 'react-router-dom';
+
+import { Routes as AppRoutes } from '../../Routes';
 import { useUser } from '../../app/providers/UserProvider';
 import { useRxDb } from '../../app/providers/RxDbProvider';
 import {
@@ -27,18 +30,14 @@ import { AppPage } from '../../shared/components/AppPage';
 import { OtherDownloadDoors } from '../../shared/components/OtherDownloadDoors';
 import { RecordPageHeader } from '../../shared/components/records/RecordPageHeader';
 import { exportEmrpkgFromRxDb } from '../../services/emrpkg';
+import { birthDay } from '../../shared/utils/birthday';
+import {
+  EMPTY_PROFILE,
+  sharingRecordId,
+  type EmergencyProfile,
+} from './emergencyProfile';
 import { appendAuditLog } from '../audit/auditLog';
 import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvider';
-
-type EmergencyProfile = {
-  preferredName: string;
-  dateOfBirth: string;
-  bloodType: string;
-  emergencyNotes: string;
-  primaryClinician: string;
-  emergencyContactName: string;
-  emergencyContactPhone: string;
-};
 
 type CaregiverProxy = {
   id: string;
@@ -62,16 +61,6 @@ type SharingState = {
   emergencyProfile: EmergencyProfile;
   proxies: CaregiverProxy[];
   grants: ShareGrant[];
-};
-
-const EMPTY_PROFILE: EmergencyProfile = {
-  preferredName: '',
-  dateOfBirth: '',
-  bloodType: '',
-  emergencyNotes: '',
-  primaryClinician: '',
-  emergencyContactName: '',
-  emergencyContactPhone: '',
 };
 
 const CATEGORY_OPTIONS = [
@@ -342,7 +331,7 @@ export function SharingTab() {
                 id="emergency"
                 title={t('Emergency information')}
                 description={t(
-                  'Save contact details and critical notes for this profile. This does not publish an emergency page.',
+                  'Shown on the wallet card. Nothing is published.',
                 )}
                 icon={ShieldCheckIcon}
               >
@@ -355,7 +344,11 @@ export function SharingTab() {
                   <TextField
                     label="Date of birth"
                     type="date"
-                    value={state.emergencyProfile.dateOfBirth}
+                    value={
+                      state.emergencyProfile.dateOfBirth ||
+                      birthDay(user.birthday) ||
+                      ''
+                    }
                     onChange={(value) => updateProfile('dateOfBirth', value)}
                   />
                   <TextField
@@ -379,6 +372,7 @@ export function SharingTab() {
                   />
                   <TextField
                     label="Emergency phone"
+                    type="tel"
                     value={state.emergencyProfile.emergencyContactPhone}
                     onChange={(value) =>
                       updateProfile('emergencyContactPhone', value)
@@ -397,12 +391,21 @@ export function SharingTab() {
                     />
                   </label>
                 </div>
+                <Link
+                  to={AppRoutes.WalletCard}
+                  className="text-primary-700 mt-3 inline-flex min-h-9 items-center text-sm font-semibold underline underline-offset-2"
+                >
+                  {t('Open the wallet card')}
+                </Link>
               </SharingSection>
 
               <SharingSection
                 id="caregivers"
                 title={t('Caregivers')}
                 description={t(
+                  'Names and contact details only. This gives nobody access.',
+                )}
+                note={t(
                   'Keep names, relationships, and contact details. Adding a caregiver does not grant account or remote access.',
                 )}
                 icon={UserGroupIcon}
@@ -487,6 +490,9 @@ export function SharingTab() {
                 id="download"
                 title={t('Download a package')}
                 description={t(
+                  'A file to give to someone yourself. Nothing is sent.',
+                )}
+                note={t(
                   'Create a file to give to someone yourself. Downloading does not send records or create a share link.',
                 )}
                 icon={DocumentArrowDownIcon}
@@ -616,7 +622,8 @@ export function SharingTab() {
               <SharingSection
                 id="log"
                 title={t('Sharing log')}
-                description={t(
+                description={t('Note who received a copy and what you sent.')}
+                note={t(
                   'Record who received a copy and what you sent. Log entries do not grant access, create links, or revoke downloaded copies.',
                 )}
                 icon={ClipboardDocumentListIcon}
@@ -756,17 +763,30 @@ function SharingSection({
   id,
   title,
   description,
+  note,
   icon: Icon,
   children,
 }: {
   id: string;
   title: string;
   description: string;
+  /** The full terms, once the section is open. */
+  note?: string;
   icon: ComponentType<{ className?: string }>;
   children: ReactNode;
 }) {
+  // A link from another page opens the section it named.
+  const linkedTo = useLocation().hash === `#sharing-${id}`;
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (!linkedTo || !ref.current) return;
+    ref.current.open = true;
+    ref.current.scrollIntoView?.({ block: 'start' });
+  }, [linkedTo]);
+
   return (
     <details
+      ref={ref}
       id={`sharing-${id}`}
       className="group min-w-0 rounded-md bg-white shadow-sm ring-1 ring-gray-200"
     >
@@ -785,9 +805,7 @@ function SharingSection({
           </span>
           <span
             id={`sharing-${id}-description`}
-            // Two lines while closed on a phone, all of it once opened: the
-            // four closed tasks were a page of reading before choosing one.
-            className="mt-1 line-clamp-2 text-sm text-gray-600 group-open:line-clamp-none sm:line-clamp-none"
+            className="mt-1 block text-sm text-gray-600"
           >
             {description}
           </span>
@@ -797,7 +815,10 @@ function SharingSection({
           aria-hidden="true"
         />
       </summary>
-      <div className="border-t border-gray-100 p-4">{children}</div>
+      <div className="border-t border-gray-100 p-4">
+        {note && <p className="mb-4 text-sm text-gray-600">{note}</p>}
+        {children}
+      </div>
     </details>
   );
 }
@@ -963,10 +984,6 @@ function normalizeSharingState(value: unknown): SharingState {
     proxies: Array.isArray(parsed?.proxies) ? parsed.proxies : [],
     grants: Array.isArray(parsed?.grants) ? parsed.grants : [],
   };
-}
-
-function sharingRecordId(userId: string) {
-  return `sharing-state:${userId}`;
 }
 
 function saveSharingState(

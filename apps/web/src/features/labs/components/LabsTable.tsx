@@ -397,8 +397,9 @@ const latestStatusLabels: Record<LabFlag, string> = {
   abnormal: 'Abnormal',
   normal: 'In range',
   identity: 'In range',
+  unknown: 'No range',
 };
 
 function getLatestStatusLabel(flag: LabFlag): string {
-  return latestStatusLabels[flag] || 'In range';
+  return latestStatusLabels[flag];
 }

@@ -10,6 +10,7 @@ import { TIMELINE_QUERY_PARAM } from '../../features/timeline/timelineQueryParam
 import { getTimelineRecordElementId } from '../../features/timeline/utils/timelineAnchors';
 import { getTimelineCategories } from '../../features/timeline/utils/timelineCategories';
 import { ClinicalDocument } from '../../models/clinical-document/ClinicalDocument.type';
+import { recordName } from './recordName';
 
 function filteredListPath(route: Routes, name: string): string {
   return name ? `${route}?q=${encodeURIComponent(name)}` : route;
@@ -20,7 +21,7 @@ export function recordSearchPath(
   document: ClinicalDocument,
 ): string | undefined {
   const resourceType = document.data_record.resource_type;
-  const name = document.metadata?.display_name || '';
+  const name = recordName(document);
 
   if (isLaboratoryObservation(document as LabDocument)) {
     const group = groupLabs([document as LabDocument])[0];

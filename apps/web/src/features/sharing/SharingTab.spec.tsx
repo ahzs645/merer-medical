@@ -6,6 +6,8 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+
 import { SharingTab } from './SharingTab';
 
 let mockUserId = 'profile-a';
@@ -68,7 +70,7 @@ beforeEach(() => {
 });
 
 it('never saves the old profile snapshot under a newly selected profile while it loads', async () => {
-  const { rerender } = render(<SharingTab />);
+  const { rerender } = render(<SharingTab />, { wrapper: MemoryRouter });
   await waitFor(() =>
     expect(
       (screen.getByLabelText('Preferred name') as HTMLInputElement).value,
@@ -101,7 +103,7 @@ it('never saves the old profile snapshot under a newly selected profile while it
 });
 
 it('serializes rapid edits so a slow older save cannot overwrite newer notes', async () => {
-  render(<SharingTab />);
+  render(<SharingTab />, { wrapper: MemoryRouter });
   await waitFor(() =>
     expect(screen.getByLabelText('Preferred name')).toBeTruthy(),
   );
@@ -150,7 +152,7 @@ it.each([false, true])(
         finishExport = resolve;
       }),
     );
-    const { rerender } = render(<SharingTab />);
+    const { rerender } = render(<SharingTab />, { wrapper: MemoryRouter });
     await waitFor(() =>
       expect(screen.getByLabelText('Preferred name')).toBeTruthy(),
     );
@@ -181,7 +183,7 @@ it.each([false, true])(
 
 it('keeps current emergency information and caregiver drafts after an export failure', async () => {
   mockExport.mockRejectedValueOnce(new Error('Synthetic export failure'));
-  render(<SharingTab />);
+  render(<SharingTab />, { wrapper: MemoryRouter });
   await waitFor(() =>
     expect(screen.getByLabelText('Preferred name')).toBeTruthy(),
   );
@@ -206,7 +208,7 @@ it('keeps current emergency information and caregiver drafts after an export fai
 });
 
 it('does not render or save a prior database snapshot when the selected user ID stays the same', async () => {
-  const { rerender } = render(<SharingTab />);
+  const { rerender } = render(<SharingTab />, { wrapper: MemoryRouter });
   await waitFor(() =>
     expect(screen.getByText('Changes saved on this device.')).toBeTruthy(),
   );

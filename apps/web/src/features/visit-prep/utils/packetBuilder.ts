@@ -1,6 +1,5 @@
 import { ClinicalDocument } from '../../../models/clinical-document/ClinicalDocument.type';
 import { getFhirResource } from '../../../shared/utils/fhirResource';
-import { formatDisplayText } from '../../../shared/utils/StyleUtils';
 import { formatLabValue } from '../../labs/utils/labFormatters';
 import {
   getInterpretationText,
@@ -24,16 +23,18 @@ type LooseConcept = {
   text?: string;
 };
 
+type LooseDosage = { text?: string; timing?: { code?: LooseConcept } };
+
 type LooseResource = {
   abatementDateTime?: string;
   clinicalStatus?: LooseConcept | string;
   code?: LooseConcept;
   criticality?: string;
-  dosage?: { text?: string }[];
-  dosageInstruction?: { text?: string }[];
+  dosage?: LooseDosage[];
+  dosageInstruction?: LooseDosage[];
   medicationCodeableConcept?: LooseConcept;
   medicationReference?: { display?: string };
-  reaction?: { manifestation?: LooseConcept[] }[];
+  reaction?: { manifestation?: LooseConcept[]; severity?: string }[];
   status?: string;
   substance?: LooseConcept;
   verificationStatus?: LooseConcept | string;
@@ -85,6 +86,7 @@ export function buildPacket(documents: ClinicalDocument[]): PacketSections {
       'medicationadministration',
     ])
       .filter(isActive)
+      .filter((document) => !isPlanned(document))
       .map(medicationItem),
     allergies: byType(['allergyintolerance'])
       .filter(isMeaningfulAllergy)
@@ -119,8 +121,7 @@ function conditionItem(document: ClinicalDocument): PacketItem {
 
 function medicationItem(document: ClinicalDocument): PacketItem {
   const resource = getFhirResource<LooseResource>(document);
-  const dosage =
-    resource.dosage?.[0]?.text || resource.dosageInstruction?.[0]?.text;
+  const dosage = resource.dosage?.[0] ?? resource.dosageInstruction?.[0];
   return {
     ...baseItem(document),
     title: displayName(
@@ -129,7 +130,13 @@ function medicationItem(document: ClinicalDocument): PacketItem {
         resource.medicationReference?.display ||
         'Medication',
     ),
-    detail: [resource.status, dosage].filter(Boolean).join(' | '),
+    detail: [
+      codeAsWords(resource.status),
+      dosage?.text,
+      displayConcept(dosage?.timing?.code),
+    ]
+      .filter(Boolean)
+      .join(' | '),
   };
 }
 
@@ -143,7 +150,8 @@ function allergyItem(document: ClinicalDocument): PacketItem {
     ),
     detail: [
       criticalityLabel(resource.criticality),
-      resource.reaction?.[0]?.manifestation?.[0]?.text,
+      displayConcept(resource.reaction?.[0]?.manifestation?.[0]),
+      codeAsWords(resource.reaction?.[0]?.severity),
     ]
       .filter(Boolean)
       .join(' | '),
@@ -238,6 +246,11 @@ function isActive(document: ClinicalDocument) {
   );
 }
 
+/** Not started yet, so not one of the "Current medications". */
+function isPlanned(document: ClinicalDocument) {
+  return getFhirResource<LooseResource>(document).status === 'intended';
+}
+
 function isAbnormalLab(document: ClinicalDocument) {
   return (
     getObservationInterpretationFlag(document as LabDocumentForFormatters) !==
@@ -268,11 +281,23 @@ function isMeaningfulAllergy(document: ClinicalDocument) {
 
 function displayConcept(value: unknown): string | undefined {
   if (!value) return undefined;
-  if (typeof value === 'string') return formatDisplayText(value);
+  if (typeof value === 'string') return codeAsWords(value);
   if (!isLooseConcept(value)) return undefined;
-  return formatDisplayText(
-    value.text || value.coding?.[0]?.display || value.coding?.[0]?.code,
+  return (
+    value.text ||
+    value.coding?.[0]?.display ||
+    codeAsWords(value.coding?.[0]?.code)
   );
+}
+
+/**
+ * "entered-in-error" as "Entered in error". Only for codes: run over whole
+ * lines it capitalised every word and took the hyphen out of "0.5-1 tablet".
+ */
+function codeAsWords(value?: string): string | undefined {
+  if (!value || !/^[a-z]+(-[a-z]+)*$/.test(value)) return value;
+  const words = value.replace(/-/g, ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 function isLooseConcept(value: unknown): value is LooseConcept {
