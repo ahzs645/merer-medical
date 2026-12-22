@@ -117,6 +117,7 @@ export const arabicTranslations: Record<string, string> = {
   Eye: 'العين',
   Values: 'القيم',
   Severity: 'الخطورة',
+  'Your layout could not be saved.': 'تعذّر حفظ تخطيطك.',
   'Side of the mouth': 'جهة الفم',
   'See all': 'عرض الكل',
   Right: 'اليمنى',

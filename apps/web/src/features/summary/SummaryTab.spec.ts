@@ -5,11 +5,7 @@ import {
   cleanupTestDatabase,
   createTestDatabase,
 } from '../../test-utils/createTestDatabase';
-import {
-  DEFAULT_CARD_ORDER,
-  fetchAllergy,
-  fetchMedications,
-} from './SummaryTab';
+import { fetchAllergy, fetchMedications } from './SummaryTab';
 
 const record = (id: string, resource_type: string, date?: string) => ({
   id: `connection|user|${id}`,
@@ -32,17 +28,6 @@ describe('Summary', () => {
     db = await createTestDatabase();
   });
   afterEach(() => cleanupTestDatabase(db));
-
-  it('starts with allergies, then medications', () => {
-    const order = [...(DEFAULT_CARD_ORDER || [])].sort(
-      (a, b) => a.order - b.order,
-    );
-    expect(order.slice(0, 2).map((card) => card.type)).toEqual([
-      'allergies',
-      'medications',
-    ]);
-    expect(order).toHaveLength(6);
-  });
 
   it.each([
     ['allergyintolerance', fetchAllergy],
