@@ -1551,6 +1551,14 @@ export const arabicTranslations: Record<string, string> = {
   'Download (.zip)': 'تنزيل (zip.)',
   'Getting the scan ready…': 'جارٍ تجهيز المسح…',
   'Open in CBCT viewer': 'فتح في عارض CBCT',
+  'Open original scan': 'فتح المسح الأصلي',
+  'Open reviewed copy': 'فتح النسخة المراجَعة',
+  'Reviewed copy saved {date}': 'حُفظت النسخة المراجَعة في {date}',
+  'The reviewed scan could not be saved.': 'تعذر حفظ المسح المراجَع.',
+  'There is not enough space on this device.':
+    'لا توجد مساحة كافية على هذا الجهاز.',
+  'Your reviewed copy. Nothing is uploaded.':
+    'نسختك المراجَعة. لا يُرفع أي شيء.',
   'Opening the viewer…': 'جارٍ فتح العارض…',
   'Preparing…': 'جارٍ التجهيز…',
   'Saved: {label}, {count} files · {size}. Choose new files to replace them.':

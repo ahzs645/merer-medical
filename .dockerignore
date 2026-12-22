@@ -1,2 +1,4 @@
 node_modules
 npm-debug.log
+packages/cbcter/node_modules
+packages/cbcter/dist

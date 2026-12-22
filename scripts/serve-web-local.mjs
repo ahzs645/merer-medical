@@ -14,10 +14,12 @@ const contentTypes = new Map([
   ['.ico', 'image/x-icon'],
   ['.js', 'text/javascript; charset=utf-8'],
   ['.json', 'application/json; charset=utf-8'],
+  ['.mjs', 'text/javascript; charset=utf-8'],
   ['.map', 'application/json; charset=utf-8'],
   ['.png', 'image/png'],
   ['.svg', 'image/svg+xml'],
   ['.txt', 'text/plain; charset=utf-8'],
+  ['.wasm', 'application/wasm'],
   ['.webmanifest', 'application/manifest+json; charset=utf-8'],
 ]);
 
@@ -37,7 +39,8 @@ function normalizeBasePath(value) {
 function stripBasePath(pathname) {
   if (basePath === '/') return pathname;
   if (pathname === basePath.slice(0, -1)) return '/';
-  if (pathname.startsWith(basePath)) return `/${pathname.slice(basePath.length)}`;
+  if (pathname.startsWith(basePath))
+    return `/${pathname.slice(basePath.length)}`;
   return null;
 }
 
@@ -52,13 +55,17 @@ function resolveStaticPath(urlPath) {
 }
 
 function serveFile(res, filePath) {
-  const type = contentTypes.get(extname(filePath)) || 'application/octet-stream';
+  const type =
+    contentTypes.get(extname(filePath)) || 'application/octet-stream';
   res.writeHead(200, { 'content-type': type });
   createReadStream(filePath).pipe(res);
 }
 
 const server = createServer((req, res) => {
-  const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+  const url = new URL(
+    req.url || '/',
+    `http://${req.headers.host || 'localhost'}`,
+  );
   const appPath = stripBasePath(url.pathname);
 
   if (appPath === null) {
@@ -76,6 +83,15 @@ const server = createServer((req, res) => {
   if (staticPath && existsSync(staticPath) && statSync(staticPath).isFile()) {
     serveFile(res, staticPath);
     return;
+  }
+
+  // Folders with their own page: the CBCT viewer, the docs.
+  if (staticPath && staticPath !== root && url.pathname.endsWith('/')) {
+    const folderIndex = join(staticPath, 'index.html');
+    if (existsSync(folderIndex)) {
+      serveFile(res, folderIndex);
+      return;
+    }
   }
 
   const indexPath = join(root, 'index.html');

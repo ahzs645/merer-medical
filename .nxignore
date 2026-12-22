@@ -1,0 +1,2 @@
+# A separate app with its own dependencies, built by scripts/build-cbcter.mjs.
+packages/cbcter

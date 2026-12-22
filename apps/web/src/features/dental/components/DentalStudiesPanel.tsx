@@ -10,6 +10,7 @@ import { downloadFileSet } from '../../../shared/storage/fileSetZip';
 import { formatRecordDate } from '../../../shared/utils/dateFormatters';
 import { ImagingItem } from '../../imaging/types';
 import { canOpenInViewer, CbctViewerDialog } from './CbctViewerDialog';
+import { ReviewedCaseNote } from './ReviewedCaseNote';
 
 /**
  * CBCT and other imaging kept as a set of files: a DICOM folder can be opened
@@ -60,6 +61,7 @@ export function DentalStudiesPanel({ imaging }: { imaging: ImagingItem[] }) {
                   .filter(Boolean)
                   .join(' · ')}
               </p>
+              <ReviewedCaseNote setId={set.id} refresh={open} />
             </div>
             <div className="flex flex-wrap gap-2">
               {canOpenInViewer(set) && (

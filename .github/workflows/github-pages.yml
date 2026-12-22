@@ -66,6 +66,9 @@ jobs:
       - name: Build web app
         run: npm exec nx -- build web --base-href="${{ steps.pages.outputs.base_href }}"
 
+      - name: Build CBCT viewer
+        run: node scripts/build-cbcter.mjs --base-href="${{ steps.pages.outputs.base_href }}"
+
       - name: Add GitHub Pages static fallbacks
         shell: bash
         run: |

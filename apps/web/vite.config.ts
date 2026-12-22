@@ -2,8 +2,14 @@ import react from '@vitejs/plugin-react';
 import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin';
 import { VitePWA } from 'vite-plugin-pwa';
 import { execSync } from 'node:child_process';
-import { cpSync, existsSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import {
+  cpSync,
+  createReadStream,
+  existsSync,
+  readFileSync,
+  statSync,
+} from 'node:fs';
+import { extname, join, resolve, sep } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 
 function getAppVersion() {
@@ -85,6 +91,52 @@ function copyWebAssets(): Plugin {
       if (existsSync(assetsDir)) {
         cpSync(assetsDir, resolve(outDir, 'assets'), { recursive: true });
       }
+    },
+  };
+}
+
+/**
+ * Serves the CBCT viewer built by scripts/build-cbcter.mjs at /cbcter/ in
+ * development, where the production build has it as plain files.
+ */
+function serveCbcter(): Plugin {
+  const root = resolve(__dirname, '../../dist/cbcter');
+  const types: Record<string, string> = {
+    '.html': 'text/html',
+    '.js': 'text/javascript',
+    '.mjs': 'text/javascript',
+    '.css': 'text/css',
+    '.json': 'application/json',
+    '.webmanifest': 'application/manifest+json',
+    '.wasm': 'application/wasm',
+    '.svg': 'image/svg+xml',
+    '.png': 'image/png',
+  };
+  return {
+    name: 'serve-cbcter',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const pathname = decodeURIComponent(req.url?.split('?')[0] ?? '');
+        if (!pathname.startsWith('/cbcter/')) return next();
+        const file = resolve(
+          root,
+          pathname.slice('/cbcter/'.length) || 'index.html',
+        );
+        if (
+          !file.startsWith(root + sep) ||
+          !existsSync(file) ||
+          !statSync(file).isFile()
+        ) {
+          res.statusCode = 404;
+          res.end();
+          return;
+        }
+        res.setHeader(
+          'Content-Type',
+          types[extname(file)] || 'application/octet-stream',
+        );
+        createReadStream(file).pipe(res);
+      });
     },
   };
 }
@@ -171,6 +223,7 @@ export default defineConfig(({ command, mode }) => {
       react(),
       nxViteTsPaths(),
       copyWebAssets(),
+      serveCbcter(),
       VitePWA({
         strategies: 'injectManifest',
         srcDir: 'src',
@@ -187,7 +240,8 @@ export default defineConfig(({ command, mode }) => {
           // what the CSS points at; the unhashed copies under assets/fonts are
           // the sources `copyWebAssets` carries along and nothing loads.
           globPatterns: ['**/*.{js,css,html,woff2}'],
-          globIgnores: ['assets/fonts/**'],
+          // The CBCT viewer under cbcter/ has its own service worker.
+          globIgnores: ['assets/fonts/**', 'cbcter/**'],
         },
       }),
     ],

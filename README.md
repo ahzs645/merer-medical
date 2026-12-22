@@ -103,6 +103,18 @@ services:
    git submodule update --init --recursive
    ```
 
+   `packages/cbcter` is the CBCT viewer, [CBCTer](https://github.com/ahzs645/CBCTer),
+   which is also a separate app. To have Mere serve it, build it after the web
+   app (or on its own for the dev server):
+
+   ```sh
+   npm run build:cbcter
+   ```
+
+   Without this step scans open in CBCTer's public site instead. Pass
+   `-- --base-href=/path/` when Mere is not served from `/`. The Docker image
+   and the GitHub Pages workflow build it for you.
+
 2. Set up NPM and install NPM packages
 
    ```sh

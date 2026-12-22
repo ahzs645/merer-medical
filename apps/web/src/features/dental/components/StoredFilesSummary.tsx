@@ -7,6 +7,7 @@ import {
 } from '../../../shared/storage/fileStore';
 import { downloadFileSet } from '../../../shared/storage/fileSetZip';
 import { canOpenInViewer, CbctViewerDialog } from './CbctViewerDialog';
+import { ReviewedCaseNote } from './ReviewedCaseNote';
 
 /**
  * A record whose files live in the file store (a scan, a CBCT folder), shown
@@ -37,6 +38,7 @@ export function StoredFilesSummary({ fileSet }: { fileSet: FileSetSummary }) {
         ))}
         {fileSet.count > fileSet.sample.length && <li>…</li>}
       </ul>
+      <ReviewedCaseNote setId={fileSet.id} refresh={viewing} />
       <div className="mt-2 flex flex-wrap gap-2">
         {canOpenInViewer(fileSet) && (
           <button

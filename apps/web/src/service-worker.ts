@@ -88,8 +88,23 @@ clientsClaim();
 /**
  * Setting up runtime caching - independent of the previous pre-cache step but uses it if it's available
  */
-pageCache();
-staticResourceCache();
-imageCache();
+// The CBCT viewer in `cbcter/` is an app of its own with its own service
+// worker, so nothing it loads is kept here as well.
+const outsideViewer =
+  (matches: (request: Request) => boolean) =>
+  ({ request, url }: { request: Request; url: URL }) =>
+    !url.href.startsWith(new URL('cbcter/', self.registration.scope).href) &&
+    matches(request);
+pageCache({
+  matchCallback: outsideViewer((request) => request.mode === 'navigate'),
+});
+staticResourceCache({
+  matchCallback: outsideViewer((request) =>
+    ['style', 'script', 'worker'].includes(request.destination),
+  ),
+});
+imageCache({
+  matchCallback: outsideViewer((request) => request.destination === 'image'),
+});
 
 console.log('Service worker ready');

@@ -28,6 +28,8 @@ COPY ./ /app/
 # say what is missing here instead.
 RUN test -f packages/immunization-forecast/src/index.ts || \
   (echo "packages/immunization-forecast is missing: run 'git submodule update --init --recursive' (or check out with submodules: recursive) before building." >&2; exit 1)
+RUN test -f packages/cbcter/package.json || \
+  (echo "packages/cbcter is missing: run 'git submodule update --init --recursive' (or check out with submodules: recursive) before building." >&2; exit 1)
 COPY ./nginx.conf /nginx.conf
 
 
@@ -45,6 +47,8 @@ ENV NX_DAEMON=false
 RUN npx nx test web --configuration=ci
 # RUN npx nx run web-e2e:e2e --configuration=ci
 RUN npx nx run web:build:production --verbose
+# The CBCT viewer, served by this app at /cbcter/.
+RUN node scripts/build-cbcter.mjs
 
 
 # Package React App and API together

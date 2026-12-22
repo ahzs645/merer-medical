@@ -571,6 +571,42 @@ describe("reading a source's numbering from its own records", () => {
 });
 
 describe('CBCT viewer address', () => {
+  it('finds the viewer built into Mere, under the app’s own path', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { hasBundledViewer } = require('./cbctViewerUrl');
+    const answer = (ok: boolean, json: () => Promise<unknown>) =>
+      jest.fn(async () => ({ ok, json }) as unknown as Response);
+    const found = answer(true, async () => ({ name: 'cbcter' }));
+    expect(await hasBundledViewer(found, 'https://x.example/mere/')).toBe(true);
+    expect(found).toHaveBeenCalledWith(
+      'https://x.example/mere/cbcter/embed.json',
+    );
+    const appPage = answer(true, async () => {
+      throw new SyntaxError('Unexpected token <');
+    });
+    expect(await hasBundledViewer(appPage, 'https://x.example/')).toBe(false);
+    expect(
+      await hasBundledViewer(
+        answer(false, async () => null),
+        'https://x.example/',
+      ),
+    ).toBe(false);
+  });
+
+  it('opens folders and zipped scans, but not a single photo', () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { canOpenInViewer } = require('../components/CbctViewerDialog');
+    const files = (count: number, first: string) => ({
+      kind: 'files',
+      count,
+      sample: [first],
+    });
+    expect(canOpenInViewer(files(1, 'scan.cbct.zip'))).toBe(true);
+    expect(canOpenInViewer(files(1, 'photo.jpg'))).toBe(false);
+    expect(canOpenInViewer(files(200, 'CT_0/CT_0_001'))).toBe(true);
+    expect(canOpenInViewer({ kind: 'dicom', count: 1, sample: [] })).toBe(true);
+  });
+
   it('asks the viewer to wait for a folder, keeping its own path', () => {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const { handoffUrl } = require('../components/CbctViewerDialog');

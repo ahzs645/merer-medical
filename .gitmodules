@@ -1,3 +1,6 @@
 [submodule "packages/immunization-forecast"]
 	path = packages/immunization-forecast
 	url = https://github.com/ahzs645/immunization-forecast.git
+[submodule "packages/cbcter"]
+	path = packages/cbcter
+	url = https://github.com/ahzs645/CBCTer.git

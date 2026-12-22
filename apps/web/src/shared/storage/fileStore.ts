@@ -178,9 +178,42 @@ export function isFileStoreAvailable(): boolean {
   return typeof indexedDB !== 'undefined';
 }
 
-/** The set's files as File objects, paths kept, ready to hand to a viewer. */
+/**
+ * A CBCT reviewed in CBCTer: one `.cbct.zip` holding the scan with its tooth
+ * outlines, notes and corrections. It is stored beside the files it came from,
+ * in the same set, so it is backed up, moved and deleted with them.
+ */
+const reviewedId = (setId: string) => `${setId}/reviewed`;
+
+export async function putReviewedCase(
+  setId: string,
+  file: File,
+): Promise<void> {
+  await getDb().files.put({
+    id: reviewedId(setId),
+    setId,
+    name: file.name,
+    relativePath: `Reviewed in CBCTer/${file.name}`,
+    mime: file.type || 'application/zip',
+    size: file.size,
+    blob: file,
+    createdAt: Date.now(),
+  });
+}
+
+export async function getReviewedCase(
+  setId: string,
+): Promise<StoredFile | undefined> {
+  if (!isFileStoreAvailable()) return undefined;
+  return getDb().files.get(reviewedId(setId));
+}
+
+/** The files as they were added, paths kept, ready to hand to a viewer. */
 export async function getFileSetAsFiles(setId: string): Promise<File[]> {
-  return (await getFileSet(setId)).map((row) => {
+  const rows = (await getFileSet(setId)).filter(
+    (row) => row.id !== reviewedId(setId),
+  );
+  return rows.map((row) => {
     const file = new File([row.blob], row.name, { type: row.mime });
     Object.defineProperty(file, 'webkitRelativePath', {
       value: row.relativePath,
