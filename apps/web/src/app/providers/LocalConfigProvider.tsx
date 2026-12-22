@@ -41,6 +41,8 @@ interface LocalConfig {
   terminology_language?: TerminologyLanguage;
   terminology_remote_enabled?: boolean;
   medication_interactions_enabled?: boolean;
+  /** Send medication names to RxNav (US) to recognise more of them. */
+  medication_name_lookup_enabled?: boolean;
   /** Desktop side nav shown as icons only. Ignored below `md`. */
   side_nav_collapsed?: boolean;
   /**
@@ -73,6 +75,7 @@ const defaultLocalConfig: LocalConfig = {
   terminology_language: DEFAULT_TERMINOLOGY_LANGUAGE,
   terminology_remote_enabled: DEFAULT_TERMINOLOGY_REMOTE_ENABLED,
   medication_interactions_enabled: false,
+  medication_name_lookup_enabled: false,
   medication_interactions_provider: 'ddinter',
   side_nav_collapsed: false,
 };

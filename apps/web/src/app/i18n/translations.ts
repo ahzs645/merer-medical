@@ -127,6 +127,36 @@ export const arabicTranslations: Record<string, string> = {
   Eye: 'العين',
   Values: 'القيم',
   Severity: 'الخطورة',
+  'Checking your medications…': 'جارٍ فحص أدويتك…',
+  'Interaction checks are on, but the interaction list is not loaded, so nothing was checked.':
+    'فحص التداخلات مفعّل، لكن قائمة التداخلات غير محمّلة، لذلك لم يُفحص شيء.',
+  'Listed as': 'مدرج باسم',
+  'Load it in Settings': 'حمّلها من الإعدادات',
+  'Look up medication names online': 'البحث عن أسماء الأدوية عبر الإنترنت',
+  'Medication interactions': 'التداخلات الدوائية',
+  'No known interactions between the medications that could be checked. That does not prove the combination is safe.':
+    'لا توجد تداخلات معروفة بين الأدوية التي أمكن فحصها. هذا لا يثبت أن الجمع بينها آمن.',
+  'Not checked, because the list does not know them:':
+    'لم تُفحص لأن القائمة لا تعرفها:',
+  'Nothing on this page is checked for interactions with your other medications or your allergies.':
+    'لا يُفحص أي شيء في هذه الصفحة بحثًا عن تداخلات مع أدويتك الأخرى أو حساسياتك.',
+  'Recognises more brand names. Sends the names of your medications, and nothing else, to RxNav, a service of the US National Library of Medicine. Without it, checks run entirely on this device.':
+    'يتعرّف على المزيد من الأسماء التجارية. يرسل أسماء أدويتك فقط إلى RxNav، وهي خدمة تابعة للمكتبة الوطنية الأمريكية للطب. بدونه تُجرى الفحوص بالكامل على هذا الجهاز.',
+  'Stopped medications and allergies are not part of this check. Ask a pharmacist or clinician before changing anything.':
+    'لا يشمل هذا الفحص الأدوية المتوقفة ولا الحساسيات. اسأل صيدليًا أو طبيبًا قبل تغيير أي شيء.',
+  'The interaction check failed, so nothing was checked.':
+    'فشل فحص التداخلات، لذلك لم يُفحص شيء.',
+  'Turn on interaction checks': 'تفعيل فحص التداخلات',
+  'Without encryption, anyone who gets this file can read your records and use your saved portal sign-ins.':
+    'بدون تشفير، يمكن لأي شخص يحصل على هذا الملف قراءة سجلاتك واستخدام عمليات تسجيل الدخول المحفوظة إلى البوابات.',
+  'Export encrypted': 'تصدير مشفّر',
+  'Export unencrypted': 'تصدير غير مشفّر',
+  'Everything you enter or import stays here. This is on while nothing below is on.':
+    'كل ما تدخله أو تستورده يبقى هنا. يكون هذا مفعّلًا عندما يكون كل ما أدناه متوقفًا.',
+  'On this device only': 'على هذا الجهاز فقط',
+  'Online name lookups': 'البحث عن الأسماء عبر الإنترنت',
+  'Opt-in only. Sends medication names to RxNav (US National Library of Medicine) for interaction checks, or the terms you search for to the terminology server you set up.':
+    'اختياري فقط. يرسل أسماء الأدوية إلى RxNav (المكتبة الوطنية الأمريكية للطب) لفحص التداخلات، أو المصطلحات التي تبحث عنها إلى خادم المصطلحات الذي أعددته.',
   Code: 'الرمز',
   Dentition: 'الإطباق',
   'Visual acuity, IOP, refraction, OCT, visual field, and topography metrics will appear here as eye-specific Observations.':
@@ -1261,8 +1291,8 @@ export const arabicTranslations: Record<string, string> = {
   'Mere starter pack': 'حزمة مير الأولية',
   'Starter/demo subset. Use official licensed/imported packs for production terminology coverage.':
     'مجموعة أولية أو تجريبية. استخدم حزما رسمية مرخصة أو مستوردة لتغطية المصطلحات في الاستخدام الفعلي.',
-  'Medication safety plugins': 'إضافات سلامة الأدوية',
-  'Enable DDInter interaction checks': 'تفعيل فحوصات تفاعلات DDInter',
+  'Medication interaction checks': 'إضافات سلامة الأدوية',
+  'Check my medications for interactions': 'تفعيل فحوصات تفاعلات DDInter',
   'Uses the bundled DDInter CSV files for drug-drug interaction review and stores an imported copy in the browser database. Bundled size is ~13.1 MB. Results are informational and absence from DDInter is not a safety guarantee.':
     'يستخدم ملفات DDInter المضمنة بصيغة CSV لمراجعة التفاعلات الدوائية ويخزن نسخة مستوردة في قاعدة بيانات المتصفح. حجم الحزمة نحو 13.1 ميغابايت. النتائج للاطلاع فقط، وغياب دواء من DDInter ليس ضمانا للسلامة.',
   'Load bundled DDInter data': 'تحميل بيانات DDInter المضمنة',

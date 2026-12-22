@@ -98,6 +98,7 @@ describe('RxNorm medication normalizer', () => {
     });
 
     const [result] = await normalizeMedicationsWithRxNorm([medication({})], {
+      allowOnlineLookup: true,
       cache,
       fetchJson,
       now: () => new Date('2026-05-31T00:00:00.000Z'),
@@ -131,7 +132,7 @@ describe('RxNorm medication normalizer', () => {
 
     const [result] = await normalizeMedicationsWithRxNorm(
       [medication({ name: 'Unknown local med' })],
-      { cache, fetchJson },
+      { allowOnlineLookup: true, cache, fetchJson },
     );
 
     expect(result).toMatchObject({
@@ -208,9 +209,55 @@ describe('RxNorm medication normalizer', () => {
     await normalizeMedicationsWithRxNorm([medication({ name: 'aspirin' })], {
       cache,
       fetchJson,
+      allowOnlineLookup: true,
       forceRefreshStale: true,
     });
 
     expect(fetchJson).toHaveBeenCalled();
+  });
+
+  it('sends nothing unless online lookups are turned on', async () => {
+    const cache = createMemoryCache();
+    const fetchJson = jest.fn();
+    const [result] = await normalizeMedicationsWithRxNorm([medication({})], {
+      cache,
+      fetchJson,
+    });
+    expect(fetchJson).not.toHaveBeenCalled();
+    expect(cache.put).not.toHaveBeenCalled();
+    expect(result.names).toEqual(['Warfarin 5 mg oral tablet']);
+  });
+
+  it('marks a closest match as a guess and ignores combination lists', async () => {
+    const fetchJson = jest.fn((url: string) => {
+      if (url.includes('/rxcui.json')) return Promise.resolve({});
+      if (url.includes('/approximateTerm')) {
+        return Promise.resolve({
+          approximateGroup: { candidate: [{ rxcui: '1' }] },
+        });
+      }
+      if (url.includes('/related.json')) {
+        return Promise.resolve({
+          relatedGroup: {
+            conceptGroup: [
+              {
+                tty: 'IN',
+                conceptProperties: [
+                  { name: 'aspirin' },
+                  { name: 'aspirin / omeprazole' },
+                ],
+              },
+            ],
+          },
+        });
+      }
+      return Promise.resolve({ properties: { name: 'aspirin 81 MG' } });
+    });
+    const [result] = await normalizeMedicationsWithRxNorm([medication({})], {
+      allowOnlineLookup: true,
+      cache: createMemoryCache(),
+      fetchJson,
+    });
+    expect(result).toMatchObject({ isGuess: true, ingredients: ['aspirin'] });
   });
 });

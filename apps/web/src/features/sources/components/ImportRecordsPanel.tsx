@@ -177,7 +177,7 @@ export function ImportRecordsPanel({
       setDownloadName(`mere_export_${ts}${passphrase ? '.enc' : ''}.emrpkg`);
       setTimeout(() => downloadRef.current?.click(), 0);
       notify(
-        `Backup ready (${(bytes.byteLength / 1024 / 1024).toFixed(2)} MB)`,
+        `${passphrase ? 'Encrypted' : 'Unencrypted'} backup ready (${(bytes.byteLength / 1024 / 1024).toFixed(2)} MB)`,
         'success',
       );
     } catch (e) {
@@ -296,7 +296,7 @@ export function ImportRecordsPanel({
           <ActionCard
             icon={<ArrowDownTrayIcon />}
             title="Export backup"
-            description="Download all of your records as a single .emrpkg file. Enter a passphrase above to encrypt it."
+            description="Download all of your records as a single .emrpkg file. Enter a passphrase above to encrypt it: without one, anyone who gets the file can read your records and use your saved portal sign-ins."
           >
             <button
               type="button"
@@ -304,7 +304,7 @@ export function ImportRecordsPanel({
               className={secondaryButtonClass}
               onClick={handleEmrpkgExport}
             >
-              Export backup
+              {passphrase ? 'Export encrypted' : 'Export unencrypted'}
             </button>
           </ActionCard>
         ) : null}

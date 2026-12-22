@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import {
   CloudIcon,
   ComputerDesktopIcon,
+  MagnifyingGlassIcon,
   ServerStackIcon,
   SparklesIcon,
 } from '@heroicons/react/24/outline';
@@ -15,6 +16,9 @@ import {
 import { useUser } from '../../../app/providers/UserProvider';
 import { useRxDb } from '../../../app/providers/RxDbProvider';
 import { Routes } from '../../../Routes';
+import { useConnectionCards } from '../../connections/hooks/useConnectionCards';
+
+const LOCAL_SOURCES = new Set<string>(['manual', 'freestyle_libre']);
 
 type Mode = {
   key: string;
@@ -22,14 +26,16 @@ type Mode = {
   icon: React.ReactNode;
   description: string;
   active: boolean;
+  /** Switched on, but nothing is using it, so nothing is sent. */
+  idle?: boolean;
   tone: 'neutral' | 'warn';
   warning?: string;
   action?: React.ReactNode;
 };
 
 /**
- * Presents the scattered privacy-related options (proxy sync, cloud AI) as a
- * small set of named, easy-to-understand modes. The underlying toggles still
+ * Presents the scattered options that move data (portals, proxy, cloud AI,
+ * online lookups) as a small set of named facts, each on or off. The underlying toggles still
  * live in their own settings sections; this is a higher-level summary plus a
  * one-tap control for the proxy mode.
  */
@@ -44,6 +50,21 @@ export function PrivacyModesCard() {
   const cloudAiEnabled =
     !!localConfig.experimental__use_openai_rag &&
     localConfig.experimental__ai_provider === 'openai';
+
+  const nameLookupEnabled =
+    !!localConfig.medication_interactions_enabled &&
+    !!localConfig.medication_name_lookup_enabled;
+  const terminologyLookupEnabled = !!localConfig.terminology_remote_enabled;
+  // Records typed here and files imported here also have a "connection"; only
+  // the ones with somewhere to sync from count as portals.
+  const portalCount = (useConnectionCards() ?? []).filter(
+    (connection) => !LOCAL_SOURCES.has(connection.get('source')),
+  ).length;
+  const leavesDevice =
+    cloudAiEnabled ||
+    portalCount > 0 ||
+    nameLookupEnabled ||
+    terminologyLookupEnabled;
 
   const setProxy = (value: boolean) => {
     if (rawUserPreferences) {
@@ -60,11 +81,11 @@ export function PrivacyModesCard() {
   const modes: Mode[] = [
     {
       key: 'local-only',
-      title: 'Local only',
+      title: 'On this device only',
       icon: <ComputerDesktopIcon className="h-5 w-5" />,
       description:
-        'Manual entry, file import, and .emrpkg backups. No portal proxy and no data leaves your device.',
-      active: !useProxy && !cloudAiEnabled,
+        'Everything you enter or import stays here. This is on while nothing below is on.',
+      active: !leavesDevice,
       tone: 'neutral',
     },
     {
@@ -73,7 +94,7 @@ export function PrivacyModesCard() {
       icon: <ServerStackIcon className="h-5 w-5" />,
       description:
         'Sync with health systems whose servers let this browser talk to them directly via SMART/FHIR.',
-      active: !useProxy,
+      active: !useProxy && portalCount > 0,
       tone: 'neutral',
     },
     {
@@ -82,7 +103,9 @@ export function PrivacyModesCard() {
       icon: <ServerStackIcon className="h-5 w-5" />,
       description:
         'Needed for portals that cannot talk to the browser directly. A separate proxy service handles login and sync.',
-      active: useProxy,
+      // Allowed but with nothing to fetch, it sends nothing.
+      active: useProxy && portalCount > 0,
+      idle: useProxy,
       tone: 'warn',
       warning:
         'The proxy can access all of your health data. Only enable this if you trust the organization hosting the app.',
@@ -121,13 +144,33 @@ export function PrivacyModesCard() {
         </Link>
       ),
     },
+    {
+      key: 'name-lookups',
+      title: 'Online name lookups',
+      icon: <MagnifyingGlassIcon className="h-5 w-5" />,
+      description:
+        'Opt-in only. Sends medication names to RxNav (US National Library of Medicine) for interaction checks, or the terms you search for to the terminology server you set up.',
+      active: nameLookupEnabled || terminologyLookupEnabled,
+      tone: 'warn',
+      action: (
+        <Link
+          to={`${Routes.Settings}#medication-interactions`}
+          className="inline-flex min-h-9 items-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-bold text-gray-700 shadow-sm hover:bg-gray-50"
+        >
+          Lookup settings
+        </Link>
+      ),
+    },
   ];
 
   return (
     <div className="mb-4">
-      <h3 className="text-base font-bold text-gray-900">Privacy mode</h3>
+      <h3 className="text-base font-bold text-gray-900">
+        Where your data goes
+      </h3>
       <p className="mt-0.5 text-sm text-gray-500">
-        How your data moves, at a glance. Adjust the underlying options below.
+        What is on right now, and what it sends. Change each one in its own
+        settings.
       </p>
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {modes.map((mode) => (
@@ -141,7 +184,7 @@ export function PrivacyModesCard() {
                 : 'border-gray-200 bg-white'
             }`}
           >
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span
                   className={mode.active ? 'text-primary-700' : 'text-gray-400'}
@@ -159,7 +202,7 @@ export function PrivacyModesCard() {
                     : 'bg-gray-100 text-gray-700'
                 }`}
               >
-                {mode.active ? 'Active' : 'Off'}
+                {mode.active ? 'On' : mode.idle ? 'Allowed, not in use' : 'Off'}
               </span>
             </div>
             <p className="mt-2 text-sm text-gray-600">{mode.description}</p>

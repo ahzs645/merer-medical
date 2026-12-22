@@ -4,6 +4,7 @@ import {
   useLocalConfig,
   useUpdateLocalConfig,
 } from '../../../app/providers/LocalConfigProvider';
+import { useInterfaceLanguage } from '../../../app/providers/InterfaceLanguageProvider';
 import { useNotificationDispatch } from '../../../app/providers/NotificationProvider';
 import { useRxDb } from '../../../app/providers/RxDbProvider';
 import { useUser } from '../../../app/providers/UserProvider';
@@ -31,6 +32,7 @@ export function MedicationInteractionSettingsGroup() {
   const localConfig = useLocalConfig();
   const updateLocalConfig = useUpdateLocalConfig();
   const notifyDispatch = useNotificationDispatch();
+  const { t } = useInterfaceLanguage();
   const db = useRxDb();
   const user = useUser();
   const [isImporting, setIsImporting] = useState(false);
@@ -70,33 +72,84 @@ export function MedicationInteractionSettingsGroup() {
     refreshStatus();
   }, []);
 
+  async function loadBundledData() {
+    setIsSyncing(true);
+    try {
+      const count = await syncDdinterBundleFromRemote();
+      notifyDispatch({
+        type: 'set_notification',
+        message: `Loaded ${count.toLocaleString()} known interactions.`,
+        variant: 'success',
+      });
+      await refreshStatus();
+    } catch (error) {
+      notifyDispatch({
+        type: 'set_notification',
+        message: `The interaction list could not be loaded: ${
+          (error as Error).message
+        }. Try importing the CSV files instead.`,
+        variant: 'error',
+      });
+    } finally {
+      setIsSyncing(false);
+    }
+  }
+
+  const lookupEnabled = !!localConfig.medication_name_lookup_enabled;
+
   return (
     <SettingsSection
       id="medication-interactions"
-      title="Medication safety plugins"
+      title="Medication interaction checks"
     >
       <div className="grid gap-4 rounded border border-gray-200 bg-gray-50 p-4 text-sm">
         <label className="flex items-start gap-3 font-medium text-gray-800">
           <input
             type="checkbox"
             checked={!!localConfig.medication_interactions_enabled}
-            onChange={(event) =>
+            onChange={(event) => {
               updateLocalConfig({
                 medication_interactions_enabled: event.target.checked,
                 medication_interactions_provider: 'ddinter',
+              });
+              // Turned on without the list, it would check nothing.
+              if (event.target.checked && !bundleStatus?.installed) {
+                void loadBundledData();
+              }
+            }}
+            className="mt-1 h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-600"
+          />
+          <span>
+            <span className="block font-semibold text-gray-900">
+              Check my medications for interactions
+            </span>
+            <span className="mt-1 block text-gray-600">
+              Compares them with the DDInter list, which comes with the app. The
+              check runs on this device. A pair that is not on the list is not
+              proven safe.
+            </span>
+          </span>
+        </label>
+
+        <label className="flex items-start gap-3 font-medium text-gray-800">
+          <input
+            type="checkbox"
+            checked={lookupEnabled}
+            onChange={(event) =>
+              updateLocalConfig({
+                medication_name_lookup_enabled: event.target.checked,
               })
             }
             className="mt-1 h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-600"
           />
           <span>
             <span className="block font-semibold text-gray-900">
-              Enable DDInter interaction checks
+              {t('Look up medication names online')}
             </span>
             <span className="mt-1 block text-gray-600">
-              Uses the bundled DDInter CSV files for drug-drug interaction
-              review and stores an imported copy in the browser database.
-              Bundled size is ~13.1 MB. Results are informational and absence
-              from DDInter is not a safety guarantee.
+              {t(
+                'Recognises more brand names. Sends the names of your medications, and nothing else, to RxNav, a service of the US National Library of Medicine. Without it, checks run entirely on this device.',
+              )}
             </span>
           </span>
         </label>
@@ -106,28 +159,7 @@ export function MedicationInteractionSettingsGroup() {
             type="button"
             disabled={isSyncing}
             className="inline-flex min-h-9 items-center rounded-md border border-primary-200 bg-white px-3 text-sm font-semibold text-primary-700 hover:bg-primary-50 disabled:cursor-not-allowed disabled:opacity-60"
-            onClick={async () => {
-              setIsSyncing(true);
-              try {
-                const count = await syncDdinterBundleFromRemote();
-                notifyDispatch({
-                  type: 'set_notification',
-                  message: `Synced ${count} DDInter interaction records.`,
-                  variant: 'success',
-                });
-                await refreshStatus();
-              } catch (error) {
-                notifyDispatch({
-                  type: 'set_notification',
-                  message: `DDInter sync failed: ${
-                    (error as Error).message
-                  }. Try manual CSV import instead.`,
-                  variant: 'error',
-                });
-              } finally {
-                setIsSyncing(false);
-              }
-            }}
+            onClick={loadBundledData}
           >
             {isSyncing ? 'Syncing...' : 'Load bundled DDInter data'}
           </button>
@@ -213,13 +245,14 @@ export function MedicationInteractionSettingsGroup() {
           </button>
           <button
             type="button"
-            disabled={isRefreshingRxNorm}
+            disabled={isRefreshingRxNorm || !lookupEnabled}
             className="inline-flex min-h-9 items-center rounded-md border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
             onClick={async () => {
               setIsRefreshingRxNorm(true);
               try {
                 const items = await fetchCurrentMedicationItems();
                 const results = await normalizeMedicationsWithRxNorm(items, {
+                  allowOnlineLookup: true,
                   forceRefreshStale: true,
                 });
                 const skippedFresh = results.filter(

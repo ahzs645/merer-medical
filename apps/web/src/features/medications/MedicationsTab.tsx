@@ -107,7 +107,7 @@ export function MedicationsTab() {
           // ("planned therapy, stopped medications, supplements…") a few
           // pixels above the chips themselves, and cost three lines on a phone
           // to do it. Say what the page is instead; the chips say the rest.
-          description="Prescriptions and supplements reconciled across your sources, checked against your allergies and for interactions."
+          description="Prescriptions and supplements from all your sources, with your allergies alongside."
           search={{
             query,
             onChange: setQuery,
@@ -150,7 +150,10 @@ export function MedicationsTab() {
               {/* Search and the group filters live in the banner now, with
                   every other record tab's. */}
               <AllergySafetyPanel allergies={allergies} />
-              <MedicationInteractionPanel {...medicationInteractions} />
+              <MedicationInteractionPanel
+                {...medicationInteractions}
+                hasMedications={items.length > 0}
+              />
 
               {supplementItems.length > 0 && (
                 <SupplementsPanel items={supplementItems} />
@@ -313,80 +316,94 @@ function MedicationInteractionPanel({
   bundleStatus,
   enabled,
   error,
+  hasMedications,
   interactions,
   status,
-}: ReturnType<typeof useMedicationInteractions>) {
-  if (!enabled) return null;
+  unchecked,
+}: ReturnType<typeof useMedicationInteractions> & {
+  hasMedications: boolean;
+}) {
+  const { t } = useInterfaceLanguage();
+  if (!hasMedications) return null;
+
+  const settingsLink = (label: string) => (
+    <Link
+      to={`${AppRoutes.Settings}#medication-interactions`}
+      className="text-primary-700 font-semibold underline underline-offset-2"
+    >
+      {label}
+    </Link>
+  );
+
+  // Silence here read as "checked, and nothing found".
+  if (!enabled) {
+    return (
+      <p className="rounded-md bg-white px-3 py-2.5 text-sm text-gray-700 shadow-sm ring-1 ring-gray-200">
+        {t(
+          'Nothing on this page is checked for interactions with your other medications or your allergies.',
+        )}{' '}
+        {settingsLink(t('Turn on interaction checks'))}
+      </p>
+    );
+  }
 
   return (
-    <section className="rounded-md bg-white p-4 shadow-sm ring-1 ring-amber-200">
+    <section
+      aria-labelledby="medication-interactions-heading"
+      className="rounded-md bg-white p-4 shadow-sm ring-1 ring-amber-200"
+    >
       <div className="flex items-center gap-2">
         <ShieldCheckIcon className="h-5 w-5 text-amber-700" />
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-700">
-          DDInter medication interaction plugin
+        <h2
+          id="medication-interactions-heading"
+          className="text-sm font-semibold uppercase tracking-wide text-gray-700"
+        >
+          {t('Medication interactions')}
         </h2>
-        <Badge tone={bundleReadinessTone(bundleStatus.readiness)}>
-          {humanize(bundleStatus.readiness || 'unknown')}
-        </Badge>
       </div>
       {status === 'error' ? (
         <p className="mt-2 text-sm text-red-700">
-          Interaction check failed: {error || 'unknown error'}
+          {t('The interaction check failed, so nothing was checked.')} {error}
+        </p>
+      ) : status === 'loading' || status === 'idle' ? (
+        <p className="mt-2 text-sm text-gray-600">
+          {t('Checking your medications…')}
         </p>
       ) : !bundleStatus.installed ? (
-        <p className="mt-2 text-sm text-gray-600">
-          The plugin is enabled, but no DDInter CSV bundle is installed. Import
-          or sync the DDInter CSV files in Settings to run local interaction
-          checks.
+        <p className="mt-2 text-sm text-gray-700">
+          {t(
+            'Interaction checks are on, but the interaction list is not loaded, so nothing was checked.',
+          )}{' '}
+          {settingsLink(t('Load it in Settings'))}
         </p>
       ) : (
         <>
-          <p className="mt-2 text-sm text-gray-600">
-            Checked against {bundleStatus.recordCount.toLocaleString()} local
-            DDInter records
-            {bundleStatus.updatedAt
-              ? ` last updated ${formatDate(bundleStatus.updatedAt)}`
-              : ''}
-            . RxNorm is used first to expand medication names when available.
-            Results are informational and should be verified by a clinician or
-            pharmacist.
-          </p>
-          <p className="mt-1 text-xs text-gray-500">
-            Source: {bundleStatus.sourceVersion || 'DDInter'} ·{' '}
-            {bundleStatus.fileCount || 0} CSV files ·{' '}
-            {bundleStatus.license || 'DDInter source terms apply'}
-          </p>
-          {bundleStatus.readiness === 'stale' && (
-            <p className="mt-2 text-sm text-amber-700">
-              This DDInter bundle may be stale. Sync the plugin in Settings
-              before relying on the current review.
-            </p>
-          )}
-          {status === 'loading' ? (
-            <p className="mt-3 text-sm text-gray-600">
-              Checking medication pairs...
-            </p>
-          ) : interactions.length === 0 ? (
-            <p className="mt-3 text-sm text-gray-600">
-              No DDInter matches found for the current medication list. This
-              only means no match was found in the installed bundle; it does not
-              mean the combination is safe or interaction-free.
+          {interactions.length === 0 ? (
+            <p className="mt-2 text-sm text-gray-700">
+              {t(
+                'No known interactions between the medications that could be checked. That does not prove the combination is safe.',
+              )}
             </p>
           ) : (
-            <div className="mt-3 grid gap-2">
-              {interactions.slice(0, 10).map((interaction) => (
-                <div
-                  key={interaction.id}
+            <ul className="mt-3 grid gap-2">
+              {interactions.map((interaction) => (
+                <li
+                  key={`${interaction.id}|${interaction.medications?.join('|')}`}
                   className="rounded-md border border-amber-200 bg-amber-50 p-3"
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge tone={interactionSeverityTone(interaction.severity)}>
                       {humanize(interaction.severity)}
                     </Badge>
-                    <p className="text-sm font-semibold text-gray-900">
-                      {interaction.drugs.join(' + ')}
+                    <p className="min-w-0 text-sm font-semibold text-gray-900">
+                      {(interaction.medications ?? interaction.drugs).join(
+                        ' + ',
+                      )}
                     </p>
                   </div>
+                  <p className="mt-1 text-sm text-gray-700">
+                    {t('Listed as')} {interaction.drugs.join(' + ')}
+                  </p>
                   {interaction.description && (
                     <p className="mt-2 text-sm text-gray-700">
                       {interaction.description}
@@ -394,22 +411,30 @@ function MedicationInteractionPanel({
                   )}
                   {interaction.management && (
                     <p className="mt-1 text-sm text-gray-700">
-                      Management: {interaction.management}
+                      {interaction.management}
                     </p>
                   )}
-                  {interaction.provenance && (
-                    <p className="mt-2 text-xs text-gray-500">
-                      Match: {interaction.provenance.matchStrategy}; DDInter
-                      IDs:{' '}
-                      {interaction.provenance.ddinterIds
-                        ?.filter(Boolean)
-                        .join(' + ') || 'not provided'}
-                    </p>
-                  )}
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
+          {unchecked.length > 0 && (
+            <p className="mt-3 text-sm text-amber-900">
+              <span className="font-semibold">
+                {t('Not checked, because the list does not know them:')}
+              </span>{' '}
+              {unchecked.join(', ')}
+            </p>
+          )}
+          <p className="mt-3 text-xs text-gray-600">
+            {t(
+              'Stopped medications and allergies are not part of this check. Ask a pharmacist or clinician before changing anything.',
+            )}{' '}
+            {t('Source')}: DDInter
+            {bundleStatus.updatedAt
+              ? `, ${formatDate(bundleStatus.updatedAt)}`
+              : ''}
+          </p>
         </>
       )}
     </section>

@@ -12,8 +12,10 @@ export function useMedicationInteractions(items: MedicationViewItem[]) {
   const {
     medication_interactions_enabled,
     medication_interactions_provider = 'ddinter',
+    medication_name_lookup_enabled = false,
   } = useLocalConfig();
   const [interactions, setInteractions] = useState<MedicationInteraction[]>([]);
+  const [unchecked, setUnchecked] = useState<string[]>([]);
   const [bundleStatus, setBundleStatus] =
     useState<MedicationInteractionBundleStatus>({
       installed: false,
@@ -43,13 +45,16 @@ export function useMedicationInteractions(items: MedicationViewItem[]) {
         setStatus('loading');
         setError(undefined);
         const nextBundleStatus = await engine.getBundleStatus();
-        const nextInteractions = nextBundleStatus.installed
-          ? await engine.checkInteractions(items)
-          : [];
+        const check = nextBundleStatus.installed
+          ? await engine.checkInteractions(items, {
+              allowOnlineLookup: medication_name_lookup_enabled,
+            })
+          : { interactions: [], unchecked: [] };
 
         if (cancelled) return;
         setBundleStatus(nextBundleStatus);
-        setInteractions(nextInteractions);
+        setInteractions(check.interactions);
+        setUnchecked(check.unchecked);
         setStatus('success');
       } catch (error) {
         if (cancelled) return;
@@ -68,6 +73,7 @@ export function useMedicationInteractions(items: MedicationViewItem[]) {
     items,
     medication_interactions_enabled,
     medication_interactions_provider,
+    medication_name_lookup_enabled,
   ]);
 
   return {
@@ -76,5 +82,6 @@ export function useMedicationInteractions(items: MedicationViewItem[]) {
     error,
     interactions,
     status,
+    unchecked,
   };
 }

@@ -4,7 +4,7 @@ import type {
   MedicationInteractionSeverity,
 } from './types';
 import type { NormalizedMedication } from './rxnormNormalizer';
-import { expandMedicationInteractionAliases } from './ddinterAliases';
+import { DDINTER_NAMES } from './ddinterAliases';
 
 const DB_NAME = 'mere-medication-interactions';
 const DB_VERSION = 1;
@@ -123,72 +123,29 @@ export async function clearDdinterBundle() {
   db.close();
 }
 
-export async function findDdinterInteractions(
-  medicationNames: string[],
-): Promise<MedicationInteraction[]> {
-  const normalizedNames = medicationNames
-    .map(normalizeDrugName)
-    .filter(Boolean);
-  if (normalizedNames.length < 2) return [];
-
-  const db = await openDb();
-  const bundle = await get<StoredBundle>(db, 'records');
-  db.close();
-
-  return sortInteractionsBySeverity(
-    matchDdinterRecords(bundle?.records ?? [], normalizedNames, bundle?.index),
-  );
-}
-
-export async function findDdinterInteractionsForTerms(
-  medicationTerms: string[][],
-): Promise<MedicationInteraction[]> {
-  const normalizedGroups = medicationTerms
-    .map((terms) =>
-      expandMedicationInteractionAliases(
-        terms.map(normalizeDrugName).filter(Boolean),
-      ),
-    )
-    .filter((terms) => terms.length > 0);
-  if (normalizedGroups.length < 2) return [];
-
-  const db = await openDb();
-  const bundle = await get<StoredBundle>(db, 'records');
-  db.close();
-
-  return sortInteractionsBySeverity(
-    matchDdinterRecordsByGroups(
-      bundle?.records ?? [],
-      normalizedGroups,
-      bundle?.index,
-    ),
-  );
-}
-
 export async function findDdinterInteractionsForNormalizedMedications(
   medications: NormalizedMedication[],
-): Promise<MedicationInteraction[]> {
-  const normalizedGroups = medications
-    .map((medication) =>
-      expandMedicationInteractionAliases(
-        medication.terms.map(normalizeDrugName).filter(Boolean),
-      ),
-    )
-    .filter((terms) => terms.length > 0);
-  if (normalizedGroups.length < 2) return [];
-
+): Promise<{ interactions: MedicationInteraction[]; unchecked: string[] }> {
   const db = await openDb();
   const bundle = await get<StoredBundle>(db, 'records');
   db.close();
 
-  return sortInteractionsBySeverity(
-    matchDdinterRecordsByGroups(
-      bundle?.records ?? [],
-      normalizedGroups,
-      bundle?.index,
-      medications,
+  const records = bundle?.records ?? [];
+  const index = bundle?.index ?? buildInteractionIndex(records);
+  const candidates = medications.map((medication) => ({
+    sourceName: medication.sourceName,
+    rxcui: medication.rxcui,
+    drugs: drugsInMedication(medication, index),
+  }));
+
+  return {
+    interactions: sortInteractionsBySeverity(
+      matchMedications(records, index, candidates, 'rxnorm_expansion'),
     ),
-  );
+    unchecked: candidates
+      .filter((candidate) => candidate.drugs.size === 0)
+      .map((candidate) => candidate.sourceName),
+  };
 }
 
 export function parseDdinterCsvForTest(text: string) {
@@ -199,122 +156,147 @@ export function matchDdinterRecordsForTest(
   records: StoredInteractionRecord[],
   medicationNames: string[],
 ) {
+  const index = buildInteractionIndex(records);
   return sortInteractionsBySeverity(
-    matchDdinterRecords(
+    matchMedications(
       records,
-      expandMedicationInteractionAliases(
-        medicationNames.map(normalizeDrugName).filter(Boolean),
-      ),
-      buildInteractionIndex(records),
+      index,
+      medicationNames.map((sourceName) => ({
+        sourceName,
+        drugs: recogniseDrugs(sourceName, index),
+      })),
+      'normalized_alias',
     ),
   );
 }
 
-function matchDdinterRecords(
-  records: StoredInteractionRecord[],
-  normalizedNames: string[],
-  index?: StoredInteractionIndex,
-): MedicationInteraction[] {
-  return matchDdinterRecordsByGroups(
-    records,
-    normalizedNames.map((name) => [name]),
-    index,
-  );
-}
+type MedicationCandidate = {
+  sourceName: string;
+  rxcui?: string;
+  /** DDInter's names for everything in this medication. */
+  drugs: Set<string>;
+};
 
-function matchDdinterRecordsByGroups(
-  records: StoredInteractionRecord[],
-  normalizedGroups: string[][],
-  index?: StoredInteractionIndex,
-  medications?: NormalizedMedication[],
-): MedicationInteraction[] {
-  const recordsById = new Map(records.map((record) => [record.id, record]));
-  const candidateIds = new Set<string>();
+/** The longest drug name in the data is five words. */
+const MAX_NAME_WORDS = 6;
 
-  if (index) {
-    normalizedGroups.flat().forEach((term) => {
-      index[term]?.forEach((recordId) => candidateIds.add(recordId));
-    });
-  }
-
-  const candidates =
-    index && candidateIds.size > 0
-      ? Array.from(candidateIds)
-          .map((id) => recordsById.get(id))
-          .filter((record): record is StoredInteractionRecord =>
-            Boolean(record),
-          )
-      : records;
-
-  const exactMatches = matchCandidateRecords({
-    allowContains: false,
-    candidates,
-    medications,
-    normalizedGroups,
-  });
-
-  if (exactMatches.length > 0) return exactMatches;
-
-  return matchCandidateRecords({
-    allowContains: true,
-    candidates: records,
-    medications,
-    normalizedGroups,
-  });
-}
-
-function matchCandidateRecords({
-  allowContains,
-  candidates,
-  medications,
-  normalizedGroups,
-}: {
-  allowContains: boolean;
-  candidates: StoredInteractionRecord[];
-  medications?: NormalizedMedication[];
-  normalizedGroups: string[][];
-}): MedicationInteraction[] {
-  return candidates.flatMap((record) => {
-    const matchingAGroupIndex = normalizedGroups.findIndex((terms) =>
-      terms.some((name) => namesMatch(name, record.normalizedA, allowContains)),
-    );
-    const matchingBGroupIndex = normalizedGroups.findIndex((terms) =>
-      terms.some((name) => namesMatch(name, record.normalizedB, allowContains)),
-    );
-
-    if (
-      matchingAGroupIndex === -1 ||
-      matchingBGroupIndex === -1 ||
-      matchingAGroupIndex === matchingBGroupIndex
+/**
+ * Finds the drugs a medication's name mentions: "Hydrocodone-acetaminophen
+ * 5-325 mg" is two. Only whole names count. Comparing by "contains" used to
+ * make a match out of any shared fragment.
+ */
+export function recogniseDrugs(
+  name: string,
+  index: StoredInteractionIndex,
+): Set<string> {
+  const words = normalizeDrugName(name.replace(/[()]/g, ' ')).split(' ');
+  const drugs = new Set<string>();
+  let position = 0;
+  while (position < words.length) {
+    let used = 0;
+    for (
+      let length = Math.min(MAX_NAME_WORDS, words.length - position);
+      length > 0 && !used;
+      length -= 1
     ) {
-      return [];
+      const phrase = words.slice(position, position + length).join(' ');
+      const found = [phrase, ...(DDINTER_NAMES[phrase] ?? [])].filter((drug) =>
+        Object.prototype.hasOwnProperty.call(index, drug),
+      );
+      if (found.length > 0) {
+        found.forEach((drug) => drugs.add(drug));
+        used = length;
+      }
     }
+    position += used || 1;
+  }
+  return drugs;
+}
 
-    return {
-      id: record.id,
-      source: 'DDInter',
-      severity: record.severity,
-      drugs: [record.drugA, record.drugB] as [string, string],
-      description: record.description,
-      management: record.management,
-      provenance: {
-        ddinterIds: [record.ddinterIdA, record.ddinterIdB],
-        matchedAliases: [
-          normalizedGroups[matchingAGroupIndex][0],
-          normalizedGroups[matchingBGroupIndex][0],
-        ],
-        matchedInputNames: [
-          medications?.[matchingAGroupIndex]?.sourceName || '',
-          medications?.[matchingBGroupIndex]?.sourceName || '',
-        ],
-        matchedRxcuis: [
-          medications?.[matchingAGroupIndex]?.rxcui,
-          medications?.[matchingBGroupIndex]?.rxcui,
-        ],
-        matchStrategy: medications ? 'rxnorm_expansion' : 'normalized_alias',
-      },
-    };
+/**
+ * What the person wrote comes first. RxNorm adds the ingredients of a name we
+ * do not know, but its closest guess can be a different product (a combination
+ * tablet, say), so a guess is only used when the name itself says nothing.
+ */
+function drugsInMedication(
+  medication: NormalizedMedication,
+  index: StoredInteractionIndex,
+): Set<string> {
+  const named = medication.names.flatMap((name) => [
+    ...recogniseDrugs(name, index),
+  ]);
+  if (named.length > 0 && medication.isGuess) return new Set(named);
+  const looked = medication.ingredients.flatMap((name) => [
+    ...recogniseDrugs(name, index),
+  ]);
+  return new Set([...named, ...looked]);
+}
+
+function matchMedications(
+  records: StoredInteractionRecord[],
+  index: StoredInteractionIndex,
+  medications: MedicationCandidate[],
+  matchStrategy: 'normalized_alias' | 'rxnorm_expansion',
+): MedicationInteraction[] {
+  const wanted = new Set(
+    medications.flatMap(({ drugs }) =>
+      [...drugs].flatMap((drug) => index[drug] ?? []),
+    ),
+  );
+  const matches = records
+    .filter((record) => wanted.has(record.id))
+    .flatMap((record) => {
+      const pair = findPair(record, medications);
+      if (!pair) return [];
+      const [a, b] = pair;
+      const interaction: MedicationInteraction = {
+        id: record.id,
+        source: 'DDInter',
+        severity: record.severity,
+        drugs: [record.drugA, record.drugB],
+        medications: [a.sourceName, b.sourceName],
+        description: record.description,
+        management: record.management,
+        provenance: {
+          ddinterIds: [record.ddinterIdA, record.ddinterIdB],
+          matchedAliases: [record.normalizedA, record.normalizedB],
+          matchedInputNames: [a.sourceName, b.sourceName],
+          matchedRxcuis: [a.rxcui, b.rxcui],
+          matchStrategy,
+        },
+      };
+      return interaction;
+    });
+
+  // The data lists some drugs once per form ("Fluticasone (nasal)"): one row
+  // per pair of the person's medications and drugs, at its most serious.
+  const seen = new Set<string>();
+  return sortInteractionsBySeverity(matches).filter(({ provenance }) => {
+    const key = [
+      ...(provenance?.matchedAliases ?? []),
+      ...(provenance?.matchedInputNames ?? []),
+    ]
+      .sort()
+      .join('|');
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
   });
+}
+
+/** Two different medications, one for each side of the interaction. */
+function findPair(
+  record: StoredInteractionRecord,
+  medications: MedicationCandidate[],
+): [MedicationCandidate, MedicationCandidate] | undefined {
+  for (const a of medications) {
+    if (!a.drugs.has(record.normalizedA)) continue;
+    const b = medications.find(
+      (other) => other !== a && other.drugs.has(record.normalizedB),
+    );
+    if (b) return [a, b];
+  }
+  return undefined;
 }
 
 function parseDdinterCsv(text: string): ParsedCsv {
@@ -453,13 +435,6 @@ function normalizeDrugName(value: string) {
     )
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
-}
-
-function namesMatch(input: string, stored: string, allowContains = false) {
-  return (
-    input === stored ||
-    (allowContains && (input.includes(stored) || stored.includes(input)))
-  );
 }
 
 function normalizeSeverity(value?: string): MedicationInteractionSeverity {

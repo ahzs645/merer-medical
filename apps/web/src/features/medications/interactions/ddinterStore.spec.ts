@@ -143,3 +143,57 @@ Warfarin,Amiodarone,Major`);
     expect(interactions[0].drugs).toEqual(['Warfarin', 'Amiodarone']);
   });
 });
+
+describe('finding the drugs in a medication name', () => {
+  const list = `Drug_A,Drug_B,Level
+Warfarin,Acetylsalicylic acid,Major
+Warfarin,Omeprazole,Moderate
+Warfarin,Acetaminophen,Minor
+Warfarin,Codeine,Moderate
+Warfarin,Fluticasone (nasal),Minor
+Warfarin,Fluticasone,Moderate
+Insulin glargine,Warfarin,Minor`;
+  const records = parseDdinterCsvForTest(list);
+  const pairs = (...names: string[]) =>
+    matchDdinterRecordsForTest(records, names).map((item) => item.drugs[1]);
+
+  it('knows aspirin is acetylsalicylic acid, with strengths and brands', () => {
+    expect(pairs('Warfarin 5 mg', 'Aspirin 81 mg')).toEqual([
+      'Acetylsalicylic acid',
+    ]);
+    expect(pairs('Coumadin 2.5 mg tablet', 'ASA EC 81')).toEqual([
+      'Acetylsalicylic acid',
+    ]);
+  });
+
+  it('finds every drug in a combination', () => {
+    expect(pairs('Warfarin', 'Acetaminophen-codeine 300-30 mg').sort()).toEqual(
+      ['Acetaminophen', 'Codeine'],
+    );
+    expect(pairs('Warfarin', 'Tylenol 3').sort()).toEqual([
+      'Acetaminophen',
+      'Codeine',
+    ]);
+  });
+
+  it('does not match on a shared fragment', () => {
+    expect(pairs('Warfarin', 'Omega 3')).toEqual([]);
+    expect(pairs('Warfarin', 'Insulin pen needles')).toEqual([]);
+  });
+
+  it('reports one pair once, at its most serious, by the names on the list', () => {
+    const found = matchDdinterRecordsForTest(records, [
+      'Warfarin 5 mg',
+      'Fluticasone spray',
+    ]);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({
+      severity: 'moderate',
+      medications: ['Warfarin 5 mg', 'Fluticasone spray'],
+    });
+  });
+
+  it('does not pair a medication with itself', () => {
+    expect(pairs('Warfarin and aspirin')).toEqual([]);
+  });
+});

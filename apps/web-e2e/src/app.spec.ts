@@ -38,7 +38,7 @@ test('Medication interaction settings can load bundled DDInter data', async ({
   test.setTimeout(90_000);
 
   await page.goto('https://localhost:4200/settings');
-  await expect(page.getByText('Medication safety plugins')).toBeVisible();
+  await expect(page.getByText('Medication interaction checks')).toBeVisible();
 
   await page.getByText('Load bundled DDInter data').click();
   await expect(page.getByText(/indexed records from 8 files/)).toBeVisible({

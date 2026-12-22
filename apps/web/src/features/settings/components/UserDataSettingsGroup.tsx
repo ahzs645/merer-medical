@@ -160,7 +160,9 @@ export function UserDataSettingsGroup() {
       setTimeout(() => emrpkgDownloadRef.current?.click(), 0);
       notifyDispatch({
         type: 'set_notification',
-        message: `Export ready (${(bytes.byteLength / 1024 / 1024).toFixed(2)} MB)`,
+        message: `${
+          emrpkgEncrypt ? 'Encrypted' : 'Unencrypted'
+        } export ready (${(bytes.byteLength / 1024 / 1024).toFixed(2)} MB)`,
         variant: 'success',
       });
     } catch (e) {
@@ -430,7 +432,10 @@ export function UserDataSettingsGroup() {
                 type="checkbox"
                 className="text-primary-600 focus:ring-primary-500 me-2 h-4 w-4 rounded border-gray-300"
                 checked={emrpkgEncrypt}
-                onChange={(e) => setEmrpkgEncrypt(e.target.checked)}
+                onChange={(e) => {
+                  setEmrpkgEncrypt(e.target.checked);
+                  if (!e.target.checked) setEmrpkgPassphrase('');
+                }}
               />
               {t('Encrypt export')}
             </label>
@@ -452,7 +457,12 @@ export function UserDataSettingsGroup() {
               disabled={emrpkgUseWebauthn}
               className="focus:ring-primary-500 focus:border-primary-500 block w-56 rounded-md border-gray-300 text-sm shadow-sm disabled:bg-gray-100 disabled:text-gray-400"
               value={emrpkgPassphrase}
-              onChange={(e) => setEmrpkgPassphrase(e.target.value)}
+              onChange={(e) => {
+                setEmrpkgPassphrase(e.target.value);
+                // A passphrase typed here used to be ignored unless the box
+                // beside it was ticked, and the file went out readable.
+                if (e.target.value) setEmrpkgEncrypt(true);
+              }}
               autoComplete="new-password"
             />
             <button
@@ -467,9 +477,16 @@ export function UserDataSettingsGroup() {
                   <ButtonLoadingSpinner />
                 </>
               ) : (
-                t('Export .emrpkg')
+                t(emrpkgEncrypt ? 'Export encrypted' : 'Export unencrypted')
               )}
             </button>
+            {!emrpkgEncrypt && (
+              <p className="w-full text-sm text-amber-900">
+                {t(
+                  'Without encryption, anyone who gets this file can read your records and use your saved portal sign-ins.',
+                )}
+              </p>
+            )}
             <label className="inline-flex min-h-9 items-center text-sm text-gray-800">
               <span className="me-2 font-medium">{t('Import mode')}</span>
               <StylizedSelect

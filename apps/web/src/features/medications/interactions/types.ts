@@ -12,6 +12,8 @@ export type MedicationInteraction = {
   source: string;
   severity: MedicationInteractionSeverity;
   drugs: [string, string];
+  /** The person's own medications behind each side, as they are listed. */
+  medications?: [string, string];
   description?: string;
   management?: string;
   provenance?: MedicationInteractionProvenance;
@@ -38,6 +40,17 @@ export type MedicationInteractionBundleStatus = {
   fileCount?: number;
 };
 
+export type MedicationInteractionCheckOptions = {
+  /** Whether names may be sent to RxNav, the US National Library of Medicine. */
+  allowOnlineLookup: boolean;
+};
+
+export type MedicationInteractionCheck = {
+  interactions: MedicationInteraction[];
+  /** Medications the data does not know, so nothing was checked for them. */
+  unchecked: string[];
+};
+
 export type MedicationInteractionEngine = {
   id: 'ddinter';
   label: string;
@@ -45,6 +58,7 @@ export type MedicationInteractionEngine = {
   estimatedSize: string;
   checkInteractions: (
     medications: MedicationViewItem[],
-  ) => Promise<MedicationInteraction[]>;
+    options: MedicationInteractionCheckOptions,
+  ) => Promise<MedicationInteractionCheck>;
   getBundleStatus: () => Promise<MedicationInteractionBundleStatus>;
 };

@@ -57,8 +57,7 @@ export function MedicationInteractionHealthSummary({
           </div>
         )}
         <div className="mt-1">
-          RxNorm lookups use RxNav when online and fall back to cached or local
-          medication terms when unavailable.
+          Answers from earlier online lookups, kept on this device.
         </div>
       </div>
     </div>
