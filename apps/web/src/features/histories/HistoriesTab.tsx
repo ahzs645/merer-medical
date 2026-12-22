@@ -269,7 +269,7 @@ export function HistoriesTab() {
       }
     >
       <div className="h-full overflow-y-auto bg-gray-50">
-        <div className="mx-auto w-full max-w-5xl px-4 py-4 pb-24 sm:px-6 lg:px-8">
+        <div className="page-column w-full px-4 py-4 pb-24 sm:px-6 lg:px-8">
           {status === 'error' ? (
             <ErrorPanel error={error} text="Unable to load histories." />
           ) : (
@@ -325,7 +325,7 @@ function HistorySection({
       <div className="mb-3 flex items-center gap-2">
         <Icon className="h-5 w-5 shrink-0 text-gray-500" />
         <h2 className="min-w-0 text-sm font-semibold uppercase tracking-wide text-gray-700">
-          {title}
+          <bdi>{title}</bdi>
         </h2>
         <div className="ms-auto flex shrink-0 items-center gap-2">
           {!loading && (
@@ -361,11 +361,11 @@ function HistorySection({
                 </div>
                 <div className="min-w-0">
                   <p className="break-words text-sm font-medium text-gray-900">
-                    {item.title}
+                    <bdi>{item.title}</bdi>
                   </p>
                   {item.detail && (
                     <p className="text-xs capitalize text-gray-500">
-                      {item.detail}
+                      <bdi>{item.detail}</bdi>
                     </p>
                   )}
                 </div>

@@ -111,9 +111,11 @@ export function RecordPageHeader<Id extends string = string>({
     // held sideways (`short:`), which is `sm` by width and 393px tall, and
     // spent all but 21px of its first screen on this banner.
     <div
-      className={`bg-primary-800 px-4 py-3 text-white sm:px-6 sm:py-5 lg:px-8 short:py-3 ${className}`}
+      className={`bg-primary-800 py-3 text-white sm:py-5 short:py-3 ${className}`}
     >
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-2.5 sm:gap-4 short:gap-2.5">
+      {/* Padding inside the row, as every page does it, so the title and the
+          text under it start at the same place on a very wide screen too. */}
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-2.5 px-4 sm:gap-4 sm:px-6 lg:px-8 short:gap-2.5">
         {/* `flex-wrap` + an 8rem floor on the title is what decides inline vs.
             own-row: one button fits beside a title on a 390px phone, two or
             three do not, and the group drops whole rather than half. */}
@@ -160,19 +162,23 @@ export function RecordPageHeader<Id extends string = string>({
               viewport — the one row in the app that would not reflow at 400%
               zoom. The buttons keep their own `shrink-0`, so they wrap whole. */}
           {action && (
-            <div className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
+            <div className="ms-auto flex min-w-0 flex-wrap print:hidden items-center justify-end gap-2">
               {action}
             </div>
           )}
         </div>
 
         {search && (
-          <div className="min-w-0 md:max-w-2xl">
+          <div className="min-w-0 md:max-w-2xl print:hidden">
             <HeaderSearch {...search} />
           </div>
         )}
 
-        {filters && <HeaderFilters {...filters} />}
+        {filters && (
+          <div className="min-w-0 print:hidden">
+            <HeaderFilters {...filters} />
+          </div>
+        )}
       </div>
     </div>
   );

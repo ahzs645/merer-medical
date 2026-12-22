@@ -1,8 +1,12 @@
 import { LOINC_CODE_SYSTEM } from '../ShowDocumentReferenceAttachmentExpandable';
-import { getMatchingSections, parseDateString } from './parseCCDA';
+import {
+  type CCDASections,
+  getMatchingSections,
+  parseDateString,
+} from './parseCCDA';
 
 export function parseCCDAVitalsSection(
-  sections: HTMLCollectionOf<HTMLElement>,
+  sections: CCDASections,
   id: string[] | string,
 ) {
   const matchingSections = getMatchingSections(sections, id);

@@ -43,7 +43,7 @@ export function SurgicalHistoryPanel({
       ) : (
         <p className="mt-3 text-sm leading-6 text-gray-600">
           {t(
-            'Eye surgeries will appear here once added or synced. Use “Surgery” in the quick-add bar to record one.',
+            'No eye surgeries yet. They appear here once synced, imported or added.',
           )}
         </p>
       )}

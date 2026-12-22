@@ -7,6 +7,7 @@ import { useNotificationDispatch } from '../../../app/providers/NotificationProv
 import { SubmitHandler, useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { GENDER_OPTIONS } from '../../../shared/utils/administrativeGender';
+import { useMediaQuery } from '../../../shared/hooks/useMediaQuery';
 import { Modal } from '../../../shared/components/Modal';
 import {
   NewUserFormFields,
@@ -34,6 +35,8 @@ export function AddUserModal({
 }: AddUserModalProps) {
   const { createNewUser, switchUser } = useUserManagement();
   const { t } = useInterfaceLanguage();
+  // Not on a touch screen, where focus throws the keyboard over the form.
+  const hasMouse = useMediaQuery('(pointer: fine)');
   const notificationDispatch = useNotificationDispatch();
   const [togglePhotoModal, setTogglePhotoModal] = useState(false);
 
@@ -76,7 +79,7 @@ export function AddUserModal({
 
       notificationDispatch({
         type: 'set_notification',
-        message: `Successfully created user ${data.firstName} ${data.lastName}`,
+        message: `${t('Added')} ${data.firstName} ${data.lastName}`,
         variant: 'success',
       });
 
@@ -84,7 +87,7 @@ export function AddUserModal({
         await switchUser(newUserId);
         notificationDispatch({
           type: 'set_notification',
-          message: `Switched to ${data.firstName} ${data.lastName}`,
+          message: `${t('Now showing records for')} ${data.firstName} ${data.lastName}`,
           variant: 'success',
         });
       }
@@ -115,7 +118,7 @@ export function AddUserModal({
             <div className="bg-primary-700 px-4 py-6 sm:px-6">
               <div className="flex items-center justify-between">
                 <Dialog.Title className="text-lg font-medium text-white">
-                  Add New User
+                  {t('Add a person')}
                 </Dialog.Title>
                 <div className="ms-3 flex h-7 items-center">
                   <button
@@ -130,7 +133,9 @@ export function AddUserModal({
               </div>
               <div className="mt-1">
                 <p className="text-start text-sm text-white text-opacity-95">
-                  Create a new user profile to manage separate medical records.
+                  {t(
+                    'Their records are kept apart from yours, on this device.',
+                  )}
                 </p>
               </div>
             </div>
@@ -147,6 +152,7 @@ export function AddUserModal({
                   <input
                     type="text"
                     id="first-name"
+                    autoFocus={hasMouse}
                     autoComplete="given-name"
                     className="focus:border-primary-500 focus:ring-primary-500 block w-full max-w-lg rounded-md border-gray-300 shadow-sm sm:max-w-xs sm:text-sm"
                     {...register('firstName')}
@@ -315,7 +321,7 @@ export function AddUserModal({
               type="submit"
               className="bg-primary-600 hover:bg-primary-700 focus:ring-primary-500 ms-4 inline-flex justify-center rounded-md border border-transparent px-4 py-2 text-sm font-medium text-white shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2"
             >
-              Create User
+              {t('Add person')}
             </button>
           </div>
         </form>

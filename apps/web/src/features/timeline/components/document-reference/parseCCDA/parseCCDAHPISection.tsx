@@ -3,10 +3,14 @@ import { ChevronRightIcon } from '@heroicons/react/20/solid';
 import DOMPurify from 'dompurify';
 import parse from 'html-react-parser';
 import { LOINC_CODE_SYSTEM } from '../ShowDocumentReferenceAttachmentExpandable';
-import { getMatchingSections, parseDateString } from './parseCCDA';
+import {
+  type CCDASections,
+  getMatchingSections,
+  parseDateString,
+} from './parseCCDA';
 
 export function parseCCDAHPISection(
-  sections: HTMLCollectionOf<HTMLElement>,
+  sections: CCDASections,
   id: string[] | string,
 ) {
   const matchingSections = getMatchingSections(sections, id);

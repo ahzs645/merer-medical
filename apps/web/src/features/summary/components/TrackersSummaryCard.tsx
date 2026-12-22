@@ -1,4 +1,5 @@
 import { Disclosure, Transition } from '@headlessui/react';
+import { Reading } from '../../../shared/components/Reading';
 import { ChevronDownIcon } from '@heroicons/react/20/solid';
 import { Fragment, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -101,11 +102,12 @@ export function TrackersSummaryCard() {
                           <li className="flex items-start justify-between gap-3 py-2">
                             <div className="min-w-0">
                               <p className="text-sm font-bold text-gray-900 md:text-base">
-                                {entry.label}
+                                <bdi>{entry.label}</bdi>
                               </p>
                               <p className="text-sm text-gray-600">
-                                {entry.value}
-                                {entry.unit ? ` ${entry.unit}` : ''}
+                                <Reading>
+                                  {entry.value} {entry.unit}
+                                </Reading>
                               </p>
                             </div>
                             <span className="shrink-0 text-xs text-gray-600">

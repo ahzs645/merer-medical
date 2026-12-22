@@ -40,7 +40,7 @@ export function ConditionsListCard({
                     {items.map((item) => (
                       <div className="py-2" key={item.id}>
                         <p className="text-sm font-bold text-gray-900 md:text-base">
-                          {item.metadata?.display_name}
+                          <bdi>{item.metadata?.display_name}</bdi>
                         </p>
                         <p className="truncate text-xs font-medium text-gray-800 md:text-sm">
                           {formatRecordDate(item.metadata?.date, '')}

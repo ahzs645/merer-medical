@@ -118,7 +118,7 @@ export function DentalRecordDetailTab() {
               {t(KIND_LABELS[record.kind])}
             </p>
             <h2 className="text-lg font-semibold text-gray-900">
-              {record.title}
+              <bdi>{record.title}</bdi>
             </h2>
           </div>
           <LevelBadge level={level} />
@@ -170,7 +170,7 @@ export function DentalRecordDetailTab() {
               {t('Notes')}
             </h3>
             <p className="mt-1 whitespace-pre-line text-sm leading-6 text-gray-800">
-              {record.summary}
+              <bdi>{record.summary}</bdi>
             </p>
           </div>
         )}

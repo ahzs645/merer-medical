@@ -2,171 +2,23 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PlusIcon, ShieldCheckIcon } from '@heroicons/react/24/outline';
 import { Link } from 'react-router-dom';
 
-import { useRxDb } from '../../app/providers/RxDbProvider';
+import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvider';
 import { useUser } from '../../app/providers/UserProvider';
 import { Routes as AppRoutes } from '../../Routes';
 import { buildAddRecordPath } from '../manual-entry/addRecordPath';
-import {
-  mapImmunizationDocument,
-  wasGiven,
-} from '../immunizations/utils/immunizationRecords';
-import { ClinicalDocument } from '../../models/clinical-document/ClinicalDocument.type';
 import { AppPage } from '../../shared/components/AppPage';
 import { GenericBanner } from '../../shared/components/GenericBanner';
+import { normalizeGender } from '../../shared/utils/administrativeGender';
+import { MaintenanceRule, Reminder, ReminderStatus } from './rules';
 import {
-  normalizeGender,
-  referenceSex,
-} from '../../shared/utils/administrativeGender';
-import { ageInYears } from '../../shared/utils/birthday';
-import { getFhirResource } from '../../shared/utils/fhirResource';
-import { conceptCodes, firstText } from '../../shared/utils/fhirText';
-import { useRecordChangeTick } from '../../shared/utils/recordChangeSignal';
-import {
-  appliesToPatient,
-  evaluateReminder,
-  MAINTENANCE_RULES,
-  MaintenanceRule,
-  Reminder,
-  ReminderStatus,
-  RuleEvidence,
-} from './rules';
-
-function recordDate(
-  r: Record<string, unknown>,
-  doc: ClinicalDocument,
-): string | undefined {
-  return (
-    (r['occurrenceDateTime'] as string) ||
-    (r['effectiveDateTime'] as string) ||
-    (r['performedDateTime'] as string) ||
-    (typeof r['date'] === 'string' ? (r['date'] as string) : undefined) ||
-    doc.metadata?.date
-  );
-}
-
-function latest(dates: (string | undefined)[]): string | undefined {
-  return dates
-    .filter((d): d is string => Boolean(d))
-    .sort((a, b) => b.localeCompare(a))[0];
-}
+  dismissedStorageKey,
+  readDismissed,
+  useReminders,
+} from './useReminders';
 
 function joinLabels(labels: string[]): string {
   if (labels.length <= 1) return labels[0] ?? '';
   return `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`;
-}
-
-function useReminders() {
-  const db = useRxDb();
-  const user = useUser();
-  // Refetch when records land — a portal sync or an .emrpkg import
-  // writes straight to the collection, and this page reads it once.
-  const recordChangeTick = useRecordChangeTick();
-  const [reminders, setReminders] = useState<Reminder[]>([]);
-  const [status, setStatus] = useState<'loading' | 'success'>('loading');
-
-  useEffect(() => {
-    let mounted = true;
-    async function load() {
-      setStatus('loading');
-      const now = new Date();
-      const age = ageInYears(user.birthday, now);
-      const sex = referenceSex(user.gender);
-
-      const fetch = async (rt: string) =>
-        (
-          await db.clinical_documents
-            .find({
-              selector: {
-                user_id: user.id,
-                'data_record.resource_type': rt,
-              },
-            })
-            .exec()
-        ).map((d) => d.toMutableJSON() as ClinicalDocument);
-
-      const [immunizations, observations, procedures] = await Promise.all([
-        fetch('immunization'),
-        fetch('observation'),
-        fetch('procedure'),
-      ]);
-      if (!mounted) return;
-
-      const doses = immunizations
-        .map((doc) => mapImmunizationDocument(doc))
-        .filter(wasGiven);
-      const obs = observations.map((doc) => {
-        const r = getFhirResource<Record<string, unknown>>(doc);
-        return {
-          loinc: [
-            ...(doc.metadata?.loinc_coding ?? []),
-            ...conceptCodes(r['code']),
-          ],
-          date: recordDate(r, doc),
-        };
-      });
-      const procs = procedures.map((doc) => {
-        const r = getFhirResource<Record<string, unknown>>(doc);
-        return {
-          name: (
-            doc.metadata?.display_name ||
-            firstText(r['code']) ||
-            ''
-          ).toLowerCase(),
-          date: recordDate(r, doc),
-        };
-      });
-
-      const evidenceFor = (rule: MaintenanceRule): RuleEvidence => {
-        const dates: (string | undefined)[] = [];
-        if (rule.vaccineKeys) {
-          doses.forEach((dose) => {
-            if (dose.vaccineKeys.some((k) => rule.vaccineKeys?.includes(k))) {
-              dates.push(dose.date);
-            }
-          });
-        }
-        if (rule.labLoinc) {
-          obs.forEach((o) => {
-            if (o.loinc.some((c) => rule.labLoinc?.includes(c))) {
-              dates.push(o.date);
-            }
-          });
-        }
-        if (rule.procedureKeywords) {
-          procs.forEach((p) => {
-            if (rule.procedureKeywords?.some((k) => p.name.includes(k))) {
-              dates.push(p.date);
-            }
-          });
-        }
-        // Two portals often report the same shot; one day is one dose.
-        const days = [
-          ...new Set(dates.map((d) => d?.slice(0, 10) ?? 'undated')),
-        ].sort();
-        return {
-          lastDate: latest(dates),
-          doseCount: days.length,
-          ageAtFirstDose:
-            days[0] && days[0] !== 'undated'
-              ? ageInYears(user.birthday, new Date(days[0]))
-              : undefined,
-        };
-      };
-
-      const result = MAINTENANCE_RULES.filter((rule) =>
-        appliesToPatient(rule, age, sex),
-      ).map((rule) => evaluateReminder(rule, evidenceFor(rule), now));
-
-      setReminders(result);
-      setStatus('success');
-    }
-    load();
-    return () => {
-      mounted = false;
-    };
-  }, [db, user.id, user.birthday, user.gender, recordChangeTick]);
-
-  return { reminders, status };
 }
 
 const STATUS_ORDER: ReminderStatus[] = [
@@ -198,20 +50,6 @@ function addRecordTarget(rule: MaintenanceRule): string {
   });
 }
 
-function dismissedStorageKey(userId: string) {
-  return `mere-medical:hm-dismissed:${userId}`;
-}
-
-function readDismissed(userId: string): string[] {
-  try {
-    const raw = localStorage.getItem(dismissedStorageKey(userId));
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
 const STATUS_META: Record<
   ReminderStatus,
   { label: string; badge: string; dot: string }
@@ -239,6 +77,7 @@ const STATUS_META: Record<
 };
 
 export function HealthMaintenanceTab() {
+  const { t } = useInterfaceLanguage();
   const user = useUser();
   const { reminders, status } = useReminders();
   const [dismissed, setDismissed] = useState<string[]>([]);
@@ -297,7 +136,7 @@ export function HealthMaintenanceTab() {
   return (
     <AppPage banner={<GenericBanner text="Health maintenance" />}>
       <div className="h-full overflow-y-auto bg-gray-50">
-        <div className="mx-auto grid w-full max-w-3xl grid-cols-1 gap-3 px-4 py-4 pb-24 sm:px-6 lg:px-8">
+        <div className="page-column grid w-full grid-cols-1 gap-3 px-4 py-4 pb-24 sm:px-6 lg:px-8">
           {status === 'loading' ? (
             <Placeholder text="Checking your preventive care…" />
           ) : (
@@ -317,13 +156,16 @@ export function HealthMaintenanceTab() {
                   </span>
                 ) : actionCount > 0 ? (
                   <span>
-                    <span className="font-semibold text-gray-900">
-                      {actionCount} item{actionCount === 1 ? '' : 's'}
-                    </span>{' '}
-                    may need attention based on your records and profile.
+                    {t(
+                      actionCount === 1
+                        ? '{count} item may need attention, going by your records and profile.'
+                        : '{count} items may need attention, going by your records and profile.',
+                    ).replace('{count}', `${actionCount}`)}
                   </span>
                 ) : (
-                  <span>You appear up to date on tracked preventive care.</span>
+                  <span>
+                    {t('You appear up to date on tracked preventive care.')}
+                  </span>
                 )}
               </div>
 
@@ -342,7 +184,7 @@ export function HealthMaintenanceTab() {
                         className={`h-2.5 w-2.5 rounded-full ${meta.dot}`}
                       />
                       <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-700">
-                        {meta.label} ({items.length})
+                        {t(meta.label)} ({items.length})
                       </h2>
                     </div>
                     <div className="grid gap-2">
@@ -361,8 +203,11 @@ export function HealthMaintenanceTab() {
               {dismissedCount > 0 && (
                 <div className="flex items-center justify-between rounded-md bg-white px-4 py-1 text-xs text-gray-500 shadow-sm ring-1 ring-gray-200">
                   <span>
-                    {dismissedCount} item{dismissedCount === 1 ? '' : 's'}{' '}
-                    dismissed
+                    {t(
+                      dismissedCount === 1
+                        ? '{count} item dismissed'
+                        : '{count} items dismissed',
+                    ).replace('{count}', `${dismissedCount}`)}
                   </span>
                   <button
                     type="button"

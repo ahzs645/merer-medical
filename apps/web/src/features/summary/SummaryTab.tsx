@@ -190,7 +190,7 @@ async function fetchPinned(
   db: RxDatabase<DatabaseCollections>,
   user_id: string,
 ) {
-  const pinnedIds = await db.summary_page_preferences
+  const preferences = await db.summary_page_preferences
     .findOne({
       selector: {
         user_id: user_id,
@@ -198,40 +198,14 @@ async function fetchPinned(
     })
     .exec();
 
-  const pinnedIdsList = pinnedIds?.pinned_labs || [];
-  const pinnedDocs = await db.clinical_documents.findByIds(pinnedIdsList);
-  const manualLabs = await db.clinical_documents
-    .find({
-      selector: {
-        user_id,
-        'data_record.resource_type': 'observation',
-        'metadata.date': { $nin: [null, undefined, ''] },
-      },
-      sort: [{ 'metadata.date': 'desc' }],
-    })
-    .exec();
-
-  const byId = new Map<
-    string,
-    RxDocument<ClinicalDocument<BundleEntry<FhirResource>>>
-  >();
-  [...pinnedDocs.values(), ...manualLabs].forEach((doc) => {
-    const raw = doc.get('data_record.raw') as {
-      fullUrl?: string;
-      manual_kind?: string;
-    };
-    if (
-      pinnedIdsList.includes(doc.get('id')) ||
-      raw.fullUrl?.startsWith('manual:')
-    ) {
-      byId.set(
-        doc.get('id'),
-        doc as RxDocument<ClinicalDocument<BundleEntry<FhirResource>>>,
-      );
-    }
-  });
-
-  return [...byId.values()];
+  // Only what was bookmarked. Every typed observation was added here too, so
+  // "Bookmarked Labs" listed blood pressures nobody had bookmarked.
+  const pinnedDocs = await db.clinical_documents.findByIds(
+    preferences?.pinned_labs || [],
+  );
+  return [...pinnedDocs.values()] as unknown as RxDocument<
+    ClinicalDocument<BundleEntry<FhirResource>>
+  >[];
 }
 
 enum ActionTypes {

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Reading } from '../../../shared/components/Reading';
 import {
   ChevronDownIcon,
   ChevronUpDownIcon,
@@ -191,7 +192,7 @@ export function ObservationResultsTable({
           {rows.map(({ item, reading }) => (
             <tr key={item.id} className={reading.abnormal ? 'bg-red-50' : ''}>
               <td className="px-3 py-2 align-top font-medium text-gray-800">
-                {reading.name}
+                <bdi>{reading.name}</bdi>
               </td>
               <td className="px-3 py-2 align-top">
                 <span
@@ -199,7 +200,7 @@ export function ObservationResultsTable({
                     reading.abnormal ? 'text-red-700' : 'text-gray-900'
                   }`}
                 >
-                  {reading.value || '—'}
+                  <Reading>{reading.value || '—'}</Reading>
                 </span>
                 {reading.interpretation && (
                   <span
@@ -214,12 +215,12 @@ export function ObservationResultsTable({
                 )}
                 {reading.range && (
                   <div className="text-xs text-gray-500 sm:hidden">
-                    Range: {reading.range}
+                    Range: <Reading>{reading.range}</Reading>
                   </div>
                 )}
               </td>
               <td className="hidden px-3 py-2 align-top text-xs text-gray-500 sm:table-cell">
-                {reading.range || '—'}
+                <Reading>{reading.range || '—'}</Reading>
               </td>
             </tr>
           ))}

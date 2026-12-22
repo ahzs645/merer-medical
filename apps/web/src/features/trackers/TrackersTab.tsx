@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Reading } from '../../shared/components/Reading';
 import {
   ChartBarIcon,
   ClockIcon,
@@ -43,6 +44,12 @@ export function TrackersTab() {
   const deleteWithUndo = useUndoableDelete();
   const [entries, setEntries] = useState<TrackerEntry[]>([]);
   const [addOpen, setAddOpen] = useState(false);
+  const [editing, setEditing] = useState<TrackerEntry>();
+  // The sheet slides out still showing the entry, so closing keeps it.
+  const openAdd = () => {
+    setEditing(undefined);
+    setAddOpen(true);
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -100,9 +107,9 @@ export function TrackersTab() {
     );
   }, [entries]);
 
-  async function addEntry(draft: TrackerEntryDraft) {
+  async function saveEntry(draft: TrackerEntryDraft) {
     const entry: TrackerEntry = {
-      id: crypto.randomUUID(),
+      id: editing?.id ?? crypto.randomUUID(),
       kind: draft.kind,
       label: draft.label,
       value: draft.value,
@@ -111,7 +118,10 @@ export function TrackersTab() {
       note: draft.note,
     };
     await saveTrackerEntryRecord(db, user.id, entry);
-    setEntries((current) => [entry, ...current]);
+    setEntries((current) => [
+      entry,
+      ...current.filter((candidate) => candidate.id !== entry.id),
+    ]);
   }
 
   async function deleteEntry(id: string) {
@@ -146,11 +156,7 @@ export function TrackersTab() {
           title="Trackers"
           description="Log symptoms, vitals, mood, sleep, and activity between visits."
           action={
-            <RecordHeaderButton
-              onClick={() => setAddOpen(true)}
-              label="Add entry"
-              compact
-            />
+            <RecordHeaderButton onClick={openAdd} label="Add entry" compact />
           }
         />
       }
@@ -180,7 +186,7 @@ export function TrackersTab() {
                   </p>
                   <button
                     type="button"
-                    onClick={() => setAddOpen(true)}
+                    onClick={openAdd}
                     className="bg-primary hover:bg-primary-700 mt-4 inline-flex min-h-9 items-center gap-2 rounded-md px-4 text-sm font-semibold text-white shadow-sm"
                   >
                     <PlusIcon className="h-5 w-5" />
@@ -192,6 +198,10 @@ export function TrackersTab() {
                   <TrackerEntryRow
                     key={entry.id}
                     entry={entry}
+                    onEdit={() => {
+                      setEditing(entry);
+                      setAddOpen(true);
+                    }}
                     onDelete={deleteEntry}
                   />
                 ))
@@ -208,7 +218,7 @@ export function TrackersTab() {
                   className="flex items-baseline justify-between gap-2 rounded-md bg-gray-50 px-3 py-2"
                 >
                   <span className="text-xs font-medium text-gray-600">
-                    {item.label}
+                    <bdi>{item.label}</bdi>
                   </span>
                   <span className="text-lg font-semibold text-gray-900">
                     {counts[item.kind]}
@@ -222,7 +232,8 @@ export function TrackersTab() {
       <TrackerEntrySheet
         open={addOpen}
         onClose={() => setAddOpen(false)}
-        onSubmit={addEntry}
+        entry={editing}
+        onSubmit={saveEntry}
       />
     </AppPage>
   );
@@ -230,9 +241,11 @@ export function TrackersTab() {
 
 function TrackerEntryRow({
   entry,
+  onEdit,
   onDelete,
 }: {
   entry: TrackerEntry;
+  onEdit: () => void;
   onDelete: (id: string) => void;
 }) {
   const Icon = trackerIcon(entry.kind);
@@ -247,11 +260,12 @@ function TrackerEntryRow({
           <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <h3 className="text-sm font-semibold text-gray-900">
-                {entry.label}
+                <bdi>{entry.label}</bdi>
               </h3>
               <p className="text-sm text-gray-700">
-                {entry.value}
-                {entry.unit ? ` ${entry.unit}` : ''}
+                <Reading>
+                  {entry.value} {entry.unit}
+                </Reading>
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-2 text-xs text-gray-600">
@@ -263,6 +277,14 @@ function TrackerEntryRow({
             <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">
               {formatDisplayText(entry.kind)}
             </span>
+            <button
+              type="button"
+              onClick={onEdit}
+              aria-label={`Edit entry: ${entry.label}`}
+              className="text-primary-700 hover:bg-primary-50 focus:ring-primary-600 inline-flex min-h-9 items-center rounded-md px-2 text-xs font-medium focus:outline-none focus:ring-2"
+            >
+              Edit
+            </button>
             {/* Destructive, so it gets a real touch target and a colour that
                 separates it from the category pill sitting next to it. */}
             <button

@@ -1,6 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BuildingOffice2Icon, UserIcon } from '@heroicons/react/24/outline';
+import { Link } from 'react-router-dom';
+import {
+  BuildingOffice2Icon,
+  ChevronDownIcon,
+  UserIcon,
+} from '@heroicons/react/24/outline';
 
+import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvider';
+import { recordName } from '../../shared/utils/recordName';
+import { recordSearchPath } from '../../shared/utils/recordSearchPath';
+import { formatDisplayText } from '../../shared/utils/StyleUtils';
 import { useRxDb } from '../../app/providers/RxDbProvider';
 import { useUser } from '../../app/providers/UserProvider';
 import { ClinicalDocument } from '../../models/clinical-document/ClinicalDocument.type';
@@ -114,7 +123,7 @@ export function DirectoryTab() {
       }
     >
       <div className="h-full overflow-y-auto bg-gray-50">
-        <div className="mx-auto grid w-full max-w-3xl grid-cols-1 gap-4 px-4 py-4 pb-24 sm:px-6 lg:px-8">
+        <div className="page-column grid w-full grid-cols-1 gap-4 px-4 py-4 pb-24 sm:px-6 lg:px-8">
           {status === 'loading' ? (
             <EmptyState text="Loading directory…" />
           ) : status === 'error' ? (
@@ -137,7 +146,7 @@ export function DirectoryTab() {
                       className="rounded-md bg-white p-4 shadow-sm ring-1 ring-gray-200"
                     >
                       <h3 className="text-sm font-semibold text-gray-900">
-                        {provider.name}
+                        <bdi>{provider.name}</bdi>
                       </h3>
                       {provider.roles.length > 0 && (
                         <p className="mt-0.5 text-xs text-gray-600">
@@ -154,14 +163,7 @@ export function DirectoryTab() {
                           {provider.contacts.join(' · ')}
                         </p>
                       )}
-                      <p className="mt-1 text-xs text-gray-700">
-                        {provider.recordCount === 1
-                          ? 'On 1 record'
-                          : `On ${provider.recordCount} records`}
-                        {provider.latestDate
-                          ? ` · latest ${safeFormatDate(provider.latestDate, 'PP', '')}`
-                          : ''}
-                      </p>
+                      <NamedOnRecords entry={provider} />
                     </article>
                   ))
                 )}
@@ -183,7 +185,7 @@ export function DirectoryTab() {
                       className="rounded-md bg-white p-4 shadow-sm ring-1 ring-gray-200"
                     >
                       <h3 className="text-sm font-semibold text-gray-900">
-                        {facility.name}
+                        <bdi>{facility.name}</bdi>
                       </h3>
                       {facility.address && (
                         <p className="mt-0.5 text-xs text-gray-600">
@@ -195,14 +197,7 @@ export function DirectoryTab() {
                           {facility.phone}
                         </p>
                       )}
-                      <p className="mt-1 text-xs text-gray-700">
-                        {facility.recordCount === 1
-                          ? 'On 1 record'
-                          : `On ${facility.recordCount} records`}
-                        {facility.latestDate
-                          ? ` · latest ${safeFormatDate(facility.latestDate, 'PP', '')}`
-                          : ''}
-                      </p>
+                      <NamedOnRecords entry={facility} />
                     </article>
                   ))
                 )}
@@ -212,6 +207,80 @@ export function DirectoryTab() {
         </div>
       </div>
     </AppPage>
+  );
+}
+
+const RECORDS_SHOWN = 20;
+
+/** The count that says why a name is here, opening onto those records. */
+function NamedOnRecords({
+  entry,
+}: {
+  entry: DirectoryProvider | DirectoryFacility;
+}) {
+  const { t } = useInterfaceLanguage();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="mt-1">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((shown) => !shown)}
+        className="text-primary-700 hover:text-primary-900 inline-flex min-h-9 items-center gap-1 text-start text-xs font-semibold"
+      >
+        {t(
+          entry.recordCount === 1 ? 'On 1 record' : 'On {count} records',
+        ).replace('{count}', `${entry.recordCount}`)}
+        {entry.latestDate
+          ? ` · ${t('latest')} ${safeFormatDate(entry.latestDate, 'PP', '')}`
+          : ''}
+        <ChevronDownIcon
+          aria-hidden="true"
+          className={`h-4 w-4 shrink-0 ${open ? 'rotate-180' : ''}`}
+        />
+      </button>
+      {open && (
+        <ul className="divide-y divide-gray-100">
+          {entry.records.slice(0, RECORDS_SHOWN).map((record) => {
+            const to = recordSearchPath(record);
+            const name =
+              recordName(record) ||
+              formatDisplayText(record.data_record.resource_type);
+            const date = safeFormatDate(record.metadata?.date, 'PP', '');
+            return (
+              <li key={record.id} className="text-sm">
+                {to ? (
+                  <Link
+                    to={to}
+                    className="flex min-h-9 items-center justify-between gap-3 py-1 text-gray-900 hover:underline"
+                  >
+                    <bdi className="min-w-0 break-words">{name}</bdi>
+                    <span className="shrink-0 text-xs text-gray-600">
+                      {date}
+                    </span>
+                  </Link>
+                ) : (
+                  <span className="flex min-h-9 items-center justify-between gap-3 py-1 text-gray-700">
+                    <bdi className="min-w-0 break-words">{name}</bdi>
+                    <span className="shrink-0 text-xs text-gray-600">
+                      {date}
+                    </span>
+                  </span>
+                )}
+              </li>
+            );
+          })}
+          {entry.records.length > RECORDS_SHOWN && (
+            <li className="py-2 text-xs text-gray-600">
+              {t('The newest {count} are shown.').replace(
+                '{count}',
+                `${RECORDS_SHOWN}`,
+              )}
+            </li>
+          )}
+        </ul>
+      )}
+    </div>
   );
 }
 

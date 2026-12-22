@@ -12,6 +12,7 @@ import {
 import { safeFormatDate } from '../../shared/utils/dateFormatters';
 import { getFhirResource } from '../../shared/utils/fhirResource';
 import { firstText, periodStart } from '../../shared/utils/fhirText';
+import { RecordMoreDetails } from '../provenance/RecordMoreDetails';
 import { ManualRecordActions } from '../manual-entry/ManualRecordActions';
 import { SourceLine } from '../../shared/components/SourceLine';
 import { useListViewParams } from '../../shared/hooks/useListViewParams';
@@ -106,7 +107,7 @@ export function ProceduresTab() {
             </div>
             <div className="min-w-0 flex-1 basis-48">
               <h2 className="break-words text-sm font-semibold text-gray-900">
-                {item.name}
+                <bdi>{item.name}</bdi>
               </h2>
               <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
                 {item.status && (
@@ -121,6 +122,7 @@ export function ProceduresTab() {
               </span>
             )}
           </div>
+          <RecordMoreDetails document={item.document} title={item.name} />
         </article>
       ))}
     </RecordListPage>

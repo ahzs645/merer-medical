@@ -1,3 +1,5 @@
+import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvider';
+import { Reading } from '../../shared/components/Reading';
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
@@ -27,6 +29,7 @@ import {
 import { StylizedSelect } from '../../shared/components/StylizedSelect';
 
 export function LabDetailTab() {
+  const { t } = useInterfaceLanguage();
   const { labKey } = useParams<{ labKey: string }>(),
     { labs, reportsByObservationId, referenceContext, status } = useLabsData();
   const { bundles: conditionBundles } = useConditionsData();
@@ -110,7 +113,11 @@ export function LabDetailTab() {
               <span className="flex flex-wrap gap-x-3 gap-y-0.5">
                 {group.code ? <span>LOINC {group.code}</span> : null}
                 <span>
-                  {group.labs.length} result{group.labs.length === 1 ? '' : 's'}
+                  {t(
+                    group.labs.length === 1
+                      ? '{count} result'
+                      : '{count} results',
+                  ).replace('{count}', `${group.labs.length}`)}
                 </span>
                 <span>
                   Latest{' '}
@@ -147,7 +154,7 @@ export function LabDetailTab() {
                         labInsight.latest.status,
                       )}`}
                     >
-                      {labInsight.latest.value}
+                      <Reading>{labInsight.latest.value}</Reading>
                     </span>
                     {labInsight.latest.statusLabel ? (
                       <span
@@ -317,7 +324,7 @@ function LabSummaryFact({
     <div className="min-w-0">
       <dt className="text-xs font-medium text-gray-500">{label}</dt>
       <dd className={`font-semibold ${valueClassName}`}>
-        {value}
+        <bdi>{value}</bdi>
         {detail ? (
           <span className="ms-1.5 font-normal text-gray-600">({detail})</span>
         ) : null}

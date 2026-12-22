@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   BuildingOffice2Icon,
+  ChevronDownIcon,
   IdentificationIcon,
   PlusIcon,
   ShieldCheckIcon,
@@ -25,6 +26,7 @@ import { formatDisplayText } from '../../shared/utils/StyleUtils';
 import { ManualRecordActions } from '../manual-entry/ManualRecordActions';
 import { ManualRecordModal } from '../manual-entry/ManualRecordModal';
 import { ProvenancePanel } from '../provenance/ProvenancePanel';
+import { useMediaQuery } from '../../shared/hooks/useMediaQuery';
 import { useListViewParams } from '../../shared/hooks/useListViewParams';
 
 type CoverageDocument = ClinicalDocument<BundleEntry<Coverage>>;
@@ -75,9 +77,12 @@ export function InsuranceTab() {
     );
   }, [items, query]);
 
+  // Beside the list on a wide screen, inside the tapped plan on a phone —
+  // where the details used to change below the whole list, out of sight.
+  const sideBySide = useMediaQuery('(min-width: 1024px)');
   const selectedItem =
     filteredItems.find((item) => item.document.id === selectedId) ||
-    filteredItems[0];
+    (sideBySide ? filteredItems[0] : undefined);
 
   return (
     <AppPage
@@ -132,16 +137,33 @@ export function InsuranceTab() {
           ) : (
             <>
               <section className="space-y-3">
-                {filteredItems.map((item) => (
-                  <InsurancePlanCard
-                    key={item.document.id}
-                    item={item}
-                    selected={item.document.id === selectedItem?.document.id}
-                    onSelect={() => setSelectedId(item.document.id)}
-                  />
-                ))}
+                {filteredItems.map((item) => {
+                  const selected =
+                    item.document.id === selectedItem?.document.id;
+                  return (
+                    <div key={item.document.id} className="space-y-3">
+                      <InsurancePlanCard
+                        item={item}
+                        selected={selected}
+                        expanded={sideBySide ? undefined : selected}
+                        onSelect={() =>
+                          setSelectedId(
+                            selected && !sideBySide
+                              ? undefined
+                              : item.document.id,
+                          )
+                        }
+                      />
+                      {selected && !sideBySide && (
+                        <InsuranceDetails item={item} />
+                      )}
+                    </div>
+                  );
+                })}
               </section>
-              {selectedItem && <InsuranceDetails item={selectedItem} />}
+              {sideBySide && selectedItem && (
+                <InsuranceDetails item={selectedItem} />
+              )}
             </>
           )}
         </div>
@@ -195,16 +217,20 @@ function InsuranceHeader({
 function InsurancePlanCard({
   item,
   selected,
+  expanded,
   onSelect,
 }: {
   item: InsuranceItem;
   selected: boolean;
+  /** Phones only: whether this plan's details are open below it. */
+  expanded?: boolean;
   onSelect: () => void;
 }) {
   return (
     <button
       type="button"
       onClick={onSelect}
+      aria-expanded={expanded}
       className={`w-full rounded-md bg-white p-4 text-start shadow-sm ring-1 transition ${
         selected
           ? 'ring-primary-600'
@@ -218,7 +244,7 @@ function InsurancePlanCard({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="truncate text-sm font-semibold text-gray-900">
-              {item.payer}
+              <bdi>{item.payer}</bdi>
             </h2>
             <InsuranceStateBadge state={item.state} />
           </div>
@@ -233,6 +259,12 @@ function InsurancePlanCard({
             <Fact label="Period" value={item.periodLabel} wrap />
           </dl>
         </div>
+        {expanded !== undefined && (
+          <ChevronDownIcon
+            aria-hidden="true"
+            className={`h-5 w-5 shrink-0 text-gray-500 ${expanded ? 'rotate-180' : ''}`}
+          />
+        )}
       </div>
     </button>
   );
@@ -248,7 +280,7 @@ function InsuranceDetails({ item }: { item: InsuranceItem }) {
           <BuildingOffice2Icon className="mt-0.5 h-6 w-6 text-primary-700" />
           <div>
             <h2 className="text-lg font-semibold text-gray-900">
-              {item.payer}
+              <bdi>{item.payer}</bdi>
             </h2>
             <p className="mt-1 text-sm text-gray-600">{item.periodLabel}</p>
           </div>
@@ -279,7 +311,7 @@ function InsuranceDetails({ item }: { item: InsuranceItem }) {
             {t('Extracted coverage text')}
           </div>
           <p className="mt-3 max-h-52 overflow-y-auto whitespace-pre-wrap text-sm leading-6 text-gray-700">
-            {item.sourceText}
+            <bdi>{item.sourceText}</bdi>
           </p>
         </div>
       )}
@@ -311,7 +343,7 @@ function Fact({
           wrap ? 'whitespace-normal break-words' : 'truncate'
         }`}
       >
-        {value}
+        <bdi>{value}</bdi>
       </dd>
     </div>
   );
@@ -344,7 +376,7 @@ function Detail({
     <div className={wide ? 'sm:col-span-2' : undefined}>
       <dt className="text-sm font-medium text-gray-500">{label}</dt>
       <dd className="mt-1 whitespace-pre-wrap text-sm text-gray-900">
-        {value}
+        <bdi>{value}</bdi>
       </dd>
     </div>
   );

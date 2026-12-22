@@ -41,7 +41,7 @@ export function MedicationsListCard({
                     {items.map((item) => (
                       <div className="py-2" key={item.id}>
                         <p className="text-sm font-bold text-gray-900 md:text-base">
-                          {item.metadata?.display_name}
+                          <bdi>{item.metadata?.display_name}</bdi>
                         </p>
                         <TimelineCardSubtitile variant="dark">
                           {formatRecordDate(item.metadata?.date, '')}

@@ -419,7 +419,7 @@ export function WalletCardTab() {
       banner={<GenericBanner text="Wallet card" className="print:hidden" />}
     >
       <div className="h-full overflow-y-auto bg-gray-50">
-        <div className="mx-auto w-full max-w-3xl px-4 py-4 pb-24 sm:px-6 lg:px-8">
+        <div className="page-column w-full px-4 py-4 pb-24 sm:px-6 lg:px-8">
           <div className="mb-4 flex items-start justify-between gap-3 print:hidden">
             <div>
               <p className="text-sm text-gray-600">
@@ -581,7 +581,7 @@ function WalletSection({
           emphasis ? 'text-red-700' : 'text-gray-700'
         }`}
       >
-        {title}
+        <bdi>{title}</bdi>
       </h3>
       {loading ? (
         <p className="mt-2 text-sm text-gray-400">Loading…</p>

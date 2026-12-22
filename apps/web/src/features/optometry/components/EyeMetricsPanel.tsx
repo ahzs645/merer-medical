@@ -32,7 +32,7 @@ export function EyeMetricsPanel({ records }: { records: OptometryRecord[] }) {
                   <td className="py-2 pe-4">{record.kind}</td>
                   <td className="py-2 pe-4">{record.laterality || '-'}</td>
                   <td className="py-2 pe-4 font-medium text-gray-900">
-                    {record.title}
+                    <bdi>{record.title}</bdi>
                   </td>
                   <td className="py-2">
                     {Object.entries(record.metrics)

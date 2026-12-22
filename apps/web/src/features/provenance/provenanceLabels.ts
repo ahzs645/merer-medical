@@ -27,7 +27,8 @@ const MAPPING_LABELS: Record<
 > = {
   source: 'Kept as the source wrote it',
   mapped: 'Mapped onto standard fields',
-  manual: 'Typed into this app',
+  // Not "into this app": it stood under "Entered by hand elsewhere".
+  manual: 'Typed in by a person',
   unknown: 'Unknown',
 };
 

@@ -1,10 +1,14 @@
-import { FormEvent, useId, useState } from 'react';
+import { FormEvent, useEffect, useId, useState } from 'react';
 import { PlusIcon } from '@heroicons/react/24/outline';
 
 import { FormSheet } from '../../shared/components/FormSheet';
 import { StylizedSelect } from '../../shared/components/StylizedSelect';
 import { localDateTimeInputValue } from '../../shared/utils/localDate';
-import { TRACKER_KINDS, type TrackerKind } from './trackerTypes';
+import {
+  TRACKER_KINDS,
+  type TrackerEntry,
+  type TrackerKind,
+} from './trackerTypes';
 
 export interface TrackerEntryDraft {
   kind: TrackerKind;
@@ -38,10 +42,13 @@ export function defaultTrackerLabel(kind: TrackerKind) {
  */
 export function TrackerEntrySheet({
   open,
+  entry,
   onClose,
   onSubmit,
 }: {
   open: boolean;
+  /** The entry being corrected; without one the sheet adds. */
+  entry?: TrackerEntry;
   onClose: () => void;
   onSubmit: (draft: TrackerEntryDraft) => Promise<void> | void;
 }) {
@@ -53,6 +60,23 @@ export function TrackerEntrySheet({
   const [recordedAt, setRecordedAt] = useState(() => localDateTimeInputValue());
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
+
+  // Opened on an entry: start from what it says.
+  useEffect(() => {
+    if (!open || !entry) return;
+    setKind(entry.kind);
+    setLabel(entry.label);
+    setValue(entry.value);
+    setUnit(entry.unit);
+    setRecordedAt(localDateTimeInputValue(new Date(entry.recordedAt)));
+    setNote(entry.note);
+  }, [open, entry]);
+
+  function requestClose() {
+    // A cancelled correction must not become the start of the next entry.
+    if (entry) reset();
+    onClose();
+  }
 
   function reset() {
     setKind('symptom');
@@ -88,7 +112,11 @@ export function TrackerEntrySheet({
   const labelClass = 'block text-sm font-medium text-gray-700';
 
   return (
-    <FormSheet open={open} title="Add tracker entry" onRequestClose={onClose}>
+    <FormSheet
+      open={open}
+      title={entry ? 'Edit tracker entry' : 'Add tracker entry'}
+      onRequestClose={requestClose}
+    >
       <form onSubmit={handleSubmit} className="flex flex-col">
         <div className="grid gap-4 px-4 py-4 sm:px-6">
           <div>
@@ -182,7 +210,7 @@ export function TrackerEntrySheet({
         <div className="sticky bottom-0 flex justify-end gap-2 border-t border-gray-200 bg-white px-4 py-3 sm:px-6">
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             className="inline-flex min-h-9 items-center rounded-md border border-gray-300 px-4 text-sm font-semibold text-gray-700 hover:bg-gray-50"
           >
             Cancel
@@ -192,8 +220,14 @@ export function TrackerEntrySheet({
             disabled={!value.trim() || saving}
             className="bg-primary hover:bg-primary-700 inline-flex min-h-9 items-center gap-2 rounded-md px-4 text-sm font-semibold text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <PlusIcon className="h-5 w-5" />
-            {saving ? 'Adding…' : 'Add entry'}
+            {!entry && <PlusIcon className="h-5 w-5" />}
+            {entry
+              ? saving
+                ? 'Saving…'
+                : 'Save changes'
+              : saving
+                ? 'Adding…'
+                : 'Add entry'}
           </button>
         </div>
       </form>

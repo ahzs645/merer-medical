@@ -81,10 +81,14 @@ export function ResultsDigestCard() {
           </p>
         </div>
         <Link
-          to={AppRoutes.Results}
+          to={
+            totals.attention > 0
+              ? `${AppRoutes.Results}?filter=attention`
+              : AppRoutes.Results
+          }
           className="text-primary-700 hover:text-primary-900 inline-flex min-h-9 shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-sm font-semibold"
         >
-          {t('Open all results')}
+          {t(totals.attention > 0 ? 'See what to check' : 'Open all results')}
           <ArrowRightIcon className="h-4 w-4" />
         </Link>
       </div>

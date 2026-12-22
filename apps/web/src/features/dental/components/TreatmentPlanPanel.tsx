@@ -70,7 +70,7 @@ export function TreatmentPlanPanel({ items }: { items: TreatmentPlanItem[] }) {
               )}
               {item.record.summary && (
                 <p className="mt-2 line-clamp-2 text-sm text-gray-700">
-                  {item.record.summary}
+                  <bdi>{item.record.summary}</bdi>
                 </p>
               )}
             </article>

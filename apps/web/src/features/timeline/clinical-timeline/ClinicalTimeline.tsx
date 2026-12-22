@@ -1,4 +1,5 @@
 import { format } from 'date-fns';
+import { Reading } from '../../../shared/components/Reading';
 import {
   MouseEvent as ReactMouseEvent,
   PointerEvent as ReactPointerEvent,
@@ -16,8 +17,16 @@ import {
   LaneCategory,
   TimelineLane,
 } from './types';
+import { useInterfaceLanguage } from '../../../app/providers/InterfaceLanguageProvider';
 import { useClinicalTimelineData } from './useClinicalTimelineData';
 import { LaneGroup, useLaneGroups } from './useLaneGroups';
+import {
+  calendarTicks,
+  DAY_MS,
+  laneItems,
+  nearestItem,
+  type LaneItem,
+} from './timelineMath';
 import { CommentModal } from './CommentModal';
 import {
   CommentTarget,
@@ -31,7 +40,7 @@ type CommentClick = (
   category: LaneCategory,
   item: string,
   t: number,
-  laneTitle: string,
+  laneId: string,
 ) => void;
 
 const HEADER_W = 150;
@@ -45,7 +54,8 @@ const MARKER_H = 44;
 const DURATION_ROW_H = 20;
 const X_AXIS_H = 26;
 const CONTEXT_H = 46;
-const DAY_MS = 86_400_000;
+/** How far, in pixels, a pointer or finger can be from what it means. */
+const REACH_PX = 26;
 
 const CATEGORY_ORDER: LaneCategory[] = [
   'labs',
@@ -79,12 +89,6 @@ function padExtent([min, max]: [number, number]): [number, number] {
   if (min === max) return [min - DAY_MS, max + DAY_MS];
   const pad = (max - min) * 0.03;
   return [min - pad, max + pad];
-}
-
-function makeTicks([d0, d1]: [number, number], count: number): number[] {
-  if (d1 <= d0) return [d0];
-  const step = (d1 - d0) / count;
-  return Array.from({ length: count + 1 }, (_, i) => d0 + i * step);
 }
 
 function formatTick(t: number, spanMs: number): string {
@@ -205,9 +209,10 @@ interface TooltipSection {
 export function ClinicalTimeline() {
   const { lanes, allTimestamps, extent, status } = useClinicalTimelineData();
   const comments = useTimelineComments();
-  const [commentTarget, setCommentTarget] = useState<CommentTarget | null>(
-    null,
-  );
+  const [selected, setSelected] = useState<{
+    laneId: string;
+    item: LaneItem;
+  } | null>(null);
   const [wrapRef, wrapWidth] = useElementWidth();
 
   const [domain, setDomain] = useState<[number, number] | null>(null);
@@ -353,6 +358,17 @@ export function ClinicalTimeline() {
       dragRef.current = { mode, anchorT: t, grabOffset: t - domain[0] };
     };
 
+  const nudge = (side: 'left' | 'right', direction: number) => {
+    if (!domain || !fullExtent) return;
+    const minSpan = Math.max(DAY_MS, (fullExtent[1] - fullExtent[0]) / 400);
+    const by = Math.max(DAY_MS, span / 20) * direction;
+    setDomain(
+      side === 'left'
+        ? [Math.min(clampT(domain[0] + by), domain[1] - minSpan), domain[1]]
+        : [domain[0], Math.max(clampT(domain[1] + by), domain[0] + minSpan)],
+    );
+  };
+
   const onContextTrackDown = (e: ReactPointerEvent) => {
     if (!fullExtent) return;
     const t = contextTFromClientX(e.clientX);
@@ -362,17 +378,45 @@ export function ClinicalTimeline() {
     setDomain([t, Math.min(fullExtent[1], t + minSpan)]);
   };
 
+  /** Every date on which something in view happened, bars by their start. */
+  const pointTimes = useMemo(
+    () => filteredLanes.flatMap((lane) => laneItems(lane).map((i) => i.t)),
+    [filteredLanes],
+  );
+
   // ---- Hover / unified tooltip -------------------------------------------
   const onLanesMove = (e: ReactMouseEvent<HTMLDivElement>) => {
-    if (!domain || contentW <= 0 || commentTarget) return;
+    if (!domain || contentW <= 0 || selected) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const px = e.clientX - rect.left - headerW;
     if (px < 0 || px > contentW) {
       setHover(null);
       return;
     }
-    const t = domain[0] + (px / contentW) * span;
-    setHover({ t, px, clientX: e.clientX, clientY: e.clientY });
+    // Snap to a real date. The tooltip printed the date under the pointer over
+    // values from up to 26px away, which at full zoom-out is months.
+    const pointerT = domain[0] + (px / contentW) * span;
+    const reach = (span * REACH_PX) / Math.max(1, contentW);
+    // The row under the pointer first: its point is the one being looked at.
+    const laneId = (e.target as Element)
+      .closest('[data-lane-id]')
+      ?.getAttribute('data-lane-id');
+    const lane = orderedLanes.find((candidate) => candidate.id === laneId);
+    let t =
+      lane && lane.kind !== 'duration'
+        ? nearestItem(laneItems(lane), pointerT, reach)?.t
+        : undefined;
+    for (const time of t === undefined ? pointTimes : []) {
+      if (Math.abs(time - pointerT) > reach) continue;
+      if (t === undefined || Math.abs(time - pointerT) < Math.abs(t - pointerT))
+        t = time;
+    }
+    setHover({
+      t: t ?? pointerT,
+      px: t === undefined ? px : xFor(t),
+      clientX: e.clientX,
+      clientY: e.clientY,
+    });
   };
 
   // ---- Lane reorder / expand ---------------------------------------------
@@ -398,9 +442,33 @@ export function ClinicalTimeline() {
   };
 
   // ---- Commenting ---------------------------------------------------------
-  const openComment: CommentClick = (category, item, t, laneTitle) => {
+  const openComment: CommentClick = (_category, label, t, laneId) => {
+    const lane = orderedLanes.find((candidate) => candidate.id === laneId);
+    const item =
+      lane && laneItems(lane).find((i) => i.t === t && i.label === label);
+    if (!item) return;
     setHover(null);
-    setCommentTarget({ category, item, dayKey: dayKeyFromMs(t), laneTitle });
+    setSelected({ laneId, item });
+  };
+  const selectedLane = orderedLanes.find((l) => l.id === selected?.laneId);
+  const selectedItems = selectedLane ? laneItems(selectedLane) : [];
+  const selectedIndex = selectedItems.findIndex(
+    (item) => item.t === selected?.item.t && item.label === selected.item.label,
+  );
+  const commentTarget: CommentTarget | null =
+    selected && selectedLane
+      ? {
+          category: selectedLane.category,
+          item: selected.item.label,
+          dayKey: dayKeyFromMs(selected.item.t),
+          laneTitle: selectedLane.title,
+        }
+      : null;
+  const stepTo = (index: number) => {
+    const item = selectedItems[index];
+    return item && selected
+      ? () => setSelected({ laneId: selected.laneId, item })
+      : undefined;
   };
   const laneCommentCount = (lane: TimelineLane): number => {
     const labels =
@@ -469,7 +537,9 @@ export function ClinicalTimeline() {
 
   const tooltipSections = useMemo<TooltipSection[]>(() => {
     if (!hover || !domain) return [];
-    const thr = (span * 26) / Math.max(1, contentW); // ~26px window
+    // Only what happened on the day being named.
+    const day = dayKeyFromMs(hover.t);
+    const onDay = (t: number) => dayKeyFromMs(t) === day;
     const byCategory = new Map<LaneCategory, TooltipSection['rows']>();
     const add = (
       category: LaneCategory,
@@ -484,37 +554,27 @@ export function ClinicalTimeline() {
     };
     for (const lane of filteredLanes) {
       if (lane.kind === 'series' && lane.series) {
-        let nearest = lane.series[0];
-        for (const p of lane.series) {
-          if (Math.abs(p.t - hover.t) < Math.abs(nearest.t - hover.t))
-            nearest = p;
-        }
-        const nearMissing = (lane.missingDates || []).some(
-          (t) => Math.abs(t - hover.t) <= thr,
-        );
-        if (nearest && Math.abs(nearest.t - hover.t) <= thr) {
+        for (const p of lane.series.filter((point) => onDay(point.t))) {
           add(
             lane.category,
             lane.title,
-            nearest.display,
-            nearest.abnormal,
-            nearest.amended ? 'amended' : undefined,
+            p.display,
+            p.abnormal,
+            p.amended ? 'amended' : undefined,
           );
-        } else if (nearMissing) {
+        }
+        if ((lane.missingDates || []).some(onDay)) {
           add(lane.category, lane.title, 'not available', false, 'missing');
         }
       } else if (lane.kind === 'duration' && lane.durations) {
         for (const item of lane.durations) {
           const within =
-            item.end > item.start
-              ? hover.t >= item.start && hover.t <= item.end
-              : Math.abs(item.start - hover.t) <= thr;
+            onDay(item.start) || (hover.t >= item.start && hover.t <= item.end);
           if (within) add(lane.category, lane.title, item.label);
         }
       } else if (lane.kind === 'marker' && lane.markers) {
         for (const m of lane.markers) {
-          if (Math.abs(m.t - hover.t) <= thr)
-            add(lane.category, lane.title, m.label);
+          if (onDay(m.t)) add(lane.category, lane.title, m.label);
         }
       }
     }
@@ -522,7 +582,7 @@ export function ClinicalTimeline() {
       category,
       rows: byCategory.get(category) || [],
     }));
-  }, [hover, domain, span, contentW, filteredLanes]);
+  }, [hover, domain, filteredLanes]);
 
   // ---- Context density ----------------------------------------------------
   const densityPath = useMemo(() => {
@@ -566,7 +626,9 @@ export function ClinicalTimeline() {
   })).filter((c) => c.count > 0);
 
   const spanMs = span;
-  const ticks = domain ? makeTicks(domain, headerW < HEADER_W ? 4 : 6) : [];
+  const ticks = domain
+    ? calendarTicks(domain, Math.max(3, Math.floor(contentW / 70)))
+    : [];
 
   return (
     <div className="flex h-full w-full select-none flex-col bg-white">
@@ -861,6 +923,7 @@ export function ClinicalTimeline() {
               onBodyDown={beginDrag('pan')}
               onLeftDown={beginDrag('left')}
               onRightDown={beginDrag('right')}
+              onNudge={nudge}
             />
           )}
         </svg>
@@ -884,7 +947,10 @@ export function ClinicalTimeline() {
           comments={comments.getComments(commentTarget)}
           onPost={(body) => comments.addComment(commentTarget, body)}
           onDelete={(id) => comments.deleteComment(id)}
-          onClose={() => setCommentTarget(null)}
+          item={selected?.item}
+          onPrevious={stepTo(selectedIndex - 1)}
+          onNext={stepTo(selectedIndex + 1)}
+          onClose={() => setSelected(null)}
         />
       )}
     </div>
@@ -900,6 +966,7 @@ function ContextSelection({
   onBodyDown,
   onLeftDown,
   onRightDown,
+  onNudge,
 }: {
   domain: [number, number];
   fullExtent: [number, number];
@@ -907,7 +974,10 @@ function ContextSelection({
   onBodyDown: (e: ReactPointerEvent) => void;
   onLeftDown: (e: ReactPointerEvent) => void;
   onRightDown: (e: ReactPointerEvent) => void;
+  /** One arrow-key step: a twentieth of what is shown. */
+  onNudge: (side: 'left' | 'right', direction: number) => void;
 }) {
+  const { t: translate } = useInterfaceLanguage();
   const [f0, f1] = fullExtent;
   const xFor = (t: number) => ((t - f0) / (f1 - f0)) * contentW;
   const x0 = xFor(domain[0]);
@@ -927,26 +997,50 @@ function ContextSelection({
         style={{ cursor: 'grab' }}
         onPointerDown={onBodyDown}
       />
-      <rect
-        x={x0 - 3}
-        y={CONTEXT_H / 2 - 9}
-        width={6}
-        height={18}
-        rx={2}
-        fill="#0071e3"
-        style={{ cursor: 'ew-resize' }}
-        onPointerDown={onLeftDown}
-      />
-      <rect
-        x={x1 - 3}
-        y={CONTEXT_H / 2 - 9}
-        width={6}
-        height={18}
-        rx={2}
-        fill="#0071e3"
-        style={{ cursor: 'ew-resize' }}
-        onPointerDown={onRightDown}
-      />
+      {(
+        [
+          ['left', x0, onLeftDown, domain[0], 'Start of the period shown'],
+          ['right', x1, onRightDown, domain[1], 'End of the period shown'],
+        ] as const
+      ).map(([side, x, onDown, t, label]) => (
+        <g
+          key={side}
+          role="slider"
+          tabIndex={0}
+          aria-label={translate(label)}
+          aria-valuemin={f0}
+          aria-valuemax={f1}
+          aria-valuenow={t}
+          aria-valuetext={format(t, 'PP')}
+          className="outline-none [&:focus-visible>rect:last-child]:stroke-black [&:focus-visible>rect:last-child]:stroke-2"
+          style={{ cursor: 'ew-resize' }}
+          onPointerDown={onDown}
+          onKeyDown={(event) => {
+            const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+            if (!direction) return;
+            event.preventDefault();
+            onNudge(side, direction);
+          }}
+        >
+          {/* A finger's width, mostly outside the selection so that dragging
+              the selection itself still works when it is narrow. */}
+          <rect
+            x={side === 'left' ? x - 32 : x - 8}
+            y={0}
+            width={40}
+            height={CONTEXT_H}
+            fill="transparent"
+          />
+          <rect
+            x={x - 3}
+            y={CONTEXT_H / 2 - 9}
+            width={6}
+            height={18}
+            rx={2}
+            fill="#0071e3"
+          />
+        </g>
+      ))}
     </g>
   );
 }
@@ -995,7 +1089,7 @@ function LaneRow({
   const missingCount = lane.missingDates?.length || 0;
 
   return (
-    <div className="flex border-b border-gray-100">
+    <div className="flex border-b border-gray-100" data-lane-id={lane.id}>
       <div
         style={{ width: headerW }}
         draggable
@@ -1025,12 +1119,18 @@ function LaneRow({
               between two tests and one — "BR- E-GFR" and "BR- E-GFR, AFRICAN
               AMERICAN" both read "BR- E-GFR, …". Three lines at 11px fit the
               row; `title` covers the handful longer than that. */}
-          <span
+          <button
+            type="button"
             title={cleanTitle}
-            className="min-w-0 flex-1 line-clamp-3 break-words text-[11px] font-semibold uppercase leading-tight tracking-tight text-gray-800"
+            onClick={() => {
+              const latest = laneItems(lane).slice(-1)[0];
+              if (latest)
+                onComment(lane.category, latest.label, latest.t, lane.id);
+            }}
+            className="line-clamp-3 min-h-9 min-w-0 flex-1 break-words text-start text-[11px] font-semibold uppercase leading-tight tracking-tight text-gray-800 hover:underline"
           >
-            {cleanTitle}
-          </span>
+            <bdi>{cleanTitle}</bdi>
+          </button>
           {expandControl && (
             <button
               type="button"
@@ -1045,7 +1145,7 @@ function LaneRow({
                   ? 'Split into one lane per item'
                   : 'Collapse back into one lane'
               }
-              className="flex h-4 w-4 flex-shrink-0 items-center justify-center rounded text-[11px] leading-none text-gray-400 hover:bg-gray-200 hover:text-gray-700"
+              className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded text-base leading-none text-gray-400 hover:bg-gray-200 hover:text-gray-700"
             >
               {expandControl.mode === 'expand' ? '＋' : '－'}
             </button>
@@ -1094,7 +1194,26 @@ function LaneRow({
           )}
         </div>
       </div>
-      <svg width={contentW} height={height} className="flex-shrink-0 bg-white">
+      <svg
+        width={contentW}
+        height={height}
+        className="flex-shrink-0 cursor-pointer bg-white"
+        // The marks are 6px across. A tap near one means that one.
+        onClick={(event) => {
+          const box = event.currentTarget.getBoundingClientRect();
+          const x = event.clientX - box.left;
+          const row = Math.floor(
+            (event.clientY - box.top - 4) / DURATION_ROW_H,
+          );
+          const inPixels = laneItems(lane)
+            .filter((i) => i.rowIndex === undefined || i.rowIndex === row)
+            .map((i) => ({ ...i, t: xFor(i.t), end: xFor(i.end), at: i.t }));
+          const hit = nearestItem(inPixels, x, REACH_PX) as
+            | (typeof inPixels)[number]
+            | undefined;
+          if (hit) onComment(lane.category, hit.label, hit.at, lane.id);
+        }}
+      >
         {lane.kind === 'series' && (
           <SeriesLane
             lane={lane}
@@ -1230,7 +1349,7 @@ function SeriesLane({
               style={{ cursor: 'pointer' }}
               onClick={(e) => {
                 e.stopPropagation();
-                onComment(lane.category, lane.title, p.t, lane.title);
+                onComment(lane.category, lane.title, p.t, lane.id);
               }}
             />
             {hasComment && (
@@ -1251,7 +1370,7 @@ function SeriesLane({
           style={{ cursor: 'pointer' }}
           onClick={(e) => {
             e.stopPropagation();
-            onComment(lane.category, lane.title, t, lane.title);
+            onComment(lane.category, lane.title, t, lane.id);
           }}
         >
           <circle
@@ -1357,7 +1476,7 @@ function DurationLane({
               style={{ cursor: 'pointer' }}
               onClick={(e) => {
                 e.stopPropagation();
-                onComment(lane.category, item.label, item.start, lane.title);
+                onComment(lane.category, item.label, item.start, lane.id);
               }}
             />
             {hasComment && (
@@ -1445,7 +1564,7 @@ function MarkerLane({
               style={{ cursor: 'pointer' }}
               onClick={(e) => {
                 e.stopPropagation();
-                onComment(lane.category, m.label, m.t, lane.title);
+                onComment(lane.category, m.label, m.t, lane.id);
               }}
             />
             {hasComment && (
@@ -1502,7 +1621,7 @@ function UnifiedTooltip({
                   className="flex items-baseline justify-between gap-3"
                 >
                   <span className="truncate text-[11px] text-gray-700">
-                    {row.label}
+                    <bdi>{row.label}</bdi>
                   </span>
                   <span
                     className={`flex-shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold ${
@@ -1516,7 +1635,7 @@ function UnifiedTooltip({
                     }`}
                   >
                     {row.abnormal && !row.tone ? '⚠ ' : ''}
-                    {row.value}
+                    <Reading>{row.value}</Reading>
                     {row.tone === 'amended' ? ' ✎' : ''}
                   </span>
                 </div>

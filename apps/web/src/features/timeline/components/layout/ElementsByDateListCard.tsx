@@ -154,7 +154,7 @@ function DocumentListItem({
         className="scroll-mt-24 text-xs font-medium md:text-sm text-gray-900"
         ref={ref}
       >
-        {item.metadata?.display_name}
+        <bdi>{item.metadata?.display_name}</bdi>
       </li>
       {hasLoadedDocument && hasTextData ? (
         <p className="w-full min-w-full shadow-inner bg-gray-50 rounded-md my-2 max-h-48 overflow-y-auto overflow-x-auto p-2 sm:prose prose-sm prose-neutral [&_table]:table-auto [&_tr]:border-b [&_caption]:text-center">
@@ -572,7 +572,7 @@ export const ElementsByDateListCard = memo(function ElementsByDateListCard({
         <h2
           className={`text-base font-bold flex flex-row items-center align-middle sm:text-2xl sm:mb-1 text-primary-600`}
         >
-          {title}
+          <bdi>{title}</bdi>
         </h2>
         <div className="flex sm:flex-row flex-col sm:justify-between">
           <div className="flex min-w-0 flex-col">

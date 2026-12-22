@@ -1,5 +1,6 @@
 /* eslint-disable react/jsx-no-useless-fragment */
 import { format } from 'date-fns';
+import { Reading } from '../../../shared/components/Reading';
 import { BundleEntry, Observation } from 'fhir/r2';
 import React, {
   Fragment,
@@ -126,7 +127,9 @@ export function ObservationResultRow({
               >
                 {/* Lab Row Name */}
                 <div className="col-span-3 self-center text-xs font-semibold text-gray-600">
-                  <p>{item.metadata?.display_name}</p>
+                  <p>
+                    <bdi>{item.metadata?.display_name}</bdi>
+                  </p>
                   <p className="font-light">
                     {getReferenceRangeString(item)
                       ? `Range: ${getReferenceRangeString(item)}`
@@ -140,13 +143,15 @@ export function ObservationResultRow({
                       isOutOfRangeResult(item) && 'text-red-700'
                     }`}
                   >
-                    {getValueQuantity(item) !== undefined
-                      ? `${getValueQuantity(item)}`
-                      : getInterpretationText(item) ||
-                        (getValueString(item) && `${getValueString(item)}`)}
-                    <span className={`ps-1 inline text-xs font-light`}>
-                      {getValueUnit(item)}
-                    </span>
+                    <Reading>
+                      {getValueQuantity(item) !== undefined
+                        ? `${getValueQuantity(item)}`
+                        : getInterpretationText(item) ||
+                          (getValueString(item) && `${getValueString(item)}`)}
+                      <span className="inline ps-1 text-xs font-light">
+                        {getValueUnit(item)}
+                      </span>
+                    </Reading>
                   </span>
                   <p
                     className={`text-xs font-light ${isOutOfRangeResult(item) ? 'text-red-700' : 'text-primary-700'}`}
@@ -219,6 +224,9 @@ export function ObservationResultRow({
 
                   <button
                     className="text-primary-900 absolute top-0 end-0 m-2 me-4 rounded bg-[#E2F5FA] p-1 duration-150 active:scale-90 active:bg-gray-100 focus:outline-none focus:ring-0"
+                    aria-label={
+                      view === 'GRAPH' ? 'Show as a list' : 'Show as a graph'
+                    }
                     onClick={() =>
                       setView((v) => {
                         return v === 'GRAPH' ? 'LIST' : 'GRAPH';
@@ -250,18 +258,22 @@ export function ObservationResultRow({
                               isOutOfRangeResult(rl) && 'text-red-700'
                             }`}
                           >
+                            {/* `rl`, the result from this date. These read
+                                from `item`, so every past date showed the
+                                newest value as its own. */}
                             <p>
-                              {getValueQuantity(item) !== undefined
-                                ? `  ${getValueQuantity(item)}`
-                                : ''}
-                              {getValueUnit(item)}
+                              <Reading>
+                                {getValueQuantity(rl)} {getValueUnit(rl)}
+                              </Reading>
                             </p>
                             <p
-                              className={`text-xs font-light ${isOutOfRangeResult(item) ? 'text-red-700' : 'text-primary-700'}`}
+                              className={`text-xs font-light ${isOutOfRangeResult(rl) ? 'text-red-700' : 'text-primary-700'}`}
                             >
-                              {getInterpretationText(item) ||
-                                (getValueString(item) &&
-                                  `${getValueString(item)}`)}
+                              <bdi>
+                                {getInterpretationText(rl) ||
+                                  (getValueString(rl) &&
+                                    `${getValueString(rl)}`)}
+                              </bdi>
                             </p>
                           </div>
                         </Fragment>

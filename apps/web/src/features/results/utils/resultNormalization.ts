@@ -1,9 +1,9 @@
+import { labResultFlag } from '../../labs/utils/labFlag';
 import { ClinicalDocument } from '../../../models/clinical-document/ClinicalDocument.type';
 import { ConnectionDocument } from '../../../models/connection-document/ConnectionDocument.type';
 import { getFhirResource } from '../../../shared/utils/fhirResource';
 import { safeFormatDate } from '../../../shared/utils/dateFormatters';
 import {
-  getObservationInterpretationFlag,
   getValueQuantity,
   getValueString,
   getValueUnit,
@@ -140,10 +140,12 @@ function buildResultSummary(
     resource?.status || legacyMetadata?.status || resource?.resultStatus,
   );
   const date = getResultDate(document, resource);
-  const abnormal =
-    type === 'lab'
-      ? getObservationInterpretationFlag(document as LabDocument) !== 'normal'
-      : Boolean(resource?.isAbnormal);
+  const flag =
+    type === 'lab' ? labResultFlag(document as LabDocument) : undefined;
+  const abnormal = flag
+    ? flag !== 'normal' && flag !== 'unknown'
+    : Boolean(resource?.isAbnormal);
+  const value = type === 'lab' ? formatResultValue(document) : undefined;
 
   return {
     id: document.id,
@@ -153,6 +155,8 @@ function buildResultSummary(
     date,
     status,
     abnormal,
+    flag,
+    value: value === 'No value' ? undefined : value,
     source: getSource(document, resource),
     orderName: getOrderName(document, resource),
     linkedDocumentCount: countLinkedDocuments(resource),

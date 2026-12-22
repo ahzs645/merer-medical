@@ -23,7 +23,9 @@ Ids are derived from the stored ones, so exporting twice gives the same ids.
 
 ## What to know before relying on it
 
-- **Status of typed medications is `unknown`.** The form does not ask.
+- **Typed medications say taking, stopped or planned**, because the form now
+  asks. Ones typed before it did still say `unknown`. A typed allergy's reaction
+  and severity are exported too.
 - **Trackers are not included.** They are app data, not FHIR; the encrypted
   package has them.
 - **It is not a backup.** The app cannot restore from it. Use the encrypted

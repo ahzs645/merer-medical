@@ -143,6 +143,16 @@ export function needsReconciliationReview(item: MedicationTimelineItem) {
   );
 }
 
+/** What there is to review, and where. The badge alone never said. */
+export function reviewReason(item: MedicationTimelineItem): string {
+  if (item.reconciliationState === 'conflicting-sources') {
+    return 'Check this: a note on this record mentions a conflict or a duplicate.';
+  }
+  return item.status === 'unknown'
+    ? 'Check this: the record does not say if this medication is current.'
+    : 'Check this: the record does not say if you are taking it.';
+}
+
 /**
  * `all` and `needsReview` are views across the clinical groups rather than
  * groups themselves, so the chips overlap by design — the same drug can be

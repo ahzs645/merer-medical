@@ -66,7 +66,7 @@ export function ImmunizationTimelinePanel({
                     <div className="rounded-lg bg-gray-50 p-3 ring-1 ring-inset ring-gray-200">
                       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
                         <h3 className="min-w-0 text-sm font-semibold text-gray-900">
-                          {record.vaccineName}
+                          <bdi>{record.vaccineName}</bdi>
                         </h3>
                         <span className="shrink-0 text-xs font-medium text-gray-500">
                           {safeFormatDate(
@@ -104,7 +104,7 @@ export function ImmunizationTimelinePanel({
                       )}
                       {record.summary && (
                         <p className="mt-1.5 whitespace-pre-line text-xs leading-5 text-gray-600">
-                          {record.summary}
+                          <bdi>{record.summary}</bdi>
                         </p>
                       )}
                       {/* Gate the mount rather than lean on the component's own

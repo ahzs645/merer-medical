@@ -91,7 +91,7 @@ export function DentalRecordsPanel({ records }: { records: DentalRecord[] }) {
                   )}
                   {record.summary && (
                     <p className="mt-2 line-clamp-2 text-sm text-gray-700">
-                      {record.summary}
+                      <bdi>{record.summary}</bdi>
                     </p>
                   )}
                   {isManualRecord(record.document) && (

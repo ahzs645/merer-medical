@@ -116,7 +116,7 @@ export function RecordsHub() {
       }
     >
       <div className="h-full overflow-y-auto bg-gray-50">
-        <div className="mx-auto grid w-full max-w-4xl grid-cols-1 gap-6 px-4 py-4 pb-24 sm:px-6 lg:px-8">
+        <div className="page-column grid w-full grid-cols-1 gap-6 px-4 py-4 pb-24 sm:px-6 lg:px-8">
           {searching && (
             <section
               aria-labelledby="record-search-heading"
@@ -205,7 +205,7 @@ export function RecordsHub() {
                             </span>
                             <span className="min-w-0 break-words">
                               <span className="block text-sm font-semibold leading-snug text-gray-900">
-                                {item.label}
+                                <bdi>{item.label}</bdi>
                               </span>
                               {/* One colour for both: the sub-label is a
                                   tally or a description, and both are content.
@@ -237,6 +237,7 @@ export function RecordsHub() {
  * recent record — ordering and dates the rail doesn't show.
  */
 function RecordsOverview() {
+  const { t } = useInterfaceLanguage();
   const { counts, latest, status } = useRecordCounts();
 
   const recent = useMemo(
@@ -304,7 +305,9 @@ function RecordsOverview() {
                         {category.label}
                       </span>
                       <span className="block text-xs text-gray-500">
-                        {count} record{count === 1 ? '' : 's'}
+                        {t(
+                          count === 1 ? '{count} record' : '{count} records',
+                        ).replace('{count}', `${count}`)}
                       </span>
                     </span>
                     {date && (

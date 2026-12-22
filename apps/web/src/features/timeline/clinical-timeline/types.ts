@@ -22,6 +22,8 @@ export interface SeriesPoint {
   value: number;
   /** Pre-formatted value string for the tooltip, e.g. "112 mg/dL". */
   display: string;
+  /** The range printed with this result, not the lane's first one. */
+  range?: string;
   /** Flagged out-of-range / abnormal by the source interpretation or ref range. */
   abnormal?: boolean;
   /** Source result was amended/corrected after the fact (FHIR status). */

@@ -1,3 +1,4 @@
+import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvider';
 import { useMemo } from 'react';
 import {
   BeakerIcon,
@@ -78,6 +79,7 @@ export function ConditionDetailTab() {
 }
 
 function DetailHeader({ bundle }: { bundle?: ConditionBundle }) {
+  const { t } = useInterfaceLanguage();
   return (
     <RecordPageHeader
       title={bundle?.name ?? 'Condition'}
@@ -86,8 +88,11 @@ function DetailHeader({ bundle }: { bundle?: ConditionBundle }) {
       count={
         bundle && (
           <>
-            {bundle.related.length} related record
-            {bundle.related.length === 1 ? '' : 's'}
+            {t(
+              bundle.related.length === 1
+                ? '{count} related record'
+                : '{count} related records',
+            ).replace('{count}', `${bundle.related.length}`)}
             {bundle.source ? ` · ${bundle.source}` : ''}
           </>
         )
@@ -201,7 +206,7 @@ function RelatedSection({
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <h4 className="break-words text-sm font-semibold text-gray-900">
-                  {item.name}
+                  <bdi>{item.name}</bdi>
                 </h4>
                 <p className="mt-0.5 text-xs text-gray-500">{item.reason}</p>
               </div>
@@ -339,7 +344,7 @@ function Detail({ label, value }: { label: string; value?: string }) {
         {label}
       </dt>
       <dd className="mt-1 break-words text-sm text-gray-900">
-        {value || 'Unknown'}
+        <bdi>{value || 'Unknown'}</bdi>
       </dd>
     </div>
   );

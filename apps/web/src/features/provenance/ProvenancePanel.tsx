@@ -71,7 +71,7 @@ export function ProvenancePanel({
               <div key={label}>
                 <dt className="font-medium text-gray-500">{t(label)}</dt>
                 <dd className="break-words font-mono text-xs text-gray-700">
-                  {value}
+                  <bdi>{value}</bdi>
                 </dd>
               </div>
             ))}

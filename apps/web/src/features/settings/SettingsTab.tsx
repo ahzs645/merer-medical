@@ -17,6 +17,7 @@ import { InterfaceLanguageSettingsGroup } from './components/InterfaceLanguageSe
 import { ClinicalDocument } from '../../models/clinical-document/ClinicalDocument.type';
 import { ExperimentalSettingsGroup } from './components/ExperimentalSettingsGroup';
 import { MedicationInteractionSettingsGroup } from './components/MedicationInteractionSettingsGroup';
+import { AddUserModal } from './components/AddUserModal';
 import { UserSwitchModal } from './components/UserSwitchModal';
 import { UserSwitchDrawer } from './components/UserSwitchDrawer';
 import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvider';
@@ -103,6 +104,7 @@ const SettingsTab: React.FC = () => {
   const notifyDispatch = useNotificationDispatch();
   const { pathname, hash, key } = useLocation();
   const [showUserSwitcher, setShowUserSwitcher] = useState(false);
+  const [addUserOpen, setAddUserOpen] = useState(false);
   const isDesktop = useIsDesktop();
   const importUserProfileRef = useRef<HTMLInputElement | null>(null);
   const settingsScrollRef = useRef<HTMLDivElement>(null);
@@ -198,7 +200,7 @@ const SettingsTab: React.FC = () => {
         ref={settingsScrollRef}
         className="h-full overflow-y-auto overscroll-contain"
       >
-        <div className="mx-auto flex max-w-4xl flex-col gap-y-4 px-4 pb-20 pt-4 sm:px-6 sm:pb-6 lg:px-8">
+        <div className="page-column flex flex-col gap-y-4 px-4 pb-20 pt-4 sm:px-6 sm:pb-6 lg:px-8">
           <SettingsPanels
             scrollContainerRef={settingsScrollRef}
             basic={
@@ -212,7 +214,7 @@ const SettingsTab: React.FC = () => {
                       onClick={() => setShowUserSwitcher(true)}
                       className="text-primary-600 hover:text-primary-700 hover:bg-primary-50 -me-2 inline-flex min-h-9 items-center rounded-md px-3 text-sm font-medium transition-colors"
                     >
-                      {t('Switch user')}
+                      {t('Switch or add a person')}
                     </button>
                   }
                 >
@@ -241,15 +243,29 @@ const SettingsTab: React.FC = () => {
         <UserSwitchModal
           open={showUserSwitcher}
           onClose={() => setShowUserSwitcher(false)}
-          onAddNewUser={openUserProfileImport}
+          onAddNewUser={() => {
+            setShowUserSwitcher(false);
+            setAddUserOpen(true);
+          }}
+          onImportProfile={openUserProfileImport}
         />
       ) : (
         <UserSwitchDrawer
           open={showUserSwitcher}
           onClose={() => setShowUserSwitcher(false)}
-          onAddNewUser={openUserProfileImport}
+          onAddNewUser={() => {
+            setShowUserSwitcher(false);
+            setAddUserOpen(true);
+          }}
+          onImportProfile={openUserProfileImport}
         />
       )}
+
+      <AddUserModal
+        open={addUserOpen}
+        onClose={() => setAddUserOpen(false)}
+        switchToNewUser
+      />
 
       <input
         ref={importUserProfileRef}

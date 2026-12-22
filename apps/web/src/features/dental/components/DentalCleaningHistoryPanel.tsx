@@ -46,7 +46,7 @@ export function DentalCleaningHistoryPanel({
               </div>
               {record.summary && (
                 <p className="mt-2 text-sm leading-6 text-gray-700">
-                  {record.summary}
+                  <bdi>{record.summary}</bdi>
                 </p>
               )}
               {isManualRecord(record.document) && (

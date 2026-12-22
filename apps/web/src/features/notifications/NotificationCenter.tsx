@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, lazy, Suspense, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 import { ar } from 'date-fns/locale';
@@ -17,6 +17,10 @@ import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvi
 import { useNotifications } from './useNotifications';
 import { NavTooltip } from '../../shared/components/TabButton';
 import { useCloseOnBack } from '../../shared/hooks/useCloseOnBack';
+
+const MaintenanceAlert = lazy(
+  () => import('../health-maintenance/MaintenanceAlert'),
+);
 
 function variantIcon(variant: MereNotification['variant']) {
   switch (variant) {
@@ -181,11 +185,13 @@ export function NotificationCenter({
               </div>
 
               <div className="flex-1 overflow-y-auto">
-                {notifications.length === 0 ? (
-                  <p className="px-4 py-10 text-center text-sm text-gray-500">
-                    {t("You're all caught up.")}
-                  </p>
-                ) : (
+                <Suspense fallback={null}>
+                  <MaintenanceAlert
+                    hasNotifications={notifications.length > 0}
+                    onOpen={() => setOpen(false)}
+                  />
+                </Suspense>
+                {notifications.length > 0 && (
                   <ul className="divide-y divide-gray-100">
                     {notifications.map((notification) => (
                       <li

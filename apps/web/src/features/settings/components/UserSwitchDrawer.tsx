@@ -1,3 +1,4 @@
+import { useInterfaceLanguage } from '../../../app/providers/InterfaceLanguageProvider';
 import { Fragment, useEffect } from 'react';
 import { Dialog, Transition } from '@headlessui/react';
 import { XMarkIcon, PlusIcon } from '@heroicons/react/24/outline';
@@ -11,13 +12,16 @@ interface UserSwitchDrawerProps {
   open: boolean;
   onClose: () => void;
   onAddNewUser: () => void;
+  onImportProfile: () => void;
 }
 
 export function UserSwitchDrawer({
   open,
   onClose,
   onAddNewUser,
+  onImportProfile,
 }: UserSwitchDrawerProps) {
+  const { t } = useInterfaceLanguage();
   const currentUser = useUser();
   const allUsers = useAllUsers();
   const {
@@ -99,12 +103,19 @@ export function UserSwitchDrawer({
                         <button
                           type="button"
                           onClick={onAddNewUser}
-                          className="w-full flex items-center justify-center gap-x-2 rounded-lg border-2 border-dashed border-gray-300 px-3 py-3 text-gray-600 hover:border-gray-400 hover:text-gray-700 transition-colors"
+                          className="flex min-h-11 w-full items-center justify-center gap-x-2 rounded-lg border border-primary-200 bg-primary-50 px-3 py-3 text-primary-800 transition-colors hover:bg-primary-100"
                         >
                           <PlusIcon className="h-5 w-5" />
-                          <span className="text-sm font-medium">
-                            Import User Profile
+                          <span className="text-sm font-semibold">
+                            {t('Add a person')}
                           </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={onImportProfile}
+                          className="flex min-h-11 w-full items-center justify-center rounded-lg border border-gray-300 px-3 py-3 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
+                        >
+                          {t('Import a profile from a file')}
                         </button>
                       </div>
                     </div>
@@ -121,7 +132,7 @@ export function UserSwitchDrawer({
                             : 'bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500'
                         }`}
                       >
-                        {isSwitching ? <ButtonLoadingSpinner /> : 'SWITCH'}
+                        {isSwitching ? <ButtonLoadingSpinner /> : t('Switch')}
                       </button>
                     </div>
                   </div>

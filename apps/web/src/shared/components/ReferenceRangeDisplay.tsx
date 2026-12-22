@@ -21,7 +21,9 @@ export function ReferenceRangeDisplay({
     <div className={`grid gap-0.5 ${className}`}>
       {range ? (
         <span className={rangeClassName}>
-          <CitationTooltip citation={citation}>{range}</CitationTooltip>
+          <CitationTooltip citation={citation}>
+            <bdi dir="ltr">{range}</bdi>
+          </CitationTooltip>
         </span>
       ) : null}
       {ageBand ? (

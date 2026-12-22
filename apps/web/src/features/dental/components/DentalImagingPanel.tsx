@@ -33,7 +33,7 @@ export function DentalImagingPanel({ items }: { items: ImagingItem[] }) {
           {items.slice(0, 6).map((item) => (
             <div key={item.id} className="rounded-md bg-gray-50 p-3">
               <p className="text-sm font-semibold text-gray-900">
-                {item.title}
+                <bdi>{item.title}</bdi>
               </p>
               <p className="mt-1 text-xs text-gray-600">
                 {[item.modality, item.bodySite, formatRecordDate(item.date, '')]

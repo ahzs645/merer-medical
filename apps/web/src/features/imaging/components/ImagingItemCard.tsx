@@ -57,7 +57,7 @@ export function ImagingItemCard({ item }: { item: ImagingItem }) {
             <div className="min-w-0 flex-1">
               <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
                 <h2 className="break-words text-base font-semibold text-gray-900">
-                  {item.title}
+                  <bdi>{item.title}</bdi>
                 </h2>
                 <span className="shrink-0 text-sm text-gray-500">
                   {formatDate(item.date)}
@@ -86,7 +86,7 @@ export function ImagingItemCard({ item }: { item: ImagingItem }) {
               )}
               {item.summary && (
                 <p className="mt-2 line-clamp-2 text-sm text-gray-700">
-                  {item.summary}
+                  <bdi>{item.summary}</bdi>
                 </p>
               )}
               {item.findings.length > 0 && (
@@ -182,7 +182,7 @@ function ImagingRecordDetailsModal({
                   {label}
                 </dt>
                 <dd className="mt-1 break-words text-sm text-gray-900">
-                  {value}
+                  <bdi>{value}</bdi>
                 </dd>
               </div>
             ))}
@@ -191,7 +191,7 @@ function ImagingRecordDetailsModal({
             <div className="mt-4 rounded-md border border-gray-200 bg-white p-4">
               <h3 className="text-sm font-semibold text-gray-900">Summary</h3>
               <p className="mt-2 text-sm leading-6 text-gray-700">
-                {item.summary}
+                <bdi>{item.summary}</bdi>
               </p>
             </div>
           )}

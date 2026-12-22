@@ -12,6 +12,7 @@ import { ManualSpecialtySection } from './components/ManualSpecialtySection';
 import { ManualCoverageSection } from './components/ManualCoverageSection';
 import { ManualAllergySection } from './components/ManualAllergySection';
 import { ManualMedicationSection } from './components/ManualMedicationSection';
+import { useMediaQuery } from '../../shared/hooks/useMediaQuery';
 import { MoreDetails } from './components/MoreDetails';
 import { ManualRecordTypePicker } from './components/ManualRecordTypePicker';
 import type { ManualRecordFormController } from './hooks/useManualRecordForm';
@@ -169,6 +170,9 @@ export function ManualRecordForm({
     }
   }, [failedSubmitCount]);
 
+  // A dialog put focus on its Close button. Not on a touch screen, where
+  // focus throws the keyboard over the form.
+  const hasMouse = useMediaQuery('(pointer: fine)');
   const containerClass = embedded
     ? 'px-4 py-4'
     : 'h-full overflow-y-auto bg-slate-50 px-4 pt-6 sm:px-6 lg:px-8';
@@ -345,6 +349,7 @@ export function ManualRecordForm({
                 </label>
                 <input
                   id="manual-record-title"
+                  autoFocus={embedded && hasMouse}
                   type="text"
                   value={title}
                   onChange={(event) => {

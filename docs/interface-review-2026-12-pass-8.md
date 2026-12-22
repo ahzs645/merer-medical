@@ -1,6 +1,8 @@
 # Interface review, eighth pass — phone, desktop and FHIR
 
-> **Status:** the FHIR section is fixed. The interface list is findings only.
+> **Status:** the FHIR section and all twenty numbered findings are fixed, and
+> the redesign ideas are built. What is left is listed under
+> [What is left](#what-is-left).
 
 Follows [pass 7](./interface-review-2026-12-pass-7.md), whose eleven numbered
 findings are fixed. Three separate reviews were run on the build before those
@@ -24,7 +26,7 @@ validator). Each defect below was reproduced in the running app.
 
 See [FHIR export](./fhir-export.md) for how it works and its limits.
 
-## Do first: safety and privacy
+## Do first: safety and privacy (fixed)
 
 1. **Medications claims checks that do not happen.** "Checked against your
    allergies and for interactions", but there is no allergy check (amoxicillin
@@ -59,7 +61,7 @@ See [FHIR export](./fhir-export.md) for how it works and its limits.
    downloads are right. It also has no date of birth.
    `features/visit-prep/components/PacketSection.tsx`
 
-## Next: wrong or misleading
+## Next: wrong or misleading (fixed)
 
 9. **Clinical timeline shows values under a day they were not taken**, and
    tapping a point on a phone hides its value.
@@ -83,7 +85,7 @@ See [FHIR export](./fhir-export.md) for how it works and its limits.
     change below the list.
 20. **Record menus stay open** behind a cancelled Edit or Delete.
 
-## What we would redesign
+## What we would redesign (built)
 
 - **Add-record forms, for a thumb and a keyboard.** Name first (it is about
   ninth for a vital), technical fields behind "More details", a number pad for
@@ -98,6 +100,26 @@ See [FHIR export](./fhir-export.md) for how it works and its limits.
   open like conditions do.
 - **Two page widths, lined up with the title,** instead of four centred ones.
 - **Trackers need Edit**, not only Delete.
+
+## Found while fixing
+
+- **A lab's history showed today's value on every past date.** On Summary and in
+  an opened report, "Show as a list" printed the newest result beside each date.
+  The graph was right. Fixed. `ObservationResultRow.tsx`
+- **"Bookmarked Labs" listed readings nobody had bookmarked**: every typed one.
+  Fixed. `SummaryTab.tsx`
+- **A clinical document's Problems table also appeared under Encounters.** Fixed.
+  `parseCCDA.tsx`
+- The timeline's side list filed undated records under 1970. Fixed.
+
+## What is left
+
+- **Medications are still not checked against allergies.** The page now says so.
+  A real check needs a drug-to-allergen source and is a separate piece of work.
+- **Arabic:** values, doses and record names no longer scramble, but some
+  sentences, search hints and dates are still in English.
+- **Printing** a list prints all of it. Charts keep their on-screen size.
+- The first tap on Save (5) was checked with a simulated keyboard only.
 
 ## Leave alone
 

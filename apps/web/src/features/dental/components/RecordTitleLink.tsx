@@ -16,7 +16,7 @@ export function RecordTitleLink({
       to={dentalRecordPath(record.id)}
       className={`${className} hover:text-primary-800 hover:underline focus:outline-none focus:ring-2 focus:ring-primary-500 rounded-sm`}
     >
-      {record.title}
+      <bdi>{record.title}</bdi>
     </Link>
   );
 }

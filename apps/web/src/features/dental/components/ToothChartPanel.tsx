@@ -544,7 +544,7 @@ function ToothDetail({
               </p>
               {record.summary && (
                 <p className="mt-1 line-clamp-2 text-xs text-gray-700">
-                  {record.summary}
+                  <bdi>{record.summary}</bdi>
                 </p>
               )}
             </li>

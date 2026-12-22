@@ -6,6 +6,7 @@ import { buildAddRecordPath } from '../manual-entry/addRecordPath';
 import { Badge } from '../../shared/components/Badge';
 import { RecordListPage } from '../../shared/components/records/RecordListPage';
 import { RecordHeaderLink } from '../../shared/components/records/RecordPageHeader';
+import { RecordMoreDetails } from '../provenance/RecordMoreDetails';
 import { ManualRecordActions } from '../manual-entry/ManualRecordActions';
 import {
   compareByDateDesc,
@@ -86,7 +87,7 @@ export function ReferralsTab() {
             </div>
             <div className="min-w-0 flex-1 basis-48">
               <h2 className="break-words text-sm font-semibold text-gray-900">
-                {item.name}
+                <bdi>{item.name}</bdi>
               </h2>
               <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
                 {item.status && (
@@ -111,6 +112,7 @@ export function ReferralsTab() {
               </span>
             )}
           </div>
+          <RecordMoreDetails document={item.document} title={item.name} />
           {/* A referral you typed is a referral you can mistype. The component
               shows nothing for records synced from a provider. */}
         </article>

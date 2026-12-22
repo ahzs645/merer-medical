@@ -178,7 +178,7 @@ export function LabsTab() {
       }
     >
       {status === 'success' && labs.length === 0 ? (
-        <EmptyRecordsPlaceholder />
+        <EmptyRecordsPlaceholder addRecordTo={ADD_LAB_PATH} />
       ) : (
         <div
           id={LABS_SCROLL_CONTAINER_ID}

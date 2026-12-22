@@ -12,6 +12,7 @@ import { safeFormatDate } from '../../shared/utils/dateFormatters';
 import { getFhirResource } from '../../shared/utils/fhirResource';
 import { firstText, isRecord } from '../../shared/utils/fhirText';
 import { buildAddRecordPath } from '../manual-entry/addRecordPath';
+import { RecordMoreDetails } from '../provenance/RecordMoreDetails';
 import { ManualRecordActions } from '../manual-entry/ManualRecordActions';
 
 const ADD_GOAL_PATH = buildAddRecordPath({
@@ -126,17 +127,17 @@ export function GoalsTab() {
             </div>
             <div className="min-w-0">
               <h2 className="break-words text-base font-semibold text-gray-900">
-                {item.description}
+                <bdi>{item.description}</bdi>
               </h2>
               <div className="mt-2 flex flex-wrap gap-2">
                 {item.achievement && (
                   <span className="inline-flex items-center rounded bg-blue-50 px-2 py-0.5 text-xs font-medium capitalize text-blue-700 ring-1 ring-inset ring-blue-600/10">
-                    {item.achievement}
+                    <bdi>{item.achievement}</bdi>
                   </span>
                 )}
                 {item.status && (
                   <span className="inline-flex items-center rounded bg-gray-100 px-2 py-0.5 text-xs font-medium capitalize text-gray-700">
-                    {item.status}
+                    <bdi>{item.status}</bdi>
                   </span>
                 )}
                 {item.target && (
@@ -163,6 +164,10 @@ export function GoalsTab() {
               </span>
             )}
           </div>
+          <RecordMoreDetails
+            document={item.document}
+            title={item.description}
+          />
         </article>
       ))}
     </RecordListPage>

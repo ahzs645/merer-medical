@@ -216,7 +216,7 @@ function EmbeddedPdf({ url, title }: { url: string; title: string }) {
         <DocumentTextIcon className="h-8 w-8 shrink-0 text-gray-500" />
         <span className="min-w-0 flex-1">
           <span className="block whitespace-normal break-words text-sm font-semibold text-gray-900 [overflow-wrap:anywhere]">
-            {title}
+            <bdi>{title}</bdi>
           </span>
           <span className="block text-xs text-gray-600">
             PDF · opens in a new tab

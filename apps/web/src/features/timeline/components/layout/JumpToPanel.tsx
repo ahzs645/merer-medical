@@ -11,12 +11,16 @@ import React, {
 } from 'react';
 import { ClinicalDocument } from '../../../../models/clinical-document/ClinicalDocument.type';
 import { Link } from 'react-router-dom';
+import { checkIfDefaultDate } from '../../utils/timelineDates';
 
 const parseYear = (key: string) => {
-    return format(parseISO(key), 'yyyy');
+    // Undated records are filed under 1970, which is not when they happened.
+    return checkIfDefaultDate(key) ? 'No date' : format(parseISO(key), 'yyyy');
   },
   parseMonthDay = (key: string) => {
-    return format(parseISO(key), 'MMM dd');
+    return checkIfDefaultDate(key)
+      ? 'Undated'
+      : format(parseISO(key), 'MMM dd');
   },
   parseMonthDayYear = (key: string) => {
     return format(parseISO(key), 'MMM-dd-yyyy');

@@ -272,7 +272,7 @@ const ConnectionTab: React.FC = () => {
     >
       <div
         ref={contentRef}
-        className="mx-auto max-w-4xl px-4 pb-8 pt-4 sm:px-6 lg:px-8"
+        className="page-column px-4 pb-8 pt-4 sm:px-6 lg:px-8"
       >
         {task ? (
           <Link

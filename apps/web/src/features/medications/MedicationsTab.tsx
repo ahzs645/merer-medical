@@ -43,6 +43,8 @@ import {
   matchesMedicationFilter,
   type MedicationFilterId,
   type MedicationViewItem,
+  needsReconciliationReview,
+  reviewReason,
   sourceLabel,
 } from './medicationViewModel';
 import { useListViewParams } from '../../shared/hooks/useListViewParams';
@@ -199,6 +201,7 @@ function EmptyMedicationsState() {
 }
 
 function AllergySafetyPanel({ allergies }: { allergies: ClinicalDocument[] }) {
+  const { t } = useInterfaceLanguage();
   if (allergies.length === 0) return null;
 
   const activeAllergies = allergies
@@ -304,7 +307,11 @@ function AllergySafetyPanel({ allergies }: { allergies: ClinicalDocument[] }) {
             to={AppRoutes.Allergies}
             className="relative ms-auto text-sm font-medium text-primary-700 underline after:absolute after:-inset-x-2 after:-inset-y-3 after:content-['']"
           >
-            {`+${negationCount} “none” ${negationCount === 1 ? 'record' : 'records'}`}
+            {t(
+              negationCount === 1
+                ? '+{count} “none” record'
+                : '+{count} “none” records',
+            ).replace('{count}', `${negationCount}`)}
           </Link>
         )}
       </div>
@@ -501,7 +508,7 @@ function MedicationSection({
     <section>
       <div className="mb-2 flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-700">
-          {title}
+          <bdi>{title}</bdi>
         </h2>
         <span className="text-sm text-gray-500">
           {items.length} {items.length === 1 ? 'record' : 'records'}
@@ -548,7 +555,7 @@ function MedicationCard({ item }: { item: MedicationViewItem }) {
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
         <div className="min-w-0">
           <h3 className="break-words text-base font-semibold text-gray-900">
-            {item.name}
+            <bdi>{item.name}</bdi>
           </h3>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <Badge tone={statusTone(item.status)}>
@@ -559,6 +566,11 @@ function MedicationCard({ item }: { item: MedicationViewItem }) {
             )}
             <ReconciliationBadge state={item.reconciliationState} />
           </div>
+          {needsReconciliationReview(item) && (
+            <p className="mt-2 text-sm text-gray-700">
+              {t(reviewReason(item))}
+            </p>
+          )}
         </div>
         {/* A bare date did not say what happened on it. */}
         {cardDate && (
@@ -573,7 +585,7 @@ function MedicationCard({ item }: { item: MedicationViewItem }) {
 
       {summary && !isExpanded && (
         <p className="mt-3 line-clamp-2 break-words text-sm text-gray-800 sm:hidden">
-          {summary}
+          <bdi>{summary}</bdi>
         </p>
       )}
 
@@ -737,7 +749,9 @@ function Detail({ label, value }: { label: string; value: string }) {
       <dt className="text-xs font-semibold uppercase tracking-wide text-gray-500">
         {label}
       </dt>
-      <dd className="mt-1 break-words text-sm text-gray-900">{value}</dd>
+      <dd className="mt-1 break-words text-sm text-gray-900">
+        <bdi>{value}</bdi>
+      </dd>
     </div>
   );
 }
@@ -745,7 +759,8 @@ function Detail({ label, value }: { label: string; value: string }) {
 function InlineFact({ label, value }: { label: string; value: string }) {
   return (
     <p>
-      <span className="font-semibold text-gray-900">{label}:</span> {value}
+      <span className="font-semibold text-gray-900">{label}:</span>{' '}
+      <bdi>{value}</bdi>
     </p>
   );
 }

@@ -1,4 +1,5 @@
 import { BundleEntry, Observation } from 'fhir/r2';
+import { Reading } from '../../../../shared/components/Reading';
 import { formatTime } from '../../../../shared/utils/dateFormatters';
 import { ClinicalDocument } from '../../../../models/clinical-document/ClinicalDocument.type';
 import { TimelineCardTitle } from '../TimelineCardTitle';
@@ -55,7 +56,7 @@ export const ObservationCard = memo(function ObservationCard({
           )}
           {manualValue && (
             <p className="mt-2 text-sm font-semibold text-gray-900">
-              {manualValue}
+              <Reading>{manualValue}</Reading>
               {manualInterpretation ? (
                 <span className="ms-2 text-xs font-medium text-primary-700">
                   {manualInterpretation}

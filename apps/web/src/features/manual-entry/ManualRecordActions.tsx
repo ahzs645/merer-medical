@@ -26,6 +26,7 @@ import {
 
 import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvider';
 import { useNotificationDispatch } from '../../app/providers/NotificationProvider';
+import { recordName } from '../../shared/utils/recordName';
 import { useRxDb } from '../../app/providers/RxDbProvider';
 import { useUser } from '../../app/providers/UserProvider';
 import { ClinicalDocument } from '../../models/clinical-document/ClinicalDocument.type';
@@ -397,13 +398,20 @@ export function ManualRecordActions({
         busy={isDeleting}
         title={t('Delete this record?')}
         body={
-          linkedFiles.length > 0
-            ? t(
-                'The record and the files attached to it are removed from this device. This cannot be undone.',
-              )
-            : t(
-                'The record is removed from this device. This cannot be undone.',
-              )
+          <>
+            {recordName(item) && (
+              <span className="mb-1 block break-words font-semibold text-gray-900">
+                <bdi>{recordName(item)}</bdi>
+              </span>
+            )}
+            {linkedFiles.length > 0
+              ? t(
+                  'The record and the files attached to it are removed from this device. This cannot be undone.',
+                )
+              : t(
+                  'The record is removed from this device. This cannot be undone.',
+                )}
+          </>
         }
         onConfirm={onDelete}
         onCancel={() => setIsConfirmOpen(false)}
@@ -526,13 +534,17 @@ function MenuAction({
   const danger = tone === 'danger';
   return (
     <Menu.Item disabled={disabled}>
-      {({ active }) => (
+      {({ active, close }) => (
         <button
           type="button"
           disabled={disabled}
           onClick={(event) => {
             event.preventDefault();
             event.stopPropagation();
+            // preventDefault, which keeps a card's link from opening, also
+            // stops the menu closing itself: it was still there behind a
+            // cancelled Edit or Delete.
+            close();
             onSelect();
           }}
           className={`flex min-h-9 w-full items-center gap-2 rounded-md px-2.5 py-2 text-start text-sm disabled:opacity-60 ${

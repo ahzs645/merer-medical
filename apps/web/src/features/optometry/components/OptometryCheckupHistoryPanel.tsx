@@ -34,7 +34,7 @@ export function OptometryCheckupHistoryPanel({
             <article key={record.id} className="rounded-md bg-gray-50 p-3">
               <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
                 <h3 className="text-sm font-semibold text-gray-900">
-                  {record.title}
+                  <bdi>{record.title}</bdi>
                 </h3>
                 <span className="text-xs font-medium uppercase text-gray-500">
                   {formatRecordDate(record.date)}
@@ -42,7 +42,7 @@ export function OptometryCheckupHistoryPanel({
               </div>
               {record.summary && (
                 <p className="mt-2 text-sm leading-6 text-gray-700">
-                  {record.summary}
+                  <bdi>{record.summary}</bdi>
                 </p>
               )}
               {isManualRecord(record.document) && (

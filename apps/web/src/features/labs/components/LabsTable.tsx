@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Reading } from '../../../shared/components/Reading';
 import { Link } from 'react-router-dom';
 
 import { ChevronDownIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
@@ -175,10 +176,10 @@ function LabMobileRow({
             <div className="flex flex-wrap items-start justify-between gap-x-2">
               <div className="min-w-0 flex-1 basis-32">
                 <h2 className="break-words text-sm font-semibold leading-5 text-gray-900">
-                  {group.name}
+                  <bdi>{group.name}</bdi>
                 </h2>
                 <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-600">
-                  {group.code ? <span>LOINC {group.code}</span> : null}
+                  {group.code ? <Reading>LOINC {group.code}</Reading> : null}
                   <span>
                     {group.labs.length}{' '}
                     {t(group.labs.length === 1 ? 'result' : 'results')}
@@ -190,7 +191,11 @@ function LabMobileRow({
                   latestReference.flag,
                 )}`}
               >
-                {formatLabValue(latest) || t('No value')}
+                {formatLabValue(latest) ? (
+                  <Reading>{formatLabValue(latest)}</Reading>
+                ) : (
+                  t('No value')
+                )}
               </div>
             </div>
             <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
@@ -208,7 +213,7 @@ function LabMobileRow({
                 </span>
                 {statusSummary.abnormalCount > 0 ? (
                   <span className="font-medium text-gray-600">
-                    ({statusSummary.label})
+                    <Reading>({statusSummary.label})</Reading>
                   </span>
                 ) : null}
               </span>
@@ -310,11 +315,11 @@ function LabTableRow({
                 to={getLabDetailLink(group.key)}
                 className="rounded after:absolute after:inset-0 after:content-[''] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-600"
               >
-                {group.name}
+                <bdi>{group.name}</bdi>
               </Link>
             </h2>
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-600">
-              {group.code ? <span>LOINC {group.code}</span> : null}
+              {group.code ? <Reading>LOINC {group.code}</Reading> : null}
               <span>
                 {group.labs.length}{' '}
                 {t(group.labs.length === 1 ? 'result' : 'results')}
@@ -332,10 +337,16 @@ function LabTableRow({
               title={referenceTooltip}
               className="cursor-help border-b border-dotted border-gray-300"
             >
-              {formatLabValue(latest) || t('No value')}
+              {formatLabValue(latest) ? (
+                <Reading>{formatLabValue(latest)}</Reading>
+              ) : (
+                t('No value')
+              )}
             </span>
+          ) : formatLabValue(latest) ? (
+            <Reading>{formatLabValue(latest)}</Reading>
           ) : (
-            formatLabValue(latest) || t('No value')
+            t('No value')
           )}
           {latestReference.normalizedValue?.note ? (
             <div className="mt-1 text-xs font-medium leading-4 text-gray-500">

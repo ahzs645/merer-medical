@@ -111,7 +111,7 @@ function InfoTile({
         {title}
       </div>
       <div className="mt-2 break-words text-sm font-semibold text-gray-900">
-        {value}
+        <bdi>{value}</bdi>
       </div>
       {detail ? (
         <div className="mt-1 text-xs text-gray-600">{detail}</div>

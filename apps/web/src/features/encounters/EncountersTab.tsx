@@ -1,3 +1,4 @@
+import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvider';
 import { useMemo } from 'react';
 import {
   BuildingOffice2Icon,
@@ -185,6 +186,7 @@ function useEncounters() {
 }
 
 export function EncountersTab() {
+  const { t } = useInterfaceLanguage();
   const { items, status, error } = useEncounters();
   // Search lives in the URL, so the view survives Back, can be linked, and
   // comes back the same length it left — see useListViewParams.
@@ -235,7 +237,7 @@ export function EncountersTab() {
               </div>
               <div className="min-w-0 flex-1 basis-48">
                 <h2 className="break-words text-sm font-semibold text-gray-900">
-                  {item.title}
+                  <bdi>{item.title}</bdi>
                 </h2>
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
                   {item.classDisplay && (
@@ -267,7 +269,7 @@ export function EncountersTab() {
 
             {item.reason && (
               <p className="mt-2 break-words text-xs text-gray-600">
-                {item.reason}
+                <bdi>{item.reason}</bdi>
               </p>
             )}
 
@@ -279,8 +281,11 @@ export function EncountersTab() {
                 to={timelineDatePath(timelineDateKey(item.date))}
                 className="text-primary-700 hover:text-primary-900 mt-2 inline-flex min-h-9 items-center gap-1 text-sm font-medium"
               >
-                {item.sameDayCount} other record
-                {item.sameDayCount === 1 ? '' : 's'} this day
+                {t(
+                  item.sameDayCount === 1
+                    ? '{count} other record this day'
+                    : '{count} other records this day',
+                ).replace('{count}', `${item.sameDayCount}`)}
                 <ChevronRightIcon
                   className="h-4 w-4 rtl:rotate-180"
                   aria-hidden="true"

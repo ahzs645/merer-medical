@@ -31,6 +31,9 @@ import {
   DisplayCCDAPlanOfTreatmentSection,
 } from './parseCCDAPlanOfTreatmentSection';
 
+/** What a document gives, or the ones picked out of it. */
+export type CCDASections = HTMLCollectionOf<HTMLElement> | HTMLElement[];
+
 export function parseCCDA(
   raw: string,
   forceRawStringResponse = false,
@@ -42,23 +45,36 @@ export function parseCCDA(
     Record<CCDAStructureDefinitionKeys2_1, string | JSX.Element>
   > = {};
 
+  const allSections = [...(sections as unknown as HTMLElement[])];
+  // Sections that already have a heading of their own to appear under.
+  const everyId = new Set(Object.values(CCDAStructureDefinition2_1).flat());
+  const shown = new Set(
+    allSections.filter((section) =>
+      ownTemplateIds(section).some((id) => everyId.has(id)),
+    ),
+  );
+
   for (const [key, val] of Object.entries(CCDAStructureDefinition2_1)) {
     const k = key as CCDAStructureDefinitionKeys2_1;
     if (forceRawStringResponse) {
       parsedDoc[k] = parseCCDASection(sections, val);
     } else {
+      // Only the sections that are this one. The parsers below match any id
+      // found inside a section, so a list of problems came up again under
+      // Encounters, whose entries hold problems too.
+      const mine = sectionsFor(allSections, val, shown);
       switch (k) {
         case 'VITAL_SIGNS_SECTION':
           try {
-            parsedDoc[k] = parseCCDAVitalsSection(sections, val) as JSX.Element;
+            parsedDoc[k] = parseCCDAVitalsSection(mine, val) as JSX.Element;
           } catch (e) {
             console.error(e);
-            parsedDoc[k] = parseCCDASection(sections, val);
+            parsedDoc[k] = parseCCDASection(mine, val);
           }
           break;
         case 'RESULTS_SECTION':
           try {
-            const listComponents = parseCCDAResultsSection(sections, val);
+            const listComponents = parseCCDAResultsSection(mine, val);
             if (listComponents) {
               parsedDoc[k] = (
                 <DisplayCCDAResultsSection listComponents={listComponents} />
@@ -66,20 +82,20 @@ export function parseCCDA(
             }
           } catch (e) {
             console.error(e);
-            parsedDoc[k] = parseCCDASection(sections, val);
+            parsedDoc[k] = parseCCDASection(mine, val);
           }
           break;
         case 'HISTORY_OF_PRESENT_ILLNESS_SECTION':
           try {
-            parsedDoc[k] = parseCCDAHPISection(sections, val) as JSX.Element;
+            parsedDoc[k] = parseCCDAHPISection(mine, val) as JSX.Element;
           } catch (e) {
             console.error(e);
-            parsedDoc[k] = parseCCDASection(sections, val);
+            parsedDoc[k] = parseCCDASection(mine, val);
           }
           break;
         case 'SOCIAL_HISTORY_SECTION':
           try {
-            const socialData = parseCCDASocialHistorySection(sections, val);
+            const socialData = parseCCDASocialHistorySection(mine, val);
             if (socialData) {
               parsedDoc[k] = (
                 <DisplayCCDASocialHistorySection
@@ -90,48 +106,45 @@ export function parseCCDA(
             }
           } catch (e) {
             console.error(e);
-            parsedDoc[k] = parseCCDASection(sections, val);
+            parsedDoc[k] = parseCCDASection(mine, val);
           }
           break;
         case 'ASSESSMENT_SECTION':
           try {
-            const assData = parseCCDAAssesmentSection(sections, val);
+            const assData = parseCCDAAssesmentSection(mine, val);
             if (assData) {
               parsedDoc[k] = <DisplayCCDAAssesmentSection data={assData} />;
             }
           } catch (e) {
             console.error(e);
-            parsedDoc[k] = parseCCDASection(sections, val);
+            parsedDoc[k] = parseCCDASection(mine, val);
           }
           break;
         case 'CARE_TEAMS_SECTION':
           try {
-            const careTeamData = parseCCDACareTeamSection(sections, val);
+            const careTeamData = parseCCDACareTeamSection(mine, val);
             if (careTeamData) {
               parsedDoc[k] = <DisplayCCDACareTeamSection data={careTeamData} />;
             }
           } catch (e) {
             console.error(e);
-            parsedDoc[k] = parseCCDASection(sections, val);
+            parsedDoc[k] = parseCCDASection(mine, val);
           }
           break;
         case 'ENCOUNTERS_SECTION':
           try {
-            const encData = parseCCDAEncounterSection(sections, val);
+            const encData = parseCCDAEncounterSection(mine, val);
             if (encData) {
               parsedDoc[k] = <DisplayCCDAEncounterSection data={encData} />;
             }
           } catch (e) {
             console.error(e);
-            parsedDoc[k] = parseCCDASection(sections, val);
+            parsedDoc[k] = parseCCDASection(mine, val);
           }
           break;
         case 'PLAN_OF_TREATMENT_SECTION':
           try {
-            const planOfTreatment = parseCCDAPlanOfTreatmentSection(
-              sections,
-              val,
-            );
+            const planOfTreatment = parseCCDAPlanOfTreatmentSection(mine, val);
             if (planOfTreatment) {
               parsedDoc[k] = (
                 <DisplayCCDAPlanOfTreatmentSection data={planOfTreatment} />
@@ -139,13 +152,17 @@ export function parseCCDA(
             }
           } catch (e) {
             console.error(e);
-            parsedDoc[k] = parseCCDASection(sections, val);
+            parsedDoc[k] = parseCCDASection(mine, val);
           }
           break;
         default:
-          const result = parseCCDASection(sections, val);
-          parsedDoc[k] = result;
+          parsedDoc[k] = sectionTexts(mine);
           break;
+      }
+      // Nothing a parser could read is still something the document says.
+      parsedDoc[k] ||= sectionTexts(mine);
+      if (typeof parsedDoc[k] === 'string') {
+        mine.forEach((section) => shown.add(section));
       }
     }
   }
@@ -204,7 +221,7 @@ export function parseDateString(d: string) {
 }
 
 export function getMatchingSections(
-  sections: HTMLCollectionOf<HTMLElement>,
+  sections: CCDASections,
   id: string[] | string,
 ) {
   return [...(sections as unknown as HTMLElement[])]?.filter((s) =>
@@ -215,8 +232,43 @@ export function getMatchingSections(
   );
 }
 
+/** The ids a section gives itself, not those of the entries inside it. */
+function ownTemplateIds(section: HTMLElement): string[] {
+  return [...section.children]
+    .filter((child) => child.localName === 'templateId')
+    .map((child) => child.getAttribute('root') || '');
+}
+
+/**
+ * The sections that *are* `id`, going by the id a section gives itself.
+ *
+ * Matching on any id found inside a section listed one Problems table again
+ * under Problem Observation, Problem Status, Problem Concern Act and so on, up
+ * to six times. A section that gives no id we know still appears, once, under
+ * the first of its entries that we do.
+ */
+function sectionsFor(
+  sections: HTMLElement[],
+  id: string[],
+  shown: Set<HTMLElement>,
+): HTMLElement[] {
+  return getMatchingSections(sections, id).filter(
+    (section) =>
+      ownTemplateIds(section).some((own) => id.includes(own)) ||
+      !shown.has(section),
+  );
+}
+
+/** Two sections of one kind are both shown; only the first used to be. */
+function sectionTexts(sections: HTMLElement[]): string | undefined {
+  const texts = sections
+    .map((section) => section.getElementsByTagName('text')?.[0]?.innerHTML)
+    .filter(Boolean);
+  return [...new Set(texts)].join('<hr />') || undefined;
+}
+
 export function parseCCDASection(
-  sections: HTMLCollectionOf<HTMLElement>,
+  sections: CCDASections,
   id: string[] | string,
 ) {
   const matchingSections = getMatchingSections(sections, id);

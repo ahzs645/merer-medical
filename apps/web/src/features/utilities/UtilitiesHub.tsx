@@ -14,7 +14,7 @@ export function UtilitiesHub() {
   return (
     <AppPage banner={<GenericBanner text="Utilities" />}>
       <div className="h-full overflow-y-auto bg-gray-50">
-        <div className="mx-auto w-full max-w-4xl px-4 py-4 pb-24 sm:px-6 lg:px-8">
+        <div className="page-column w-full px-4 py-4 pb-24 sm:px-6 lg:px-8">
           {/* The page intro is for the wide layout; on a phone the list of
               tools, each with its own line, says the same thing. */}
           <p className="mb-4 hidden text-sm text-gray-600 sm:block">

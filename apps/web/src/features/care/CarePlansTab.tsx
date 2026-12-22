@@ -29,6 +29,7 @@ import { resourceTypeLabel } from '../../shared/utils/resourceTypeLabels';
 import { formatDisplayText } from '../../shared/utils/StyleUtils';
 import { useRecordChangeTick } from '../../shared/utils/recordChangeSignal';
 import { buildAddRecordPath } from '../manual-entry/addRecordPath';
+import { RecordMoreDetails } from '../provenance/RecordMoreDetails';
 import { ManualRecordActions } from '../manual-entry/ManualRecordActions';
 
 type CareResourceType = 'careplan' | 'goal' | 'servicerequest';
@@ -361,7 +362,7 @@ export function CarePlansTab() {
                                 : 'text-gray-900'
                             }`}
                           >
-                            {item.title}
+                            <bdi>{item.title}</bdi>
                           </p>
                           <div className="mt-1 flex flex-wrap gap-2 text-xs text-gray-600">
                             <span className="capitalize">{item.kind}</span>
@@ -371,7 +372,7 @@ export function CarePlansTab() {
                           </div>
                           {item.note && (
                             <p className="mt-2 whitespace-pre-line text-sm text-gray-600">
-                              {item.note}
+                              <bdi>{item.note}</bdi>
                             </p>
                           )}
                         </div>
@@ -477,6 +478,7 @@ function CareResourceRow({ item }: { item: CareDocument }) {
           {description}
         </p>
       )}
+      <RecordMoreDetails document={item} title={name} />
     </article>
   );
 }

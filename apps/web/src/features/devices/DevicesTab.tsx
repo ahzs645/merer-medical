@@ -103,22 +103,22 @@ export function DevicesTab() {
             </div>
             <div className="min-w-0">
               <h2 className="break-words text-base font-semibold text-gray-900">
-                {item.name}
+                <bdi>{item.name}</bdi>
               </h2>
               <div className="mt-2 flex flex-wrap gap-2">
                 {item.status && (
                   <span className="inline-flex items-center rounded bg-gray-100 px-2 py-0.5 text-xs font-medium capitalize text-gray-700">
-                    {item.status}
+                    <bdi>{item.status}</bdi>
                   </span>
                 )}
                 {item.type && (
                   <span className="inline-flex items-center rounded bg-primary-50 px-2 py-0.5 text-xs font-medium text-primary-700 ring-1 ring-inset ring-primary-600/10">
-                    {item.type}
+                    <bdi>{item.type}</bdi>
                   </span>
                 )}
                 {item.manufacturer && (
                   <span className="text-xs text-gray-500">
-                    {item.manufacturer}
+                    <bdi>{item.manufacturer}</bdi>
                   </span>
                 )}
               </div>

@@ -1,4 +1,5 @@
 import { safeFormatDate } from '../../../shared/utils/dateFormatters';
+import { Reading } from '../../../shared/components/Reading';
 import { getReferenceRangeDisplay } from '../../timeline/utils/fhirpathParsers';
 import { LabGroup, ReportLink } from '../types';
 import { formatLabValue } from '../utils/labFormatters';
@@ -48,7 +49,7 @@ export function LabHistoryTable({
                 </div>
                 <div>
                   <div className="text-xs font-semibold text-gray-900">
-                    {formatLabValue(lab) || 'No value'}
+                    <Reading>{formatLabValue(lab) || 'No value'}</Reading>
                   </div>
                 </div>
                 <div
@@ -56,7 +57,7 @@ export function LabHistoryTable({
                     detail.status,
                   )}`}
                 >
-                  {detail.statusLabel}
+                  <bdi>{detail.statusLabel}</bdi>
                 </div>
                 <LabReferenceRange
                   range={getReferenceRangeDisplay(lab)}

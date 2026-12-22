@@ -262,7 +262,7 @@ function AllergyCard({ item }: { item: AllergyItem }) {
         </div>
         <div className="min-w-0 flex-1 basis-48">
           <h2 className="break-words text-sm font-semibold text-gray-900">
-            {item.name}
+            <bdi>{item.name}</bdi>
           </h2>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
             {item.clinicalStatus && (

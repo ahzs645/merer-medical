@@ -360,7 +360,7 @@ function ProblemCard({ item }: { item: ProblemItem }) {
       <div className="min-w-0 pe-8">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="break-words text-base font-semibold text-gray-900">
-            {item.name}
+            <bdi>{item.name}</bdi>
           </h3>
           <StatusBadge status={item.status} />
         </div>
@@ -396,7 +396,7 @@ function ProblemCard({ item }: { item: ProblemItem }) {
 
       {item.note && (
         <p className="mt-3 whitespace-pre-line rounded-md bg-gray-50 p-3 text-sm text-gray-700">
-          {item.note}
+          <bdi>{item.note}</bdi>
         </p>
       )}
     </article>

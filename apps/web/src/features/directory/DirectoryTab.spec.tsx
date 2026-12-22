@@ -1,7 +1,13 @@
 /**
  * @jest-environment jsdom
  */
-import { act, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 import { ClinicalDocument } from '../../models/clinical-document/ClinicalDocument.type';
@@ -106,5 +112,24 @@ describe('DirectoryTab', () => {
     await waitFor(() =>
       expect(screen.getByText('Jasper Healthcare Centre')).toBeTruthy(),
     );
+  });
+
+  it('opens the records that name a place', async () => {
+    const visit = encounterDoc('visit-1', 'Jasper Clinic');
+    visit.metadata = { ...visit.metadata, display_name: 'Annual check-up' };
+    mockDocsByType['encounter'] = [visit];
+    render(
+      <MemoryRouter>
+        <DirectoryTab />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: /On 1 record/ }));
+
+    expect(
+      screen
+        .getByRole('link', { name: /Annual check-up/ })
+        .getAttribute('href'),
+    ).toBe(recordSearchPath(visit));
   });
 });

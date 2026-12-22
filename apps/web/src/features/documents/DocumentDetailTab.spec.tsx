@@ -7,7 +7,7 @@ import { ClinicalDocument } from '../../models/clinical-document/ClinicalDocumen
 import { ConnectionDocument } from '../../models/connection-document/ConnectionDocument.type';
 import { Routes as AppRoutes } from '../../Routes';
 import { ManualRecordModal } from '../manual-entry/ManualRecordModal';
-import { DocumentDetailTab } from './DocumentDetailTab';
+import { DocumentDetailTab, getWrittenParts } from './DocumentDetailTab';
 
 jest.mock('../../app/providers/RxDbProvider', () => ({
   useRxDb: () => mockDb,
@@ -383,4 +383,32 @@ describe('document detail source and attachment handling', () => {
       ).toBeTruthy();
     },
   );
+});
+
+describe('getWrittenParts', () => {
+  const written = (resource: unknown, display_name = 'CT abdomen') =>
+    getWrittenParts({
+      data_record: { raw: { resource } },
+      metadata: { display_name },
+    } as unknown as ClinicalDocument);
+
+  it('gives the conclusion and notes of a record with no file', () => {
+    expect(
+      written({
+        conclusion: ' No acute findings. ',
+        description: 'CT abdomen',
+        note: [{ text: 'Repeat in a year' }],
+      }),
+    ).toEqual([
+      { label: 'Conclusion', text: 'No acute findings.' },
+      { label: 'Notes', text: 'Repeat in a year' },
+    ]);
+  });
+
+  it('says a thing once, and copes with nothing', () => {
+    expect(written({ conclusion: 'Normal', description: 'normal' })).toEqual([
+      { label: 'Conclusion', text: 'Normal' },
+    ]);
+    expect(getWrittenParts(null)).toEqual([]);
+  });
 });

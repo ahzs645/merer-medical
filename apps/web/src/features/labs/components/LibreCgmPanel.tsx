@@ -225,7 +225,7 @@ function Metric({
         {label}
       </p>
       <p className="mt-1 break-words text-base font-semibold text-gray-900">
-        {value}
+        <bdi>{value}</bdi>
       </p>
     </div>
   );

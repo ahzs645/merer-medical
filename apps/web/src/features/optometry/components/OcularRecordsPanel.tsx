@@ -30,10 +30,10 @@ export function OcularRecordsPanel({
             <article key={record.id} className="rounded-md bg-gray-50 p-3">
               <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
                 <h3 className="text-sm font-semibold text-gray-900">
-                  {record.title}
+                  <bdi>{record.title}</bdi>
                 </h3>
                 <span className="text-xs font-medium uppercase text-gray-500">
-                  {record.kind}
+                  <bdi>{record.kind}</bdi>
                 </span>
               </div>
               <p className="mt-1 text-sm text-gray-600">
@@ -43,7 +43,7 @@ export function OcularRecordsPanel({
               </p>
               {record.summary && (
                 <p className="mt-2 line-clamp-2 text-sm text-gray-700">
-                  {record.summary}
+                  <bdi>{record.summary}</bdi>
                 </p>
               )}
               {isManualRecord(record.document) && (
