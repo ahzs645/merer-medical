@@ -73,18 +73,31 @@ export function ProviderPacketCard({
             <PacketSection title="Allergies" items={packet.allergies} />
           ) : null}
           {packetOptions.includeLabs ? (
-            <PacketSection title="Abnormal labs" items={packet.labs} />
+            <PacketSection
+              title="Abnormal labs"
+              items={packet.labs}
+              total={packet.shortenedFrom?.labs}
+            />
           ) : null}
           {packetOptions.includeDocuments ? (
-            <PacketSection title="Recent documents" items={packet.documents} />
+            <PacketSection
+              title="Recent documents"
+              items={packet.documents}
+              total={packet.shortenedFrom?.documents}
+            />
           ) : null}
           {packetOptions.includeImaging ? (
-            <PacketSection title="Recent imaging" items={packet.imaging} />
+            <PacketSection
+              title="Recent imaging"
+              items={packet.imaging}
+              total={packet.shortenedFrom?.imaging}
+            />
           ) : null}
           {packetOptions.includeProcedures ? (
             <PacketSection
               title="Recent procedures"
               items={packet.procedures}
+              total={packet.shortenedFrom?.procedures}
             />
           ) : null}
         </div>

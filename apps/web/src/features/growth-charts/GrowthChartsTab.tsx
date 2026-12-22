@@ -16,6 +16,8 @@ import { useUser } from '../../app/providers/UserProvider';
 import { ClinicalDocument } from '../../models/clinical-document/ClinicalDocument.type';
 import { AppPage } from '../../shared/components/AppPage';
 import { GenericBanner } from '../../shared/components/GenericBanner';
+import { referenceSex } from '../../shared/utils/administrativeGender';
+import { birthDate } from '../../shared/utils/birthday';
 import { getFhirResource } from '../../shared/utils/fhirResource';
 import { conceptCodes } from '../../shared/utils/fhirText';
 import { useRecordChangeTick } from '../../shared/utils/recordChangeSignal';
@@ -54,7 +56,7 @@ interface BandPoint extends GrowthRefPoint {
 }
 
 function ageAt(birthday: string, date: string): number | undefined {
-  const dob = new Date(birthday).getTime();
+  const dob = birthDate(birthday)?.getTime() ?? NaN;
   const at = new Date(date).getTime();
   if (Number.isNaN(dob) || Number.isNaN(at)) return undefined;
   return Math.round(((at - dob) / (365.25 * 24 * 3600 * 1000)) * 10) / 10;
@@ -120,12 +122,7 @@ export function GrowthChartsTab() {
   const user = useUser();
   const { docs, status } = useGrowthData();
 
-  const sex =
-    user.gender?.toLowerCase() === 'female'
-      ? 'female'
-      : user.gender?.toLowerCase() === 'male'
-        ? 'male'
-        : undefined;
+  const sex = referenceSex(user.gender);
 
   const pointsByMetric = useMemo(() => {
     const empty = {} as Record<GrowthMetric, PatientPoint[]>;

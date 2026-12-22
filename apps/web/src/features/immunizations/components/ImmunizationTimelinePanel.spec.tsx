@@ -44,7 +44,7 @@ function buildRecord(
   return {
     id,
     document: buildDocument(id, connectionRecordId),
-    vaccineKey: 'influenza' as ImmunizationRecord['vaccineKey'],
+    vaccineKeys: ['influenza'],
     vaccineName: `Vaccine ${id}`,
     date: '2024-03-02T00:00:00.000Z',
   };

@@ -3,7 +3,6 @@ import { DentalScanFilePicker } from './components/DentalScanFilePicker';
 import { relativePathOf } from '../../shared/storage/fileStore';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 
-import { ConfirmDeleteDialog } from '../../shared/components/ConfirmDeleteDialog';
 import { StylizedSelect } from '../../shared/components/StylizedSelect';
 import { prepareLinkedAttachmentFile } from '../../repositories/AttachmentRepository';
 import { TerminologySuggestions } from './TerminologyCombobox';
@@ -112,7 +111,6 @@ export function ManualRecordForm({
     isNewLabEntry,
     titleMissing,
     fileMissing,
-    isDirty,
     failedSubmitCount,
     terminologyProfile,
     terminologyLanguage,
@@ -139,18 +137,9 @@ export function ManualRecordForm({
   // preset skips it entirely.
   const canPickType = !isEditing && !hasTypePreset;
   const [pickerOpen, setPickerOpen] = useState(canPickType);
-  // A modal host passes onCancel and owns its own discard confirmation; the
-  // standalone page guards the navigate-away itself.
-  const [discardOpen, setDiscardOpen] = useState(false);
-  const handleCancel =
-    onCancel ??
-    (() => {
-      if (isDirty()) {
-        setDiscardOpen(true);
-        return;
-      }
-      leave();
-    });
+  // Leaving with something typed is guarded by whoever hosts the form: the
+  // modal on its close paths, the page on every way out of it.
+  const handleCancel = onCancel ?? leave;
 
   // A blocked submit scrolls the first invalid control into view so the
   // Save click never looks like a silent no-op.
@@ -759,18 +748,6 @@ export function ManualRecordForm({
           </form>
         )}
       </div>
-      <ConfirmDeleteDialog
-        open={discardOpen}
-        title={t('Discard unsaved changes?')}
-        body={t('What you have typed here is not saved yet.')}
-        confirmLabel={t('Discard')}
-        cancelLabel={t('Keep editing')}
-        onConfirm={() => {
-          setDiscardOpen(false);
-          leave();
-        }}
-        onCancel={() => setDiscardOpen(false)}
-      />
     </div>
   );
 }

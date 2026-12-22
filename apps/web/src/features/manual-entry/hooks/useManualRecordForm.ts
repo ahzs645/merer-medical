@@ -21,6 +21,10 @@ import { useNotificationDispatch } from '../../../app/providers/NotificationProv
 import { useInterfaceLanguage } from '../../../app/providers/InterfaceLanguageProvider';
 import { useUser } from '../../../app/providers/UserProvider';
 import { putFileSet } from '../../../shared/storage/fileStore';
+import {
+  dayToTimestamp,
+  localDateInputValue,
+} from '../../../shared/utils/localDate';
 import uuid4 from '../../../shared/utils/UUIDUtils';
 import { useToothNumbering } from '../../dental/hooks/useToothNumbering';
 import { Routes as AppRoutes } from '../../../Routes';
@@ -55,6 +59,7 @@ import {
   createLabRow,
   dentalEntryTypes,
   optometryEntryTypes,
+  quickTemplates,
   recordTypes,
   type DentalEntryKind,
   type DeviceImportKind,
@@ -376,7 +381,7 @@ export function useManualRecordForm(options: UseManualRecordFormOptions = {}) {
   const localConfig = useLocalConfig();
   const notifyDispatch = useNotificationDispatch();
   const { t } = useInterfaceLanguage();
-  const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const today = useMemo(() => localDateInputValue(), []);
   const paramSpecialty =
     searchParams.get('specialty') === 'dental' ||
     searchParams.get('specialty') === 'optometry'
@@ -469,7 +474,10 @@ export function useManualRecordForm(options: UseManualRecordFormOptions = {}) {
       suppressDirtyRef.current = previous;
     }
   };
-  const isDirty = () => dirtyRef.current;
+  const isDirty = useCallback(() => dirtyRef.current, []);
+  const markClean = useCallback(() => {
+    dirtyRef.current = false;
+  }, []);
   const trackDirty =
     <T>(patchFields: (patch: Partial<T>) => void) =>
     (patch: Partial<T>) => {
@@ -1023,7 +1031,20 @@ export function useManualRecordForm(options: UseManualRecordFormOptions = {}) {
       } else if (requestedRecordType) {
         setRecordType(requestedRecordType);
       }
-      if (requestedTitle) setTitle(requestedTitle);
+      if (requestedTitle) {
+        setTitle(requestedTitle);
+        // A new lab is a table of rows and has no single name field, so the
+        // name asked for goes on its first row instead of nowhere.
+        if (requestedRecordType === 'lab') {
+          setLabRows([{ ...createLabRow(), title: requestedTitle }]);
+        }
+        const template = quickTemplates.find(
+          (entry) =>
+            entry.kind === requestedRecordType &&
+            entry.title === requestedTitle,
+        );
+        if (template) setUnit(template.unit);
+      }
     });
     // Apply presets once on initial add form load.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1184,7 +1205,7 @@ export function useManualRecordForm(options: UseManualRecordFormOptions = {}) {
     setIsSaving(true);
     try {
       const connection = await getManualConnection(db, user.id);
-      const recordDate = new Date(`${date}T12:00:00.000Z`).toISOString();
+      const recordDate = dayToTimestamp(date);
       const specialtyDetails = buildSpecialtyDetails({
         specialty,
         dentalEntryKind,
@@ -1484,6 +1505,7 @@ export function useManualRecordForm(options: UseManualRecordFormOptions = {}) {
       notifyRecordsChanged();
       // A modal host closes itself via its callback; the standalone page
       // goes to Labs where the imported readings live.
+      dirtyRef.current = false;
       if (options.onComplete) {
         options.onComplete();
       } else {
@@ -1733,6 +1755,7 @@ export function useManualRecordForm(options: UseManualRecordFormOptions = {}) {
     fileMissing,
     labRowsMissing,
     isDirty,
+    markClean,
     failedSubmitCount,
     terminologyProfile,
     terminologyLanguage,

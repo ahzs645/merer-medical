@@ -1,3 +1,5 @@
+import type { VaccineKey } from '../immunizations/utils/vaccineClassification';
+
 /**
  * Preventive-care ("health maintenance") rules. Each rule decides whether it
  * applies to a patient (age/sex), how often it recurs, and which records count
@@ -19,9 +21,24 @@ export interface MaintenanceRule {
   sex?: Sex;
   /** Recurrence in months; omit for one-time items. */
   cadenceMonths?: number;
-  immunizationKeywords?: string[];
+  vaccineKeys?: VaccineKey[];
+  /**
+   * Doses that finish the series, given the age at the first one. Only for
+   * vaccines given as a set; without it a single dose reads as "Complete".
+   */
+  seriesDoses?: (ageAtFirstDose: number | undefined) => number;
   labLoinc?: string[];
   procedureKeywords?: string[];
+  /** What "Log record" opens when it isn't implied by what the rule reads. */
+  logAs?: { type: 'vital' | 'encounter'; title: string };
+}
+
+/** What the records say about one rule. */
+export interface RuleEvidence {
+  lastDate?: string;
+  /** Distinct days a dose was given, for rules with a series. */
+  doseCount?: number;
+  ageAtFirstDose?: number;
 }
 
 export const MAINTENANCE_RULES: MaintenanceRule[] = [
@@ -32,7 +49,7 @@ export const MAINTENANCE_RULES: MaintenanceRule[] = [
     info: 'Recommended every flu season for almost everyone 6 months and older.',
     minAge: 0,
     cadenceMonths: 12,
-    immunizationKeywords: ['influenza', 'flu'],
+    vaccineKeys: ['influenza'],
   },
   {
     id: 'covid',
@@ -41,7 +58,7 @@ export const MAINTENANCE_RULES: MaintenanceRule[] = [
     info: 'Stay up to date with the recommended COVID-19 vaccine schedule.',
     minAge: 0,
     cadenceMonths: 12,
-    immunizationKeywords: ['covid'],
+    vaccineKeys: ['covid-19'],
   },
   {
     id: 'tdap',
@@ -50,7 +67,7 @@ export const MAINTENANCE_RULES: MaintenanceRule[] = [
     info: 'A Tdap booster is recommended at age 11–12, then a Td/Tdap every 10 years.',
     minAge: 11,
     cadenceMonths: 120,
-    immunizationKeywords: ['tdap', 'tetanus', 'td '],
+    vaccineKeys: ['tdap-td'],
   },
   {
     id: 'hpv',
@@ -59,7 +76,9 @@ export const MAINTENANCE_RULES: MaintenanceRule[] = [
     info: 'The HPV vaccine series is routinely recommended starting at age 11–12.',
     minAge: 11,
     maxAge: 26,
-    immunizationKeywords: ['hpv', 'papilloma'],
+    vaccineKeys: ['hpv'],
+    // Two doses when started before 15, three when started later.
+    seriesDoses: (age) => (age !== undefined && age >= 15 ? 3 : 2),
   },
   {
     id: 'meningococcal',
@@ -68,15 +87,18 @@ export const MAINTENANCE_RULES: MaintenanceRule[] = [
     info: 'MenACWY is recommended at age 11–12 with a booster at 16.',
     minAge: 11,
     maxAge: 23,
-    immunizationKeywords: ['meningococcal', 'menacwy', 'menquadfi'],
+    vaccineKeys: ['meningococcal'],
+    // The booster is only needed when the first dose came before 16.
+    seriesDoses: (age) => (age !== undefined && age >= 16 ? 1 : 2),
   },
   {
     id: 'hepb',
     title: 'Hepatitis B vaccination',
     category: 'Immunization',
-    info: 'A complete hepatitis B series is recommended for all ages.',
+    info: 'A complete hepatitis B series is recommended for all ages: usually 3 doses, or 2 with some products.',
     minAge: 0,
-    immunizationKeywords: ['hep b', 'hepb', 'hepatitis b'],
+    vaccineKeys: ['hepatitis-b'],
+    seriesDoses: () => 3,
   },
   {
     id: 'lipids',
@@ -113,6 +135,7 @@ export const MAINTENANCE_RULES: MaintenanceRule[] = [
     minAge: 3,
     cadenceMonths: 12,
     labLoinc: ['8480-6', '8462-4', '85354-9'],
+    logAs: { type: 'vital', title: 'Blood pressure' },
   },
 ];
 
@@ -158,17 +181,26 @@ export function appliesToPatient(
 }
 
 /**
- * Evaluate one rule against the latest matching record date (or undefined).
+ * Evaluate one rule against what the records show for it.
  */
 export function evaluateReminder(
   rule: MaintenanceRule,
-  lastDate: string | undefined,
+  { lastDate, doseCount = 0, ageAtFirstDose }: RuleEvidence,
   now: Date,
 ): Reminder {
   const last = lastDate ? new Date(lastDate) : undefined;
 
   if (!rule.cadenceMonths) {
-    // One-time item.
+    // One-time item, or a series that ends.
+    const needed = rule.seriesDoses?.(ageAtFirstDose);
+    if (last && needed !== undefined && doseCount < needed) {
+      return {
+        rule,
+        status: 'due',
+        lastDate,
+        summary: `${doseCount} of ${needed} doses recorded — last ${formatShort(last)}`,
+      };
+    }
     if (last) {
       return {
         rule,

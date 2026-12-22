@@ -17,6 +17,7 @@ import {
   nameQualifierRejectsAlias,
 } from './labEnrichmentCatalog';
 import { labCitations } from './labCitations';
+import { birthDay } from '../../../shared/utils/birthday';
 import { parseDateAsUtc } from '../../../shared/utils/parseDateAsUtc';
 import {
   LabAuditSummary,
@@ -358,7 +359,7 @@ function calculateAgeYearsAtDate(
   birthDate?: string,
   collectionDate?: string,
 ): number | undefined {
-  const birth = parseDateAsUtc(birthDate);
+  const birth = parseDateAsUtc(birthDay(birthDate));
   const collected = parseDateAsUtc(collectionDate);
   if (!birth || !collected) return undefined;
 

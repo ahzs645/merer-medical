@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvider';
 import { useUser } from '../../app/providers/UserProvider';
 import { AppPage } from '../../shared/components/AppPage';
+import { birthDay } from '../../shared/utils/birthday';
 import { ErrorPanel } from '../../shared/components/StatusPanel';
 import { ImmunizationCountry, ImmunizationRecord } from './types';
 import { ImmunizationByTypePanel } from './components/ImmunizationByTypePanel';
@@ -13,6 +14,8 @@ import { ImmunizationRecommendationsPanel } from './components/ImmunizationRecom
 import { ImmunizationSummaryPanel } from './components/ImmunizationSummaryPanel';
 import { ImmunizationTimelinePanel } from './components/ImmunizationTimelinePanel';
 import { useImmunizationData } from './hooks/useImmunizationData';
+import { wasGiven } from './utils/immunizationRecords';
+import { forecastVaccineNames } from './utils/vaccineClassification';
 
 export function ImmunizationsTab() {
   const { t } = useInterfaceLanguage();
@@ -26,15 +29,18 @@ export function ImmunizationsTab() {
     () =>
       forecastImmunizations({
         country,
-        patient: user?.birthday ? { birthDate: user.birthday } : undefined,
-        immunizations: records.map((record) => ({
-          id: record.id,
-          vaccineName: record.vaccineName,
-          vaccineCode: record.vaccineKey,
-          date: record.date,
-          status: record.status,
-          doseNumber: record.doseNumber,
-        })),
+        patient: user?.birthday
+          ? { birthDate: birthDay(user.birthday) }
+          : undefined,
+        immunizations: records.filter(wasGiven).flatMap((record) =>
+          forecastVaccineNames(record.vaccineKeys).map((vaccineName) => ({
+            id: record.id,
+            vaccineName,
+            date: record.date,
+            status: record.status,
+            doseNumber: record.doseNumber,
+          })),
+        ),
       }).recommendations,
     [records, country, user?.birthday],
   );

@@ -1,40 +1,33 @@
-import type {
-  ForecastRecommendationStatus,
-  VaccineGroup,
-} from '@mere/immunization-forecast';
+import type { ForecastRecommendationStatus } from '@mere/immunization-forecast';
 import { useMemo } from 'react';
 
 import { useInterfaceLanguage } from '../../../app/providers/InterfaceLanguageProvider';
 import { safeFormatDate } from '../../../shared/utils/dateFormatters';
 import { ImmunizationRecommendation, ImmunizationRecord } from '../types';
+import { wasGiven } from '../utils/immunizationRecords';
 import { recommendationStatusOf } from '../utils/recommendationStatus';
+import type { VaccineKey } from '../utils/vaccineClassification';
 import { vaccineGroupLabel } from '../utils/vaccineGroupLabels';
 
 type VaccineTypeRow = {
-  key: VaccineGroup;
+  key: VaccineKey;
   label: string;
   doses: ImmunizationRecord[];
 };
 
 function buildRows(records: ImmunizationRecord[]): VaccineTypeRow[] {
-  const groups = new Map<VaccineGroup, ImmunizationRecord[]>();
+  const groups = new Map<VaccineKey, ImmunizationRecord[]>();
   for (const record of records) {
-    const existing = groups.get(record.vaccineKey);
-    if (existing) {
-      existing.push(record);
-    } else {
-      groups.set(record.vaccineKey, [record]);
+    // A combination dose is listed under each thing it protects against.
+    for (const key of record.vaccineKeys) {
+      groups.set(key, [...(groups.get(key) ?? []), record]);
     }
   }
 
   return Array.from(groups.entries())
     .map(([key, doses]) => ({
       key,
-      // For unrecognized vaccines, prefer the record's own name over "Other".
-      label:
-        key === 'unknown'
-          ? doses[0]?.vaccineName || vaccineGroupLabel(key)
-          : vaccineGroupLabel(key),
+      label: vaccineGroupLabel(key, doses[0].vaccineName),
       // Chronological (oldest first) mirrors how childhood schedules are read.
       doses: [...doses].sort((a, b) =>
         (a.date || '').localeCompare(b.date || ''),
@@ -53,12 +46,12 @@ export function ImmunizationByTypePanel({
   onSelectDose: (record: ImmunizationRecord) => void;
 }) {
   const { t } = useInterfaceLanguage();
-  const rows = useMemo(() => buildRows(records), [records]);
+  const rows = useMemo(() => buildRows(records.filter(wasGiven)), [records]);
 
   // Status per vaccine group, so each row can carry the same chip the
   // recommendations panel uses (overdue / due / up to date).
   const statusByGroup = useMemo(() => {
-    const map = new Map<VaccineGroup, ForecastRecommendationStatus>();
+    const map = new Map<string, ForecastRecommendationStatus>();
     for (const recommendation of recommendations) {
       map.set(recommendation.rule.vaccineGroup, recommendation.status);
     }

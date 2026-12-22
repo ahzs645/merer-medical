@@ -5,7 +5,8 @@ import { useUser } from '../../../app/providers/UserProvider';
 import { ClinicalDocument } from '../../../models/clinical-document/ClinicalDocument.type';
 import { ConnectionDocument } from '../../../models/connection-document/ConnectionDocument.type';
 import { getFhirResource } from '../../../shared/utils/fhirResource';
-import { parseDateAsUtc } from '../../../shared/utils/parseDateAsUtc';
+import { referenceSex } from '../../../shared/utils/administrativeGender';
+import { ageInYears } from '../../../shared/utils/birthday';
 import {
   ReferenceContext,
   ReferenceOverlayMode,
@@ -132,23 +133,12 @@ function buildReferenceContext(
 }
 
 function normalizePatientSex(value: unknown): ReferenceContext['sex'] {
-  const normalized = String(value || '').toLowerCase();
-  if (normalized === 'male' || normalized === 'm') return 'male';
-  if (normalized === 'female' || normalized === 'f') return 'female';
-  return 'unknown';
+  return (
+    referenceSex(typeof value === 'string' ? value : undefined) ?? 'unknown'
+  );
 }
 
 function calculateAgeYears(birthDate?: string): number | undefined {
-  const birth = parseDateAsUtc(birthDate);
-  if (!birth) return undefined;
-  const now = new Date();
-  let age = now.getUTCFullYear() - birth.getUTCFullYear();
-  const monthDelta = now.getUTCMonth() - birth.getUTCMonth();
-  if (
-    monthDelta < 0 ||
-    (monthDelta === 0 && now.getUTCDate() < birth.getUTCDate())
-  ) {
-    age -= 1;
-  }
-  return age >= 0 && age < 130 ? age : undefined;
+  const age = ageInYears(birthDate);
+  return age !== undefined && age >= 0 && age < 130 ? age : undefined;
 }

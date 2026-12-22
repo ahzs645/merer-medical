@@ -3,6 +3,7 @@ import { PlusIcon } from '@heroicons/react/24/outline';
 
 import { FormSheet } from '../../shared/components/FormSheet';
 import { StylizedSelect } from '../../shared/components/StylizedSelect';
+import { localDateTimeInputValue } from '../../shared/utils/localDate';
 import { TRACKER_KINDS, type TrackerKind } from './trackerTypes';
 
 export interface TrackerEntryDraft {
@@ -20,10 +21,6 @@ export function defaultTrackerLabel(kind: TrackerKind) {
   if (kind === 'sleep') return 'Sleep';
   if (kind === 'activity') return 'Activity';
   return 'Symptom';
-}
-
-function nowForInput() {
-  return new Date().toISOString().slice(0, 16);
 }
 
 /**
@@ -53,7 +50,7 @@ export function TrackerEntrySheet({
   const [label, setLabel] = useState('');
   const [value, setValue] = useState('');
   const [unit, setUnit] = useState('');
-  const [recordedAt, setRecordedAt] = useState(nowForInput);
+  const [recordedAt, setRecordedAt] = useState(() => localDateTimeInputValue());
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -62,7 +59,7 @@ export function TrackerEntrySheet({
     setLabel('');
     setValue('');
     setUnit('');
-    setRecordedAt(nowForInput());
+    setRecordedAt(localDateTimeInputValue());
     setNote('');
   }
 

@@ -1,3 +1,8 @@
+import {
+  knownVitalCoding,
+  LOINC_SYSTEM,
+  parseBloodPressure,
+} from './knownVitals';
 import uuid4 from '../../shared/utils/UUIDUtils';
 import {
   ClinicalDocument,
@@ -174,6 +179,9 @@ export function buildClinicalDocument({
   /** Files kept in the file store rather than inline (dental scans, DICOM). */
   fileSet?: NonNullable<ClinicalDocument['metadata']>['file_set'];
 }): ClinicalDocument {
+  // The reader's own pick from the terminology list wins; a vital typed by
+  // its everyday name still gets the code that name stands for.
+  const vitalCoding = knownVitalCoding(recordType, title);
   const nextRecordId =
     loadedDocument?.metadata?.id?.replace(/^manual:/, '') || uuid4();
   const resourceType = getClinicalResourceType(recordType);
@@ -232,11 +240,15 @@ export function buildClinicalDocument({
       date: recordDate,
       display_name: title.trim() || fileName,
       loinc_coding:
-        terminology?.system === 'http://loinc.org' ? [terminology.code] : [],
+        terminology?.system === LOINC_SYSTEM
+          ? [terminology.code]
+          : !terminology && vitalCoding
+            ? [vitalCoding.code]
+            : [],
       terminology_profile: terminology?.profile,
       terminology_source: terminology?.source,
       terminology_source_version: terminology?.sourceVersion,
-      manual_uncoded: recordType !== 'document' && !terminology,
+      manual_uncoded: recordType !== 'document' && !terminology && !vitalCoding,
       manual_specialty: specialtyDetails?.specialty,
       manual_subtype: specialtyDetails?.subtype,
       manual_specialty_details: specialtyDetails,
@@ -385,6 +397,7 @@ function buildManualFhirEntry(
     interpretation: '',
     absentReason: 'pending' as ManualObservationAbsentReason,
   };
+  const vitalCoding = terminology ?? knownVitalCoding(recordType, title);
   const medicationData = medication ?? { dose: '', frequency: '', route: '' };
   const hasMedicationDetail =
     recordType === 'medicationstatement' &&
@@ -393,10 +406,10 @@ function buildManualFhirEntry(
       medicationData.route.trim());
   // A dental finding has no measured value. Writing the form's default
   // "pending" absent-reason would show "Pending" as its result.
-  const observationValue =
+  const observationValue: BuiltObservationValue =
     specialtyDetails?.specialty === 'dental'
       ? {}
-      : buildObservationValue(observationData);
+      : buildObservationValue(observationData, vitalCoding);
   return {
     fullUrl: `manual:${id}`,
     manual_kind: recordType,
@@ -410,12 +423,12 @@ function buildManualFhirEntry(
       category: buildObservationCategory(recordType, specialtyDetails),
       code: {
         text: title.trim(),
-        coding: terminology
+        coding: vitalCoding
           ? [
               {
-                system: terminology.system,
-                code: terminology.code,
-                display: terminology.display,
+                system: vitalCoding.system,
+                code: vitalCoding.code,
+                display: vitalCoding.display,
               },
             ]
           : specialtyDetails?.specialty === 'dental' &&
@@ -478,6 +491,7 @@ function buildManualFhirEntry(
       description: recordType === 'goal' ? { text: title.trim() } : undefined,
       lifecycleStatus: recordType === 'goal' ? 'active' : undefined,
       startDate: recordType === 'goal' ? date : undefined,
+      component: observationValue.component,
       valueQuantity: observationValue.valueQuantity,
       valueString: observationValue.valueString,
       valueCodeableConcept: observationValue.valueCodeableConcept,
@@ -639,13 +653,24 @@ function buildManualReferralEntry(
   };
 }
 
-function buildObservationValue(observationData: {
-  valueKind: ManualObservationValueKind;
-  comparator: string;
-  value: string;
-  unit: string;
-  absentReason: ManualObservationAbsentReason;
-}) {
+type BuiltObservationValue = {
+  component?: Array<Record<string, unknown>>;
+  valueQuantity?: Record<string, unknown>;
+  valueString?: string;
+  valueCodeableConcept?: Record<string, unknown>;
+  dataAbsentReason?: Record<string, unknown>;
+};
+
+function buildObservationValue(
+  observationData: {
+    valueKind: ManualObservationValueKind;
+    comparator: string;
+    value: string;
+    unit: string;
+    absentReason: ManualObservationAbsentReason;
+  },
+  coding?: { system: string; code: string },
+): BuiltObservationValue {
   const value = observationData.value.trim();
   const unit = observationData.unit.trim();
   const parsedQuantity = parseQuantityInput(value);
@@ -669,6 +694,29 @@ function buildObservationValue(observationData: {
   }
 
   if (!value) return {};
+
+  // A blood pressure is two readings under one heading, never one number.
+  const pressure = parseBloodPressure(coding, value);
+  if (pressure) {
+    const reading = (code: string, display: string, reading: number) => ({
+      code: {
+        text: display,
+        coding: [{ system: LOINC_SYSTEM, code, display }],
+      },
+      valueQuantity: {
+        value: reading,
+        unit: unit || 'mmHg',
+        system: 'http://unitsofmeasure.org',
+        code: 'mm[Hg]',
+      },
+    });
+    return {
+      component: [
+        reading('8480-6', 'Systolic blood pressure', pressure.systolic),
+        reading('8462-4', 'Diastolic blood pressure', pressure.diastolic),
+      ],
+    };
+  }
 
   if (observationData.valueKind === 'quantity') {
     const numericValue = Number(parsedQuantity.value);

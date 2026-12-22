@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { Dialog } from '@headlessui/react';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import { useUserManagement } from '../../../app/providers/UserProvider';
+import { useInterfaceLanguage } from '../../../app/providers/InterfaceLanguageProvider';
 import { useNotificationDispatch } from '../../../app/providers/NotificationProvider';
 import { SubmitHandler, useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
+import { GENDER_OPTIONS } from '../../../shared/utils/administrativeGender';
 import { Modal } from '../../../shared/components/Modal';
 import {
   NewUserFormFields,
@@ -31,6 +33,7 @@ export function AddUserModal({
   switchToNewUser = false,
 }: AddUserModalProps) {
   const { createNewUser, switchUser } = useUserManagement();
+  const { t } = useInterfaceLanguage();
   const notificationDispatch = useNotificationDispatch();
   const [togglePhotoModal, setTogglePhotoModal] = useState(false);
 
@@ -55,7 +58,7 @@ export function AddUserModal({
         first_name: data.firstName,
         last_name: data.lastName,
         email: data.email,
-        birthday: (data.birthday as Date)?.toISOString(),
+        birthday: data.birthday,
         gender: data.gender,
         profile_picture: pp
           ? {
@@ -158,7 +161,7 @@ export function AddUserModal({
               </div>
               <div className="sm:grid sm:grid-cols-3 sm:items-start sm:gap-4 sm:border-t sm:border-gray-200 sm:pt-5">
                 <label
-                  htmlFor="lastName"
+                  htmlFor="last-name"
                   className="block text-sm font-medium text-gray-800 sm:mt-px sm:pt-2"
                 >
                   Last name
@@ -184,25 +187,22 @@ export function AddUserModal({
                   htmlFor="email"
                   className="block text-sm font-medium text-gray-800 sm:mt-px sm:pt-2"
                 >
-                  Email address
+                  Email address{' '}
+                  <span className="font-normal text-gray-500">(optional)</span>
                 </label>
                 <div className="mt-1 sm:col-span-2 sm:mt-0">
                   <input
                     id="email"
-                    type="text"
+                    type="email"
+                    inputMode="email"
                     autoComplete="email"
                     className="focus:border-primary-500 focus:ring-primary-500 block w-full max-w-lg rounded-md border-gray-300 shadow-sm sm:max-w-xs sm:text-sm"
                     {...register('email')}
                     aria-invalid={!!errors.email}
                   />
-                  {errors.email?.type === 'required' && (
+                  {errors.email && (
                     <p className="text-sm text-red-500 sm:max-w-xs">
-                      Email is required
-                    </p>
-                  )}
-                  {errors.email && errors.email?.type !== 'required' && (
-                    <p className="text-sm text-red-500 sm:max-w-xs">
-                      Email must be valid
+                      Enter a full email address, or leave this blank
                     </p>
                   )}
                 </div>
@@ -230,7 +230,7 @@ export function AddUserModal({
                   )}
                   {errors.birthday && errors.birthday?.type !== 'required' && (
                     <p className="text-sm text-red-500 sm:max-w-xs">
-                      Birthday is invalid
+                      Enter a day that is not in the future
                     </p>
                   )}
                 </div>
@@ -243,19 +243,23 @@ export function AddUserModal({
                   Gender
                 </label>
                 <div className="mt-1 sm:col-span-2 sm:mt-0">
-                  <input
-                    type="text"
+                  <select
                     id="gender"
-                    autoComplete="gender"
+                    autoComplete="sex"
                     className="focus:border-primary-500 focus:ring-primary-500 block w-full max-w-lg rounded-md border-gray-300 shadow-sm sm:max-w-xs sm:text-sm"
                     {...register('gender')}
                     aria-invalid={!!errors.gender}
-                  />
-                  {errors.gender?.type === 'required' && (
-                    <p className="text-sm text-red-500 sm:max-w-xs">
-                      Gender is required
-                    </p>
-                  )}
+                  >
+                    <option value="">Select…</option>
+                    {GENDER_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {t(option.label)}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="mt-1 text-xs text-gray-500 sm:max-w-xs">
+                    Growth charts and lab reference ranges use this.
+                  </p>
                 </div>
               </div>
               <div className="sm:grid sm:grid-cols-3 sm:items-center sm:gap-4 sm:border-t sm:border-gray-200 sm:pt-5">

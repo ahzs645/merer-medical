@@ -101,23 +101,42 @@ export type ObservationInterpretationFlag =
   | 'abnormal'
   | 'borderline';
 
-export function getObservationInterpretationFlag(
-  item: ClinicalDocument<BundleEntry<Observation>>,
-): ObservationInterpretationFlag {
-  const resource = getFhirResource<any>(item);
-  const interpretationValues = [
-    ...(Array.isArray(resource?.interpretation) ? resource.interpretation : []),
-  ]
-    .flatMap((interpretation) => [
-      interpretation?.text,
-      ...(interpretation?.coding || []).flatMap((coding: any) => [
+/** Every way the source worded its flag. A list in R4, one concept in DSTU2. */
+function getInterpretationValues(resource: any): string[] {
+  const interpretation = resource?.interpretation;
+  return (Array.isArray(interpretation) ? interpretation : [interpretation])
+    .flatMap((concept) => [
+      concept?.text,
+      ...(concept?.coding || []).flatMap((coding: any) => [
         coding?.code,
         coding?.display,
       ]),
     ])
     .filter(Boolean)
-    .join(' ')
-    .toLowerCase();
+    .map(String);
+}
+
+/**
+ * "Not detected" contains the word "detected", which is how a negative HIV
+ * test came to be listed as abnormal. Negated findings are taken out before
+ * anything looks for the finding itself.
+ */
+function withoutNegatedFindings(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(
+      /\b(not|no|non|none|without)[\s-]+(\w+[\s-]+)?(detected|abnormal\w*|positive|reactive|critical|high|low)\b/g,
+      ' ',
+    );
+}
+
+export function getObservationInterpretationFlag(
+  item: ClinicalDocument<BundleEntry<Observation>>,
+): ObservationInterpretationFlag {
+  const resource = getFhirResource<any>(item);
+  const interpretationValues = withoutNegatedFindings(
+    getInterpretationValues(resource).join(' '),
+  );
 
   if (/\b(low|below|decreased|l)\b/.test(interpretationValues)) return 'low';
   if (/\b(high|above|elevated|increased|h)\b/.test(interpretationValues)) {

@@ -6,7 +6,11 @@ import { useUser } from '../../app/providers/UserProvider';
 import { ClinicalDocument } from '../../models/clinical-document/ClinicalDocument.type';
 import { AppPage } from '../../shared/components/AppPage';
 import { GenericBanner } from '../../shared/components/GenericBanner';
-import { isAllergyNegation } from '../../shared/utils/allergyNegation';
+import {
+  isAllergyNegation,
+  statesNoKnownAllergy,
+} from '../../shared/utils/allergyNegation';
+import { ageInYears, birthDay } from '../../shared/utils/birthday';
 import { safeFormatDate } from '../../shared/utils/dateFormatters';
 import { getAllergyIntoleranceDisplayName } from '../../shared/utils/fhirAccessHelpers';
 import { getFhirResource } from '../../shared/utils/fhirResource';
@@ -28,6 +32,8 @@ interface WalletData {
   allergies: WalletItem[];
   conditions: WalletItem[];
   bloodType?: string;
+  /** What the record itself says when it says there is no allergy. */
+  allergyStatement?: string;
 }
 
 const MEDICATION_RESOURCE_TYPES = [
@@ -204,6 +210,19 @@ function useWalletData(): { data: WalletData; status: 'loading' | 'success' } {
         }),
       ).sort(byRank);
 
+      // An empty list is not a finding. Only a record that says "no known
+      // allergies" may put those words on a card a responder will act on;
+      // "patient not asked" and "unknown" are negations too, and say nothing.
+      const allergyStatement = allergyDocs
+        .map((doc) => {
+          const r = getFhirResource<Record<string, unknown>>(doc);
+          return statesNoKnownAllergy(
+            r,
+            getAllergyIntoleranceDisplayName(doc) || firstText(r['code']) || '',
+          );
+        })
+        .find(Boolean);
+
       const conditions = dedupe(
         conditionDocs.flatMap((doc): WalletItem[] => {
           const r = getFhirResource<Record<string, unknown>>(doc);
@@ -224,7 +243,13 @@ function useWalletData(): { data: WalletData; status: 'loading' | 'success' } {
         .map((r) => firstText(r['valueCodeableConcept'] || r['valueString']))
         .find(Boolean);
 
-      setData({ medications, allergies, conditions, bloodType });
+      setData({
+        medications,
+        allergies,
+        conditions,
+        bloodType,
+        allergyStatement,
+      });
       setStatus('success');
     }
     load();
@@ -347,14 +372,9 @@ function dedupe(items: WalletItem[]): WalletItem[] {
   });
 }
 
-function ageFromBirthday(birthday?: string, now = new Date()): string {
-  if (!birthday) return '';
-  const dob = new Date(birthday);
-  if (Number.isNaN(dob.getTime())) return '';
-  let age = now.getFullYear() - dob.getFullYear();
-  const m = now.getMonth() - dob.getMonth();
-  if (m < 0 || (m === 0 && now.getDate() < dob.getDate())) age--;
-  return `${age} yrs`;
+function ageLabel(birthday?: string, now = new Date()): string {
+  const age = ageInYears(birthday, now);
+  return age === undefined ? '' : `${age} yrs`;
 }
 
 export function WalletCardTab() {
@@ -407,9 +427,9 @@ export function WalletCardTab() {
                 <p className="text-sm text-primary-100">
                   {[
                     user.gender,
-                    ageFromBirthday(user.birthday, generatedAt),
+                    ageLabel(user.birthday, generatedAt),
                     user.birthday
-                      ? `DOB ${safeFormatDate(user.birthday, 'PP', '')}`
+                      ? `DOB ${safeFormatDate(birthDay(user.birthday), 'PP', '')}`
                       : '',
                   ]
                     .filter(Boolean)
@@ -431,7 +451,7 @@ export function WalletCardTab() {
                 title="Allergies"
                 items={data.allergies}
                 emphasis
-                empty="No known allergies"
+                empty={data.allergyStatement || 'None recorded'}
                 loading={status === 'loading'}
               />
               <WalletSection

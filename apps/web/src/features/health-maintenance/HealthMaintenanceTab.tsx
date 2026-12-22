@@ -6,9 +6,18 @@ import { useRxDb } from '../../app/providers/RxDbProvider';
 import { useUser } from '../../app/providers/UserProvider';
 import { Routes as AppRoutes } from '../../Routes';
 import { buildAddRecordPath } from '../manual-entry/addRecordPath';
+import {
+  mapImmunizationDocument,
+  wasGiven,
+} from '../immunizations/utils/immunizationRecords';
 import { ClinicalDocument } from '../../models/clinical-document/ClinicalDocument.type';
 import { AppPage } from '../../shared/components/AppPage';
 import { GenericBanner } from '../../shared/components/GenericBanner';
+import {
+  normalizeGender,
+  referenceSex,
+} from '../../shared/utils/administrativeGender';
+import { ageInYears } from '../../shared/utils/birthday';
 import { getFhirResource } from '../../shared/utils/fhirResource';
 import { conceptCodes, firstText } from '../../shared/utils/fhirText';
 import { useRecordChangeTick } from '../../shared/utils/recordChangeSignal';
@@ -19,7 +28,7 @@ import {
   MaintenanceRule,
   Reminder,
   ReminderStatus,
-  Sex,
+  RuleEvidence,
 } from './rules';
 
 function recordDate(
@@ -41,28 +50,6 @@ function latest(dates: (string | undefined)[]): string | undefined {
     .sort((a, b) => b.localeCompare(a))[0];
 }
 
-function ageFromBirthday(
-  birthday?: string,
-  now = new Date(),
-): number | undefined {
-  if (!birthday) return undefined;
-  const dob = new Date(birthday);
-  if (Number.isNaN(dob.getTime())) return undefined;
-  let age = now.getFullYear() - dob.getFullYear();
-  const m = now.getMonth() - dob.getMonth();
-  if (m < 0 || (m === 0 && now.getDate() < dob.getDate())) age--;
-  return age;
-}
-
-function sexFromGender(
-  gender?: string,
-): Extract<Sex, 'male' | 'female'> | undefined {
-  const normalized = gender?.toLowerCase();
-  if (normalized === 'female') return 'female';
-  if (normalized === 'male') return 'male';
-  return undefined;
-}
-
 function joinLabels(labels: string[]): string {
   if (labels.length <= 1) return labels[0] ?? '';
   return `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`;
@@ -82,8 +69,8 @@ function useReminders() {
     async function load() {
       setStatus('loading');
       const now = new Date();
-      const age = ageFromBirthday(user.birthday, now);
-      const sex = sexFromGender(user.gender);
+      const age = ageInYears(user.birthday, now);
+      const sex = referenceSex(user.gender);
 
       const fetch = async (rt: string) =>
         (
@@ -104,17 +91,9 @@ function useReminders() {
       ]);
       if (!mounted) return;
 
-      const immun = immunizations.map((doc) => {
-        const r = getFhirResource<Record<string, unknown>>(doc);
-        return {
-          name: (
-            doc.metadata?.display_name ||
-            firstText(r['vaccineCode']) ||
-            ''
-          ).toLowerCase(),
-          date: recordDate(r, doc),
-        };
-      });
+      const doses = immunizations
+        .map((doc) => mapImmunizationDocument(doc))
+        .filter(wasGiven);
       const obs = observations.map((doc) => {
         const r = getFhirResource<Record<string, unknown>>(doc);
         return {
@@ -137,12 +116,12 @@ function useReminders() {
         };
       });
 
-      const findLast = (rule: MaintenanceRule): string | undefined => {
+      const evidenceFor = (rule: MaintenanceRule): RuleEvidence => {
         const dates: (string | undefined)[] = [];
-        if (rule.immunizationKeywords) {
-          immun.forEach((i) => {
-            if (rule.immunizationKeywords?.some((k) => i.name.includes(k))) {
-              dates.push(i.date);
+        if (rule.vaccineKeys) {
+          doses.forEach((dose) => {
+            if (dose.vaccineKeys.some((k) => rule.vaccineKeys?.includes(k))) {
+              dates.push(dose.date);
             }
           });
         }
@@ -160,12 +139,23 @@ function useReminders() {
             }
           });
         }
-        return latest(dates);
+        // Two portals often report the same shot; one day is one dose.
+        const days = [
+          ...new Set(dates.map((d) => d?.slice(0, 10) ?? 'undated')),
+        ].sort();
+        return {
+          lastDate: latest(dates),
+          doseCount: days.length,
+          ageAtFirstDose:
+            days[0] && days[0] !== 'undated'
+              ? ageInYears(user.birthday, new Date(days[0]))
+              : undefined,
+        };
       };
 
       const result = MAINTENANCE_RULES.filter((rule) =>
         appliesToPatient(rule, age, sex),
-      ).map((rule) => evaluateReminder(rule, findLast(rule), now));
+      ).map((rule) => evaluateReminder(rule, evidenceFor(rule), now));
 
       setReminders(result);
       setStatus('success');
@@ -189,8 +179,14 @@ const STATUS_ORDER: ReminderStatus[] = [
 // Where the "Log record" action sends the user for a given rule: matching
 // vaccines, labs, or procedures so completing a reminder takes one tap.
 function addRecordTarget(rule: MaintenanceRule): string {
+  if (rule.logAs) {
+    return buildAddRecordPath({
+      ...rule.logAs,
+      returnTo: AppRoutes.HealthMaintenance,
+    });
+  }
   const type =
-    rule.category === 'Immunization' || rule.immunizationKeywords?.length
+    rule.category === 'Immunization' || rule.vaccineKeys?.length
       ? 'immunization'
       : rule.labLoinc?.length
         ? 'lab'
@@ -248,7 +244,7 @@ export function HealthMaintenanceTab() {
   const [dismissed, setDismissed] = useState<string[]>([]);
   const missingProfileFields = [
     user.birthday ? undefined : 'birth date',
-    sexFromGender(user.gender) ? undefined : 'sex/gender',
+    normalizeGender(user.gender) ? undefined : 'sex/gender',
   ].filter((field): field is string => Boolean(field));
   const hasLimitedProfile = missingProfileFields.length > 0;
 

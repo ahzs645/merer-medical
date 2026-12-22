@@ -1,3 +1,4 @@
+import { localDateInputValue } from '../../../shared/utils/localDate';
 import { addMonths, differenceInCalendarDays, parseISO } from 'date-fns';
 
 import {
@@ -425,12 +426,10 @@ export function buildNextCleaning(
     );
     intervalMonths = stated ?? USUAL_RECALL_MONTHS;
     basis = stated ? 'stated-interval' : 'usual-interval';
-    dueDate = addMonths(parseISO(lastDay), intervalMonths)
-      .toISOString()
-      .slice(0, 10);
+    dueDate = localDateInputValue(addMonths(parseISO(lastDay), intervalMonths));
   }
 
-  const todayDay = today.toISOString().slice(0, 10);
+  const todayDay = localDateInputValue(today);
   let state: DentalNextCleaning['state'] = 'unknown';
   if (scheduledDate && scheduledDate >= todayDay) state = 'scheduled';
   else if (dueDate) {

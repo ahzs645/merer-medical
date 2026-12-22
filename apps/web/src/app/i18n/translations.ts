@@ -1498,6 +1498,11 @@ export const arabicTranslations: Record<string, string> = {
   'Given the same day': 'أعطيت في اليوم نفسه',
   'No other immunizations were recorded on this day.':
     'لم تسجل أي تحصينات أخرى في هذا اليوم.',
+  // Profile form choices.
+  Female: 'أنثى',
+  Male: 'ذكر',
+  Other: 'آخر',
+  'Prefer not to say': 'أفضل عدم الإفصاح',
   // App-authored vaccine group labels (not record content).
   'COVID-19': 'كوفيد-19',
   'Influenza (flu)': 'الإنفلونزا',
@@ -1509,9 +1514,22 @@ export const arabicTranslations: Record<string, string> = {
   'Hepatitis A': 'التهاب الكبد A',
   'Hepatitis B': 'التهاب الكبد B',
   Pneumococcal: 'المكورات الرئوية',
-  Meningococcal: 'المكورات السحائية',
+  'Meningococcal (ACWY/C)': 'المكورات السحائية (ACWY/C)',
+  'Meningococcal B': 'المكورات السحائية B',
   'Chickenpox (varicella)': 'الجدري المائي (الحماق)',
-  'Other immunizations': 'تحصينات أخرى',
+  'Diphtheria, tetanus, pertussis (childhood DTaP)':
+    'الدفتيريا والكزاز والسعال الديكي (DTaP للأطفال)',
+  'Polio (IPV/OPV)': 'شلل الأطفال (IPV/OPV)',
+  'Haemophilus influenzae type b (Hib)': 'المستدمية النزلية من النوع ب (Hib)',
+  Rotavirus: 'فيروس الروتا',
+  'RSV (respiratory syncytial virus)': 'الفيروس المخلوي التنفسي (RSV)',
+  Cholera: 'الكوليرا',
+  Typhoid: 'التيفوئيد',
+  'Yellow fever': 'الحمى الصفراء',
+  'Japanese encephalitis': 'التهاب الدماغ الياباني',
+  Rabies: 'داء الكلب',
+  'Mpox / smallpox': 'جدري القردة / الجدري',
+  'Tuberculosis (BCG)': 'السل (BCG)',
 
   // ---------------------------------------------------------------------
   // Insurance

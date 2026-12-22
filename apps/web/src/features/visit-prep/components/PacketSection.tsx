@@ -1,13 +1,18 @@
 import { formatDisplayText } from '../../../shared/utils/StyleUtils';
 import { PacketItem } from '../types';
+import { shortenedNotice } from '../utils/packetExport';
 
 export function PacketSection({
   title,
   items,
+  total,
 }: {
   title: string;
   items: PacketItem[];
+  /** Matching records before the section was shortened, if it was. */
+  total?: number;
 }) {
+  const notice = shortenedNotice(items.length, total);
   return (
     <section className="break-inside-avoid">
       <h3 className="text-base font-semibold text-gray-900">{title}</h3>
@@ -34,6 +39,7 @@ export function PacketSection({
           ))}
         </ul>
       )}
+      {notice && <p className="mt-2 text-sm text-gray-600">{notice}</p>}
     </section>
   );
 }

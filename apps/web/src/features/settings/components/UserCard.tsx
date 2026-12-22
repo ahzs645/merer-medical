@@ -5,6 +5,7 @@ import { EditUserForm, NewUserFormFields } from './EditUserModalForm';
 import { useEffect, useState } from 'react';
 import { PencilIcon } from '@heroicons/react/24/outline';
 import { Modal } from '../../../shared/components/Modal';
+import { birthDay } from '../../../shared/utils/birthday';
 import { safeFormatDate } from '../../../shared/utils/dateFormatters';
 import {
   fetchPatientRecords,
@@ -71,7 +72,7 @@ export function UserCard() {
 
   // 'PP' is date-fns' localized long date, so the birthday is never rendered
   // as an ambiguous US-only MM/DD/YYYY.
-  const birthdayLabel = safeFormatDate(user?.birthday, 'PP');
+  const birthdayLabel = safeFormatDate(birthDay(user?.birthday), 'PP');
 
   return (
     <>
@@ -121,7 +122,7 @@ export function UserCard() {
           </div>
           <dl className="mt-3 divide-y divide-gray-100 border-t border-gray-100 text-sm sm:mt-4">
             <ProfileField label="Birthday" value={birthdayLabel} />
-            <ProfileField label="Email" value={user.email} />
+            <ProfileField label="Email" value={user.email || 'Not added'} />
           </dl>
         </div>
       )}
