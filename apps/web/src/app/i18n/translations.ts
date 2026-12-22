@@ -117,6 +117,7 @@ export const arabicTranslations: Record<string, string> = {
   Eye: 'العين',
   Values: 'القيم',
   Severity: 'الخطورة',
+  'See all': 'عرض الكل',
   Right: 'اليمنى',
   Left: 'اليسرى',
   'Result details': 'تفاصيل النتيجة',

@@ -71,7 +71,11 @@ export function SummaryListCard({
     <SummaryCard
       title={title}
       to={to}
-      linkLabel={t('See all {count}').replace('{count}', String(rows.length))}
+      linkLabel={
+        rows.length > limit
+          ? t('See all {count}').replace('{count}', String(rows.length))
+          : t('See all')
+      }
     >
       <ul className="divide-y divide-gray-100">
         {rows.slice(0, limit).map((row) => (
