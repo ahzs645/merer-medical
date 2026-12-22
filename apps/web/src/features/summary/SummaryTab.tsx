@@ -55,7 +55,18 @@ import { EyeSlashIcon } from '@heroicons/react/24/outline';
 import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvider';
 import { ResultsDigestCard } from '../results/ResultsDigestCard';
 
-function fetchMedications(
+/**
+ * Undated records last, but there. The queries used to drop them, so an
+ * allergy or medication a portal sent without a date never reached Summary.
+ */
+function newestFirst(
+  list: RxDocument<ClinicalDocument<BundleEntry<FhirResource>>>[],
+) {
+  const date = (doc: (typeof list)[number]) => doc.get('metadata.date') || '';
+  return [...list].sort((a, b) => date(b).localeCompare(date(a)));
+}
+
+export function fetchMedications(
   db: RxDatabase<DatabaseCollections>,
   user_id: string,
 ) {
@@ -66,16 +77,14 @@ function fetchMedications(
         'data_record.resource_type': {
           $in: ['medicationstatement', 'medicationrequest'],
         },
-        'metadata.date': { $nin: [null, undefined, ''] },
       },
-      sort: [{ 'metadata.date': 'desc' }],
     })
     .exec()
     .then((list) => {
       const lst = list as unknown as RxDocument<
         ClinicalDocument<BundleEntry<FhirResource>>
       >[];
-      return lst;
+      return newestFirst(lst);
     });
 }
 
@@ -102,9 +111,7 @@ function fetchConditions(db: RxDatabase<DatabaseCollections>, user_id: string) {
       selector: {
         user_id: user_id,
         'data_record.resource_type': 'condition',
-        'metadata.date': { $nin: [null, undefined, ''] },
       },
-      sort: [{ 'metadata.date': 'desc' }],
     })
     .exec()
     .then((list) => {
@@ -112,7 +119,7 @@ function fetchConditions(db: RxDatabase<DatabaseCollections>, user_id: string) {
         ClinicalDocument<BundleEntry<FhirResource>>
       >[];
 
-      return lst;
+      return newestFirst(lst);
     });
 }
 
@@ -125,9 +132,7 @@ function fetchImmunizations(
       selector: {
         user_id: user_id,
         'data_record.resource_type': 'immunization',
-        'metadata.date': { $nin: [null, undefined, ''] },
       },
-      sort: [{ 'metadata.date': 'desc' }],
     })
     .exec()
     .then((list) => {
@@ -135,19 +140,20 @@ function fetchImmunizations(
         ClinicalDocument<BundleEntry<FhirResource>>
       >[];
 
-      return lst;
+      return newestFirst(lst);
     });
 }
 
-function fetchAllergy(db: RxDatabase<DatabaseCollections>, user_id: string) {
+export function fetchAllergy(
+  db: RxDatabase<DatabaseCollections>,
+  user_id: string,
+) {
   return db.clinical_documents
     .find({
       selector: {
         user_id: user_id,
         'data_record.resource_type': 'allergyintolerance',
-        'metadata.date': { $nin: [null, undefined, ''] },
       },
-      sort: [{ 'metadata.date': 'desc' }],
     })
     .exec()
     .then((list) => {
@@ -159,12 +165,14 @@ function fetchAllergy(db: RxDatabase<DatabaseCollections>, user_id: string) {
       // AllergyIntolerance resources. The Allergies page and the nav both
       // keep them out of the allergen count; counting them here is what made
       // this card say "24 records" where the nav accounted for 19.
-      return lst.filter(
-        (doc) =>
-          !isAllergyNegationRecord(
-            doc.get('data_record.raw')?.resource,
-            doc.get('metadata.display_name'),
-          ),
+      return newestFirst(
+        lst.filter(
+          (doc) =>
+            !isAllergyNegationRecord(
+              doc.get('data_record.raw')?.resource,
+              doc.get('metadata.display_name'),
+            ),
+        ),
       );
     });
 }
@@ -315,9 +323,11 @@ const CardTypeToDisplayMap: Record<SummaryPagePreferencesCard['type'], string> =
     allergies: 'Allergies and Intolerances',
   };
 
-const DEFAULT_CARD_ORDER: SummaryPagePreferences['cards'] = [
+// Allergies and medications first: they are what someone else needs in an
+// emergency, and what every new prescription is checked against.
+export const DEFAULT_CARD_ORDER: SummaryPagePreferences['cards'] = [
   {
-    type: 'pinned',
+    type: 'allergies',
     order: 1,
     is_visible: true,
   },
@@ -327,22 +337,22 @@ const DEFAULT_CARD_ORDER: SummaryPagePreferences['cards'] = [
     is_visible: true,
   },
   {
-    type: 'conditions',
+    type: 'pinned',
     order: 3,
     is_visible: true,
   },
   {
-    type: 'immunizations',
+    type: 'conditions',
     order: 4,
     is_visible: true,
   },
   {
-    type: 'careplans',
+    type: 'immunizations',
     order: 5,
     is_visible: true,
   },
   {
-    type: 'allergies',
+    type: 'careplans',
     order: 6,
     is_visible: true,
   },
