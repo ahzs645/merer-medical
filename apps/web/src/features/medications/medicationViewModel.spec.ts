@@ -1,3 +1,4 @@
+import { reviewReason } from './medicationViewModel';
 import { normalizeMedicationDocument } from './medicationNormalizer';
 import {
   matchesMedicationFilter,
@@ -61,6 +62,19 @@ describe('medication grouping', () => {
     expect(matchesMedicationFilter(item, 'needsReview')).toBe(true);
     expect(matchesMedicationFilter(item, 'all')).toBe(true);
     expect(matchesMedicationFilter(item, 'stopped')).toBe(false);
+  });
+
+  it('says what there is to review', () => {
+    const reason = (status?: string) =>
+      reviewReason(
+        viewItem({
+          resourceType: 'MedicationStatement',
+          status,
+          medicationCodeableConcept: { text: 'Lisinopril 10 MG tablet' },
+        }),
+      );
+    expect(reason('active')).toMatch(/if you are taking it/);
+    expect(reason('unknown')).toMatch(/if this medication is current/);
   });
 
   it('keeps the clinical groups mutually exclusive', () => {

@@ -79,7 +79,19 @@ const panels: Array<{
   {
     name: 'PrescriptionTimelinePanel',
     kind: 'prescription',
-    render: (records) => <PrescriptionTimelinePanel records={records} />,
+    // It lists the ones before the current prescription, so there is one.
+    render: (records) => (
+      <PrescriptionTimelinePanel
+        records={[
+          ...records,
+          {
+            ...buildRecord('prescription', false),
+            id: 'current',
+            date: '2026-01-05T00:00:00.000Z',
+          },
+        ]}
+      />
+    ),
   },
   {
     name: 'SurgicalHistoryPanel',

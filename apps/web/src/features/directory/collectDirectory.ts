@@ -10,6 +10,8 @@ export interface DirectoryProvider {
   recordCount: number;
   /** ISO date of the most recent record naming them. */
   latestDate?: string;
+  /** The records themselves, newest first. */
+  records: ClinicalDocument[];
 }
 
 export interface DirectoryFacility {
@@ -19,6 +21,7 @@ export interface DirectoryFacility {
   raw: string;
   recordCount: number;
   latestDate?: string;
+  records: ClinicalDocument[];
 }
 
 /**
@@ -47,7 +50,14 @@ export function parseFacility(display: string): DirectoryFacility {
     name = working.slice(0, addressMatch.index).trim();
     address = addressMatch[1].trim();
   }
-  return { name: name || raw, address, phone, raw, recordCount: 0 };
+  return {
+    name: name || raw,
+    address,
+    phone,
+    raw,
+    recordCount: 0,
+    records: [],
+  };
 }
 
 type Ref = { display?: string; reference?: string } | undefined;
@@ -215,6 +225,7 @@ export function collectDirectory(docs: ClinicalDocument[]): {
         roles: [],
         contacts: [],
         recordCount: 0,
+        records: [],
       };
       if (entry.role && !provider.roles.includes(entry.role)) {
         provider.roles.push(entry.role);
@@ -227,6 +238,7 @@ export function collectDirectory(docs: ClinicalDocument[]): {
       if (!seenProviders.has(entry.name)) {
         seenProviders.add(entry.name);
         provider.recordCount += 1;
+        provider.records.push(doc);
         if (date && (!provider.latestDate || date > provider.latestDate)) {
           provider.latestDate = date;
         }
@@ -240,12 +252,22 @@ export function collectDirectory(docs: ClinicalDocument[]): {
       if (!seenFacilities.has(display)) {
         seenFacilities.add(display);
         facility.recordCount += 1;
+        facility.records.push(doc);
         if (date && (!facility.latestDate || date > facility.latestDate)) {
           facility.latestDate = date;
         }
       }
       facilityByKey.set(display, facility);
     }
+  }
+
+  for (const { records } of [
+    ...providerByName.values(),
+    ...facilityByKey.values(),
+  ]) {
+    records.sort((a, b) =>
+      (b.metadata?.date ?? '').localeCompare(a.metadata?.date ?? ''),
+    );
   }
 
   const byCountThenName = <T extends { recordCount: number; name: string }>(

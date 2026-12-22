@@ -1,14 +1,14 @@
-import { Disclosure, Transition } from '@headlessui/react';
-import { ChevronDownIcon } from '@heroicons/react/20/solid';
-import { formatRecordDate } from '../../../shared/utils/dateFormatters';
 import { AllergyIntolerance, BundleEntry } from 'fhir/r2';
-import { Fragment } from 'react';
+
+import { useInterfaceLanguage } from '../../../app/providers/InterfaceLanguageProvider';
 import { ClinicalDocument } from '../../../models/clinical-document/ClinicalDocument.type';
-import { CardBase } from '../../connections/components/CardBase';
+import { Routes as AppRoutes } from '../../../Routes';
+import { formatRecordDate } from '../../../shared/utils/dateFormatters';
 import {
   fhirPathFirst,
   fhirPathValues,
 } from '../../../shared/utils/fhirPathValues';
+import { SummaryListCard } from './SummaryListCard';
 
 function getAllergyText(
   item: ClinicalDocument<BundleEntry<AllergyIntolerance>>,
@@ -19,12 +19,6 @@ function getAllergyText(
     fhirPathFirst<string>(resource, 'substance.text') ??
     fhirPathFirst<string>(resource, 'code.text')
   );
-}
-
-function hasAllergyReactions(
-  item: ClinicalDocument<BundleEntry<AllergyIntolerance>>,
-) {
-  return fhirPathValues(item.data_record.raw.resource, 'reaction').length > 0;
 }
 
 function getAllergyReactions(
@@ -41,56 +35,19 @@ export function AllergyIntoleranceListCard({
 }: {
   items: ClinicalDocument<BundleEntry<AllergyIntolerance>>[];
 }) {
-  if (items.length === 0) return null;
+  const { t } = useInterfaceLanguage();
   return (
-    <div className="col-span-6 sm:col-span-3 ">
-      <Disclosure defaultOpen={true} key={items.map((i) => i.id).join('.')}>
-        {({ open }) => (
-          <Fragment key={`s=${items.map((i) => i.id).join('.')}`}>
-            <Disclosure.Button className="w-full font-bold">
-              <div className="flex w-full items-center justify-between py-6 text-xl font-extrabold">
-                Allergies
-                <ChevronDownIcon
-                  className={`h-8 w-8 rounded duration-150 active:scale-95 active:bg-slate-50 ${
-                    open ? 'rotate-180 transform' : ''
-                  }`}
-                />
-              </div>
-            </Disclosure.Button>
-            <Transition
-              enter="transition duration-100 ease-out"
-              enterFrom="transform scale-95 opacity-0"
-              enterTo="transform scale-100 opacity-100"
-              leave="transition duration-75 ease-out"
-              leaveFrom="transform scale-100 opacity-100"
-              leaveTo="transform scale-95 opacity-0"
-            >
-              <Disclosure.Panel>
-                <CardBase>
-                  <div className="min-w-0 flex-1 shrink">
-                    {items.map((item) => (
-                      <div className="py-2" key={item.id}>
-                        <p className="text-sm font-bold text-gray-900 md:text-base">
-                          {getAllergyText(item)}{' '}
-                          {hasAllergyReactions(item) && ' - '}
-                          {getAllergyReactions(item).map((man, i, arr) => (
-                            <Fragment key={man}>
-                              {`${man}${i < (arr.length - 1 || 0) ? ', ' : ''}`}
-                            </Fragment>
-                          ))}
-                        </p>
-                        <p className="truncate text-xs font-medium text-gray-800 md:text-sm">
-                          {formatRecordDate(item.metadata?.date, '')}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </CardBase>
-              </Disclosure.Panel>
-            </Transition>
-          </Fragment>
-        )}
-      </Disclosure>
-    </div>
+    <SummaryListCard
+      title={t('Allergies')}
+      to={AppRoutes.Allergies}
+      // Every one of them: an allergy left off the summary is one missed.
+      limit={items.length}
+      rows={items.map((item) => ({
+        id: item.id,
+        title: getAllergyText(item) || item.metadata?.display_name,
+        detail: getAllergyReactions(item).join(', '),
+        date: formatRecordDate(item.metadata?.date, ''),
+      }))}
+    />
   );
 }

@@ -13,6 +13,7 @@ import {
 import { RxDocument } from 'rxdb';
 
 import { AppPage } from '../../shared/components/AppPage';
+import { Disclosure } from '../../shared/components/Disclosure';
 import { safeFormatDate } from '../../shared/utils/dateFormatters';
 import { ConnectionCard } from './components/ConnectionCard';
 import { EMRVendor, TenantSelectModal } from './components/TenantSelectModal';
@@ -48,54 +49,57 @@ export { getLoginUrlBySource, setTenantUrlBySource } from './oauth';
 /** A titled section within the Sources hub. */
 function SourcesSection({
   title,
-  description,
   children,
 }: {
   title: string;
-  description?: string;
   children: React.ReactNode;
 }) {
   return (
     <section className="mt-6">
       <h3 className="text-base font-bold text-gray-900">{title}</h3>
-      {description ? (
-        <p className="mt-1 text-sm font-medium text-gray-600">{description}</p>
-      ) : null}
       <div className="mt-4">{children}</div>
     </section>
   );
 }
 
 function SyncHistoryRow({ item }: { item: RxDocument<ConnectionDocument> }) {
+  const { t } = useInterfaceLanguage();
   // Include the year: without it a sync from two years ago reads the same as
   // one from two weeks ago on the screen meant to answer exactly that.
   const fmt = (iso?: string) => safeFormatDate(iso, 'MMM d, yyyy, p', '—');
   const hasError = item.get('last_sync_was_error');
   return (
-    <tr className="border-b border-gray-100 last:border-0">
-      <td className="py-2 pe-3 text-sm font-medium text-gray-900">
-        {item.get('name')}
-      </td>
-      <td className="py-2 pe-3 text-sm text-gray-600">
-        {fmt(item.get('last_refreshed'))}
-      </td>
-      <td className="py-2 pe-3 text-sm text-gray-600">
-        {fmt(item.get('last_sync_attempt'))}
-      </td>
-      <td className="py-2 text-sm">
+    <li className="px-4 py-3 text-sm">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="min-w-0 break-words font-medium text-gray-900">
+          <bdi>{item.get('name')}</bdi>
+        </span>
         {hasError ? (
-          <span className="inline-flex items-center gap-1 text-red-600">
-            <ExclamationCircleIcon className="h-4 w-4" />
-            Error
+          <span className="inline-flex shrink-0 items-center gap-1 text-red-600">
+            <ExclamationCircleIcon className="h-4 w-4 self-center" />
+            {t('Error')}
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1 text-green-700">
-            <CheckCircleIcon className="h-4 w-4" />
-            OK
+          <span className="inline-flex shrink-0 items-center gap-1 text-green-700">
+            <CheckCircleIcon className="h-4 w-4 self-center" />
+            {t('OK')}
           </span>
         )}
-      </td>
-    </tr>
+      </div>
+      <dl className="mt-0.5 flex flex-wrap gap-x-4 text-gray-600">
+        {[
+          ['Last sync', fmt(item.get('last_refreshed'))],
+          ['Last attempt', fmt(item.get('last_sync_attempt'))],
+        ].map(([label, when]) => (
+          <div key={label} className="flex gap-1">
+            <dt>{t(label)}:</dt>
+            <dd>
+              <bdi>{when}</bdi>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </li>
   );
 }
 
@@ -272,7 +276,7 @@ const ConnectionTab: React.FC = () => {
     >
       <div
         ref={contentRef}
-        className="mx-auto max-w-4xl px-4 pb-8 pt-4 sm:px-6 lg:px-8"
+        className="page-column px-4 pb-8 pt-4 sm:px-6 lg:px-8"
       >
         {task ? (
           <Link
@@ -344,20 +348,12 @@ const ConnectionTab: React.FC = () => {
                   aria-hidden="true"
                 />
               </Link>
-              <p className="text-sm text-gray-600">
-                {t(
-                  'Review connected portals, imported devices, and sync history.',
-                )}
-              </p>
             </div>
           </>
         ) : null}
 
         {task === 'import' ? (
           <div className="mt-2">
-            <p className="mb-4 hidden text-sm text-gray-600 sm:block">
-              {t('Choose the kind of file you want to add.')}
-            </p>
             <ImportRecordsPanel
               includeBackupExport={false}
               returnTo={taskPath('import')}
@@ -369,7 +365,7 @@ const ConnectionTab: React.FC = () => {
           <div className="mt-2">
             <p className="text-sm text-gray-600">
               {t(
-                'Choose your provider, review what will be imported, then sign in to its patient portal.',
+                'Choose your provider, then sign in. You see what will be imported first.',
               )}
             </p>
             <button
@@ -393,11 +389,6 @@ const ConnectionTab: React.FC = () => {
 
         {task === 'manual' ? (
           <div className="mt-2">
-            <p className="text-sm text-gray-600">
-              {t(
-                'Choose a form. You can review it before saving to the selected profile.',
-              )}
-            </p>
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
               {[
                 { label: 'Add a medical record', specialty: undefined },
@@ -425,17 +416,7 @@ const ConnectionTab: React.FC = () => {
 
         {task === 'manage' ? (
           <>
-            <p className="mt-1 text-sm text-gray-600">
-              {t(
-                'Review connected portals, imported devices, and sync history.',
-              )}
-            </p>
-            <SourcesSection
-              title={t('Connected portals')}
-              description={t(
-                'Patient portals you have connected for automatic syncing.',
-              )}
-            >
+            <SourcesSection title={t('Connected portals')}>
               {portalConnections && portalConnections.length > 0 ? (
                 <ul className="grid grid-cols-1">
                   {portalConnections.map((item) => (
@@ -459,12 +440,7 @@ const ConnectionTab: React.FC = () => {
               </Link>
             </SourcesSection>
 
-            <SourcesSection
-              title={t('Devices and wearables')}
-              description={t(
-                'Continuous glucose monitors and other devices you import readings from.',
-              )}
-            >
+            <SourcesSection title={t('Devices and wearables')}>
               {deviceConnections && deviceConnections.length > 0 ? (
                 <ul className="grid grid-cols-1">
                   {deviceConnections.map((item) => (
@@ -477,9 +453,7 @@ const ConnectionTab: React.FC = () => {
                 </ul>
               ) : (
                 <p className="rounded-lg border border-dashed border-gray-300 p-4 text-sm text-gray-500">
-                  {t(
-                    'No devices yet. Import a FreeStyle Libre export or log device readings manually.',
-                  )}
+                  {t('No devices yet.')}
                 </p>
               )}
               <Link
@@ -490,48 +464,22 @@ const ConnectionTab: React.FC = () => {
               </Link>
             </SourcesSection>
 
-            <SourcesSection
-              title={t('Source health / sync history')}
-              description={t(
-                'Last successful and attempted sync for every source.',
-              )}
-            >
+            <Disclosure title={t('Sync history')} className="mt-6">
               {list && list.length > 0 ? (
-                <div
-                  className="overflow-x-auto rounded-lg border border-gray-200 bg-white p-4 shadow-sm"
-                  role="region"
-                  aria-label={t('Source health / sync history')}
-                  tabIndex={0}
+                <ul
+                  aria-label={t('Sync history')}
+                  className="divide-y divide-gray-100 rounded-lg border border-gray-200 bg-white shadow-sm"
                 >
-                  <table className="w-full">
-                    <thead>
-                      <tr className="border-b border-gray-200 text-start">
-                        {['Source', 'Last sync', 'Last attempt', 'Status'].map(
-                          (label) => (
-                            <th
-                              key={label}
-                              scope="col"
-                              className="pb-2 pe-3 text-xs font-semibold uppercase tracking-wide text-gray-500"
-                            >
-                              {t(label)}
-                            </th>
-                          ),
-                        )}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {list.map((item) => (
-                        <SyncHistoryRow key={item.id} item={item} />
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                  {list.map((item) => (
+                    <SyncHistoryRow key={item.id} item={item} />
+                  ))}
+                </ul>
               ) : (
                 <p className="rounded-lg border border-dashed border-gray-300 p-4 text-sm text-gray-500">
                   {t('No sources yet.')}
                 </p>
               )}
-            </SourcesSection>
+            </Disclosure>
           </>
         ) : null}
       </div>

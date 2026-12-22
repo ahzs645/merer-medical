@@ -25,6 +25,7 @@ import {
 } from '../../../shared/utils/shareTarget';
 import { formatRecordDate } from '../../../shared/utils/dateFormatters';
 import { Routes } from '../../../Routes';
+import { OverlayTransitionChild } from '../../../shared/components/OverlayTransitionChild';
 
 /**
  * The query parameter a shared package arrives on.
@@ -659,7 +660,7 @@ export function SharedPackagePanel() {
         // forward into the choice and a pointer user sees no pre-selection.
         initialFocus={panelRef}
       >
-        <Transition.Child
+        <OverlayTransitionChild
           as={Fragment}
           enter="ease-in-out duration-300"
           enterFrom="opacity-0"
@@ -669,11 +670,11 @@ export function SharedPackagePanel() {
           leaveTo="opacity-0"
         >
           <div className="fixed inset-0 bg-gray-500 bg-opacity-50 transition-opacity" />
-        </Transition.Child>
+        </OverlayTransitionChild>
 
         <div className="fixed inset-0 z-10 overflow-hidden">
           <div className="pointer-events-none fixed inset-x-0 bottom-0 flex max-h-full">
-            <Transition.Child
+            <OverlayTransitionChild
               as={Fragment}
               enter="transform transition ease-in-out duration-300"
               enterFrom="translate-y-full"
@@ -689,7 +690,7 @@ export function SharedPackagePanel() {
               >
                 <div className="px-4 pb-8 pt-5">{body}</div>
               </Dialog.Panel>
-            </Transition.Child>
+            </OverlayTransitionChild>
           </div>
         </div>
       </Dialog>

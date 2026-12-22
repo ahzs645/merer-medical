@@ -1,0 +1,38 @@
+/**
+ * What to call each family of scripts/drug-allergy/families.mjs on screen, so
+ * that "one of the …" reads as a sentence. A spec checks that none is missing.
+ */
+export const FAMILY_NAMES: Record<string, { label: string }> = {
+  penicillins: { label: 'penicillins' },
+  cephalosporins: { label: 'cephalosporins' },
+  carbapenems: { label: 'carbapenems' },
+  'sulfa-antibiotics': { label: 'sulfa antibiotics' },
+  nsaids: { label: 'NSAIDs, the group aspirin and ibuprofen belong to' },
+  salicylates: { label: 'aspirin-type medicines (salicylates)' },
+  macrolides: { label: 'macrolide antibiotics' },
+  fluoroquinolones: { label: 'quinolone antibiotics' },
+  tetracyclines: { label: 'tetracycline antibiotics' },
+  aminoglycosides: { label: 'aminoglycoside antibiotics' },
+  lincosamides: { label: 'clindamycin-type antibiotics' },
+  glycopeptides: { label: 'vancomycin-type antibiotics' },
+  nitroimidazoles: { label: 'metronidazole-type medicines' },
+  rifamycins: { label: 'rifamycin antibiotics' },
+  azoles: { label: 'azole antifungals' },
+  opioids: { label: 'opioid pain medicines' },
+  'ace-inhibitors': { label: 'ACE inhibitors' },
+  heparins: { label: 'heparins' },
+  'amide-anesthetics': { label: 'local anesthetics like lidocaine' },
+  'ester-anesthetics': { label: 'local anesthetics like benzocaine' },
+  benzodiazepines: { label: 'benzodiazepines' },
+  barbiturates: { label: 'barbiturates' },
+  phenothiazines: { label: 'phenothiazines' },
+  tricyclics: { label: 'tricyclic antidepressants' },
+  'proton-pump-inhibitors': { label: 'proton pump inhibitors' },
+  platinums: { label: 'platinum chemotherapy medicines' },
+  statins: { label: 'statins' },
+  insulins: { label: 'insulins' },
+  arbs: { label: 'angiotensin receptor blockers' },
+  'beta-blockers': { label: 'beta blockers' },
+  ssris: { label: 'SSRI antidepressants' },
+  corticosteroids: { label: 'corticosteroids' },
+};

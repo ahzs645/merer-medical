@@ -49,8 +49,8 @@ export function DeveloperSettingsGroup() {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-gray-200">
-              <th className="pb-2 text-start font-medium">Variable</th>
-              <th className="pb-2 text-start font-medium">Value</th>
+              <th className="pb-2 pe-3 text-start font-medium">Variable</th>
+              <th className="pb-2 pe-3 text-start font-medium">Value</th>
             </tr>
           </thead>
           <tbody>
@@ -59,8 +59,10 @@ export function DeveloperSettingsGroup() {
                 key={v.name}
                 className="border-b border-gray-100 last:border-0"
               >
-                <td className="py-2 font-mono text-xs">{v.name}</td>
-                <td className="py-2 font-mono text-xs text-gray-600">
+                <td className="break-all py-2 pe-3 font-mono text-xs">
+                  {v.name}
+                </td>
+                <td className="break-all py-2 pe-3 font-mono text-xs text-gray-600">
                   {v.value}
                 </td>
               </tr>
@@ -73,9 +75,9 @@ export function DeveloperSettingsGroup() {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-gray-200">
-              <th className="pb-2 text-start font-medium">Variable</th>
-              <th className="pb-2 text-start font-medium">Status</th>
-              <th className="pb-2 text-start font-medium">Value</th>
+              <th className="pb-2 pe-3 text-start font-medium">Variable</th>
+              <th className="pb-2 pe-3 text-start font-medium">Status</th>
+              <th className="pb-2 pe-3 text-start font-medium">Value</th>
             </tr>
           </thead>
           <tbody>
@@ -84,15 +86,17 @@ export function DeveloperSettingsGroup() {
                 key={env.name}
                 className="border-b border-gray-100 last:border-0"
               >
-                <td className="py-2 font-mono text-xs">{env.name}</td>
-                <td className="py-2">
+                <td className="break-all py-2 pe-3 font-mono text-xs">
+                  {env.name}
+                </td>
+                <td className="py-2 pe-3">
                   {isConfigured(env.value) ? (
                     <span className="text-green-600">✓</span>
                   ) : (
                     <span className="text-red-500">✗</span>
                   )}
                 </td>
-                <td className="py-2 font-mono text-xs text-gray-600">
+                <td className="break-all py-2 pe-3 font-mono text-xs text-gray-600">
                   {isConfigured(env.value)
                     ? env.value?.substring(0, 20) +
                       (env.value && env.value.length > 20 ? '...' : '')

@@ -1,12 +1,23 @@
+import { useLocation } from 'react-router-dom';
+
 import { AppPage } from '../../shared/components/AppPage';
+import { ConfirmDeleteDialog } from '../../shared/components/ConfirmDeleteDialog';
+import { useUnsavedChangesGuard } from '../../shared/hooks/useUnsavedChangesGuard';
 import { RecordPageHeader } from '../../shared/components/records/RecordPageHeader';
 import { ALL_RECORD_CATEGORIES } from '../records/recordCategories';
 import { ManualRecordForm } from './ManualRecordForm';
 import { useManualRecordForm } from './hooks/useManualRecordForm';
 
+/** A link to another "Add …" from here starts that form, not this one renamed. */
 export function ManualRecordTab() {
+  const { pathname, search } = useLocation();
+  return <ManualRecordPage key={`${pathname}${search}`} />;
+}
+
+function ManualRecordPage() {
   const form = useManualRecordForm();
-  const { t, isEditing, presetAddTitle, returnTo } = form;
+  const { t, isEditing, presetAddTitle, returnTo, isDirty, markClean } = form;
+  const unsaved = useUnsavedChangesGuard({ isDirty, markClean });
 
   // "Add medication" used to land on a page headed "Add record" with no way
   // back except the browser button. `returnTo` already names the page whose
@@ -38,6 +49,15 @@ export function ManualRecordTab() {
       }
     >
       <ManualRecordForm form={form} />
+      <ConfirmDeleteDialog
+        open={unsaved.asking}
+        title={t('Discard unsaved changes?')}
+        body={t('What you have typed here is not saved yet.')}
+        confirmLabel={t('Discard')}
+        cancelLabel={t('Keep editing')}
+        onConfirm={unsaved.discard}
+        onCancel={unsaved.keepEditing}
+      />
     </AppPage>
   );
 }

@@ -25,7 +25,7 @@ export function DisplayCCDAElementSection({
           >
             <div className="flex w-full items-center justify-between">
               <span className="flex items-center gap-2">
-                {title}
+                <bdi>{title}</bdi>
                 {isMatched && (
                   <span className="text-xs bg-purple-600 text-white px-2 py-0.5 rounded-full">
                     Match

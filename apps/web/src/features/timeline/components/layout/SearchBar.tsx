@@ -90,7 +90,7 @@ export function SearchBar({
     }
     return isVectorSearchEnabled
       ? t('✨ Search your records with AI')
-      : t('Search your medical records');
+      : t('Search records');
   }, [
     experimental__use_openai_rag,
     vectorSyncStatus,
@@ -99,8 +99,8 @@ export function SearchBar({
   ]);
 
   return (
-    <div className="mb-3 mt-4 flex w-full flex-col gap-2 sm:mt-6 sm:flex-row">
-      <div className="relative flex flex-1 items-center">
+    <div className="mb-3 mt-3 flex w-full gap-2 sm:mt-6">
+      <div className="relative flex min-w-0 flex-1 items-center">
         <div className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3">
           <svg
             aria-hidden="true"
@@ -162,16 +162,17 @@ export function SearchBar({
           id="timeline-type-filter"
           value={typeFilter}
           onChange={(value) => setTypeFilter(value as TimelineRecordTypeFilter)}
-          className="w-full sm:w-56"
+          className="w-36 sm:w-56"
+          buttonClassName="h-10"
           options={recordTypeOptions}
         />
         {typeFilter !== 'all' ? (
           <button
             type="button"
             onClick={() => setTypeFilter('all')}
-            className="min-h-9 rounded-md border border-gray-300 px-3 text-sm font-medium text-gray-700 shadow-sm transition-colors hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
+            className="hidden min-h-9 rounded-md border border-gray-300 px-3 text-sm font-medium text-gray-700 shadow-sm transition-colors hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 sm:block"
           >
-            Clear
+            {t('Clear')}
           </button>
         ) : null}
       </div>

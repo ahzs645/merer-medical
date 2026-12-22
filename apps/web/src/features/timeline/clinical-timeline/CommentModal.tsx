@@ -4,10 +4,12 @@ import { Fragment, useState } from 'react';
 
 import { useInterfaceLanguage } from '../../../app/providers/InterfaceLanguageProvider';
 import { ClinicalTimelineComment } from '../../../models/clinical-timeline-comment/ClinicalTimelineComment.type';
+import type { LaneItem } from './timelineMath';
 import { CATEGORY_COLOR } from './types';
 import { LaneCategory } from './types';
 import { CommentTarget } from './useTimelineComments';
 import { useCloseOnBack } from '../../../shared/hooks/useCloseOnBack';
+import { OverlayTransitionChild } from '../../../shared/components/OverlayTransitionChild';
 
 function safeTime(iso: string): string {
   const d = new Date(iso);
@@ -19,12 +21,19 @@ export function CommentModal({
   comments,
   onPost,
   onDelete,
+  item,
+  onPrevious,
+  onNext,
   onClose,
 }: {
   target: CommentTarget;
   comments: ClinicalTimelineComment[];
   onPost: (body: string) => void;
   onDelete: (id: string) => void;
+  /** What was recorded, shown above the comments. */
+  item?: LaneItem;
+  onPrevious?: () => void;
+  onNext?: () => void;
   onClose: () => void;
 }) {
   const { t } = useInterfaceLanguage();
@@ -44,7 +53,7 @@ export function CommentModal({
         className="relative z-dialog"
         onClose={() => setShow(false)}
       >
-        <Transition.Child
+        <OverlayTransitionChild
           as={Fragment}
           enter="ease-out duration-200"
           enterFrom="opacity-0"
@@ -54,10 +63,10 @@ export function CommentModal({
           leaveTo="opacity-0"
         >
           <div className="fixed inset-0 bg-black/25" aria-hidden="true" />
-        </Transition.Child>
+        </OverlayTransitionChild>
 
         <div className="fixed inset-0 z-10 flex items-center justify-center p-4">
-          <Transition.Child
+          <OverlayTransitionChild
             as={Fragment}
             enter="ease-out duration-200"
             enterFrom="opacity-0 scale-95"
@@ -73,16 +82,14 @@ export function CommentModal({
                     as="div"
                     className="text-sm font-semibold text-gray-900"
                   >
-                    {t('Comments')}
+                    <bdi>{target.item}</bdi>
                   </Dialog.Title>
                   <div className="mt-0.5 flex items-center gap-1.5 text-xs text-gray-500">
                     <span
                       className="inline-block h-2 w-2 flex-shrink-0 rounded-sm"
                       style={{ backgroundColor: accent }}
                     />
-                    <span className="truncate">
-                      {target.item} · {dateLabel}
-                    </span>
+                    <span>{dateLabel}</span>
                   </div>
                 </div>
                 <button
@@ -96,6 +103,29 @@ export function CommentModal({
                   </span>
                 </button>
               </div>
+
+              {item && <ItemFacts item={item} />}
+
+              {(onPrevious || onNext) && (
+                <div className="flex justify-between border-b border-gray-200 px-2 py-1">
+                  <button
+                    type="button"
+                    disabled={!onPrevious}
+                    onClick={onPrevious}
+                    className="text-primary-700 min-h-11 px-2 text-sm font-semibold disabled:text-gray-300"
+                  >
+                    {t('Previous')}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!onNext}
+                    onClick={onNext}
+                    className="text-primary-700 min-h-11 px-2 text-sm font-semibold disabled:text-gray-300"
+                  >
+                    {t('Next')}
+                  </button>
+                </div>
+              )}
 
               <div className="border-b border-gray-200 bg-gray-50 px-4 py-3">
                 <textarea
@@ -170,9 +200,50 @@ export function CommentModal({
                 )}
               </div>
             </Dialog.Panel>
-          </Transition.Child>
+          </OverlayTransitionChild>
         </div>
       </Dialog>
     </Transition.Root>
+  );
+}
+
+/** Tapping a point on a phone opened a comment box that hid what it said. */
+function ItemFacts({ item }: { item: LaneItem }) {
+  const { t } = useInterfaceLanguage();
+  const value = item.missing ? t('Result not available') : item.value;
+  const period =
+    item.end > item.t
+      ? `${format(item.t, 'PP')} – ${item.ongoing ? t('ongoing') : format(item.end, 'PP')}`
+      : undefined;
+  if (!value && !period && !item.detail) return null;
+  return (
+    <div className="border-b border-gray-200 px-4 py-3">
+      {value && (
+        <p className="text-2xl font-semibold text-gray-900">
+          <bdi>{value}</bdi>
+          {item.abnormal && (
+            <span className="ms-2 rounded bg-amber-100 px-2 py-1 align-middle text-xs font-semibold text-amber-800">
+              {t('Out of range')}
+            </span>
+          )}
+          {item.amended && (
+            <span className="ms-2 rounded bg-purple-100 px-2 py-1 align-middle text-xs font-semibold text-purple-800">
+              {t('Corrected later')}
+            </span>
+          )}
+        </p>
+      )}
+      {item.range && (
+        <p className="mt-1 text-sm text-gray-600">
+          {t('Reference range')}: <bdi>{item.range}</bdi>
+        </p>
+      )}
+      {period && <p className="text-sm text-gray-700">{period}</p>}
+      {item.detail && (
+        <p className="mt-1 text-sm text-gray-600">
+          <bdi>{item.detail}</bdi>
+        </p>
+      )}
+    </div>
   );
 }

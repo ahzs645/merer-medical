@@ -3,10 +3,10 @@ import {
   SNOMED_CT_CODE_SYSTEM,
 } from '../ShowDocumentReferenceAttachmentExpandable';
 import { SocialHistoryComponentSection } from '../SocialHistoryComponentSection';
-import { getMatchingSections } from './parseCCDA';
+import { type CCDASections, getMatchingSections } from './parseCCDA';
 
 export function parseCCDASocialHistorySection(
-  sections: HTMLCollectionOf<HTMLElement>,
+  sections: CCDASections,
   id: string[] | string,
 ) {
   const matchingSections = getMatchingSections(sections, id);

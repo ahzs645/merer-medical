@@ -1,3 +1,4 @@
+import { Disclosure } from '../../../shared/components/Disclosure';
 import { forecastCountries } from '@mere/immunization-forecast';
 import { Menu, Transition } from '@headlessui/react';
 import {
@@ -23,15 +24,6 @@ import {
   notAssessedStatusMeta,
   recommendationStatusOf,
 } from '../utils/recommendationStatus';
-
-/**
- * The exact day, not the month it falls in. "Oct 2025" here with "Estimated
- * next dose date is Oct 22, 2025." printed underneath was the same fact twice,
- * and the less useful copy was the one in the scannable position.
- */
-function formatDue(value: string | undefined, fallback: string) {
-  return safeFormatDate(value, 'PP', fallback);
-}
 
 /** True when the forecast's reason only repeats the Next due field. */
 function restatesNextDueDate(recommendation: ImmunizationRecommendation) {
@@ -105,63 +97,39 @@ export function ImmunizationRecommendationsPanel({
     [recommendations, dismissals],
   );
 
-  // Nothing to be behind on when nothing has been recorded.
-  const attention = hasRecords ? visible.length : 0;
-
   return (
     <section className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-200 sm:p-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div>
         <div>
           <h2 className="text-base font-semibold text-gray-900">
-            {t('Booster and schedule recommendations')}
+            {t(hasRecords ? 'Vaccines due' : 'Routine vaccines')}
           </h2>
           <p className="mt-0.5 text-sm text-gray-600">
             {!hasRecords
               ? t(
-                  'No immunization records yet, so nothing below is a finding about you — it is the routine schedule for the selected country.',
+                  'No immunization records yet, so this is the routine schedule, not a finding about you.',
                 )
-              : attention > 0
-                ? `${attention} ${
-                    attention === 1
-                      ? t(
-                          'item needs attention based on the selected schedule.',
-                        )
-                      : t(
-                          'items need attention based on the selected schedule.',
-                        )
-                  }`
+              : visible.length > 0
+                ? t('Going by the doses recorded here.')
                 : dismissed.length > 0
-                  ? t('No active recommendations for the selected schedule.')
-                  : t('Everything looks up to date for the selected schedule.')}
+                  ? t('Nothing else is due.')
+                  : t('Nothing is due, going by the doses recorded here.')}
           </p>
           {/* Two whole sentences rather than a sentence with a link spliced
               into the middle of it: the second half is the link, so neither
               half depends on English word order to translate. */}
           {!hasBirthDate && (
             <p className="mt-1 text-sm text-gray-600">
-              {t(
-                'Without a birth date this list is not filtered by age, so it includes vaccines for every age group.',
-              )}{' '}
+              {t('Without a birth date this covers every age group.')}{' '}
               <Link
                 to={AppRoutes.Settings}
                 className="font-semibold text-primary-700 hover:text-primary-900"
               >
-                {t('Add a birth date in Settings')}
+                {t('Add a birth date')}
               </Link>
             </p>
           )}
         </div>
-        <label className="flex flex-col gap-1 text-xs font-medium text-gray-600 sm:w-44">
-          {t('Country schedule')}
-          <StylizedSelect<ImmunizationCountry>
-            value={country}
-            onChange={onCountryChange}
-            options={forecastCountries.map((item) => ({
-              value: item.code,
-              label: t(item.label),
-            }))}
-          />
-        </label>
       </div>
 
       {visible.length > 0 && (
@@ -182,9 +150,14 @@ export function ImmunizationRecommendationsPanel({
                     <h3 className="text-sm font-semibold text-gray-900">
                       {t(recommendation.rule.seriesLabel)}
                     </h3>
-                    <p className="text-xs text-gray-500">
-                      {t(recommendation.rule.vaccineName)}
-                    </p>
+                    {/* "HPV series", then "HPV". */}
+                    {!recommendation.rule.seriesLabel.includes(
+                      recommendation.rule.vaccineName,
+                    ) && (
+                      <p className="text-xs text-gray-600">
+                        {t(recommendation.rule.vaccineName)}
+                      </p>
+                    )}
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
                     <span
@@ -260,34 +233,31 @@ export function ImmunizationRecommendationsPanel({
                   </div>
                 </div>
 
-                <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
-                  <div className="rounded-md bg-gray-50 px-2 py-1.5">
-                    <dt className="font-medium text-gray-500">
-                      {t('Last dose')}
-                    </dt>
-                    <dd className="mt-0.5 font-medium text-gray-900">
-                      {safeFormatDate(
-                        recommendation.lastDoseDate,
-                        'MMM yyyy',
-                        t('None'),
-                      )}
-                    </dd>
-                  </div>
-                  <div className="rounded-md bg-gray-50 px-2 py-1.5">
-                    <dt className="font-medium text-gray-500">
-                      {t('Next due')}
-                    </dt>
-                    <dd className="mt-0.5 font-medium text-gray-900">
-                      {formatDue(recommendation.nextDueDate, t('Depends'))}
-                    </dd>
-                  </div>
-                  <div className="rounded-md bg-gray-50 px-2 py-1.5">
-                    <dt className="font-medium text-gray-500">{t('Doses')}</dt>
-                    <dd className="mt-0.5 font-medium text-gray-900">
-                      {recommendation.doseCount}
-                    </dd>
-                  </div>
-                </dl>
+                {(recommendation.lastDoseDate ||
+                  recommendation.nextDueDate) && (
+                  <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                    {recommendation.lastDoseDate && (
+                      <div className="flex gap-1.5">
+                        <dt className="text-gray-600">{t('Last dose')}</dt>
+                        <dd className="font-medium text-gray-900">
+                          {safeFormatDate(
+                            recommendation.lastDoseDate,
+                            'MMM yyyy',
+                            '',
+                          )}
+                        </dd>
+                      </div>
+                    )}
+                    {recommendation.nextDueDate && (
+                      <div className="flex gap-1.5">
+                        <dt className="text-gray-600">{t('Next due')}</dt>
+                        <dd className="font-medium text-gray-900">
+                          {safeFormatDate(recommendation.nextDueDate, 'PP', '')}
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
+                )}
 
                 {/* Only when it says something the field above did not. Where
                     a next due date exists the forecast's whole reason is
@@ -298,22 +268,44 @@ export function ImmunizationRecommendationsPanel({
                     doses found in the record.") it is the only explanation
                     there is, and still prints. Dates inside it are normalised
                     on the way out either way: we do not own that string. */}
-                {!restatesNextDueDate(recommendation) && (
-                  <p className="mt-2.5 text-xs leading-5 text-gray-600">
-                    {humanizeIsoDatesInText(t(recommendation.reason))}
-                  </p>
-                )}
-                {recommendation.rule.recommendedAgeText && (
-                  <p className="mt-1 text-xs leading-5 text-gray-600">
-                    {t('Recommended:')}{' '}
-                    {t(recommendation.rule.recommendedAgeText)}
-                  </p>
+                {(!restatesNextDueDate(recommendation) ||
+                  recommendation.rule.recommendedAgeText) && (
+                  <Disclosure title={t('Why')} className="-mb-2 mt-1">
+                    {!restatesNextDueDate(recommendation) && (
+                      <p className="text-sm text-gray-700">
+                        {humanizeIsoDatesInText(t(recommendation.reason))}
+                      </p>
+                    )}
+                    {recommendation.rule.recommendedAgeText && (
+                      <p className="mt-1 text-sm text-gray-700">
+                        {t('Recommended:')}{' '}
+                        {t(recommendation.rule.recommendedAgeText)}
+                      </p>
+                    )}
+                  </Disclosure>
                 )}
               </article>
             );
           })}
         </div>
       )}
+
+      <Disclosure
+        className="mt-3 border-t border-gray-100 pt-1"
+        title={t('Country schedule')}
+        note={t(
+          forecastCountries.find((item) => item.code === country)?.label ?? '',
+        )}
+      >
+        <StylizedSelect<ImmunizationCountry>
+          value={country}
+          onChange={onCountryChange}
+          options={forecastCountries.map((item) => ({
+            value: item.code,
+            label: t(item.label),
+          }))}
+        />
+      </Disclosure>
 
       {dismissed.length > 0 && (
         <div className="mt-4 border-t border-gray-100 pt-3">

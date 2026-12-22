@@ -123,7 +123,7 @@ function records(
 }
 
 function expectEveryDetail(items: TestRecord[]) {
-  const control = screen.getByRole('button', { name: 'View less' });
+  const control = screen.getByRole('button', { name: 'Hide details' });
   expect(control.getAttribute('aria-expanded')).toBe('true');
   const details = document.getElementById(
     control.getAttribute('aria-controls')!,
@@ -137,7 +137,7 @@ function expectEveryDetail(items: TestRecord[]) {
 }
 
 describe('grouped timeline previews', () => {
-  it('bounds a busy day while View more retains all conditions, medications and allergies', async () => {
+  it('bounds a busy day while Details retains all conditions, medications and allergies', async () => {
     const items = [
       ...records('condition', 23),
       ...records('medicationstatement', 9),
@@ -150,25 +150,25 @@ describe('grouped timeline previews', () => {
 
     for (const label of ['Conditions', 'Medications', 'Allergies']) {
       const preview = screen.getByRole('list', { name: label });
-      expect(within(preview).getAllByRole('listitem')).toHaveLength(5);
+      expect(within(preview).getAllByRole('listitem')).toHaveLength(3);
     }
-    ['... and 18 more', '... and 12 more', '... and 3 more'].forEach((label) =>
+    ['and 20 more', 'and 14 more', 'and 5 more'].forEach((label) =>
       expect(screen.getByText(label)).toBeTruthy(),
     );
-    expect(screen.queryByText('condition 06')).toBeNull();
-    expect(screen.queryByText('allergyintolerance 06')).toBeNull();
+    expect(screen.queryByText('condition 04')).toBeNull();
+    expect(screen.queryByText('allergyintolerance 04')).toBeNull();
     expect(screen.queryByTestId('record-detail')).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'View more' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
     expectEveryDetail(items);
 
-    fireEvent.click(screen.getByRole('button', { name: 'View less' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hide details' }));
     await waitFor(() =>
       expect(screen.queryByTestId('record-detail')).toBeNull(),
     );
     expect(
       screen
-        .getByRole('button', { name: 'View more' })
+        .getByRole('button', { name: 'Details' })
         .getAttribute('aria-expanded'),
     ).toBe('false');
     expect(JSON.stringify(items)).toBe(original);
@@ -187,20 +187,14 @@ describe('grouped timeline previews', () => {
       within(preview)
         .getAllByRole('listitem')
         .map((row) => row.textContent),
-    ).toEqual([
-      'Statement 01',
-      'Statement 02',
-      'Statement 03',
-      'Request 01',
-      'Request 02',
-    ]);
-    expect(screen.getByText('... and 4 more')).toBeTruthy();
+    ).toEqual(['Statement 01', 'Statement 02', 'Statement 03']);
+    expect(screen.getByText('and 6 more')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'View more' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
     expectEveryDetail(items);
   });
 
-  it.each([1, 5])(
+  it.each([1, 3])(
     'does not imply missing records for a %i-item category',
     (count) => {
       render(<ElementsByDateListCard itemList={records('condition', count)} />);
@@ -210,7 +204,7 @@ describe('grouped timeline previews', () => {
           'listitem',
         ),
       ).toHaveLength(count);
-      expect(screen.queryByText(/^\.\.\. and \d+ more$/)).toBeNull();
+      expect(screen.queryByText(/^and \d+ more$/)).toBeNull();
     },
   );
 
@@ -240,11 +234,11 @@ describe('grouped timeline previews', () => {
         within(screen.getByRole('list', { name: label })).getAllByRole(
           'listitem',
         ),
-      ).toHaveLength(5);
-      expect(screen.getByText('... and 1 more')).toBeTruthy();
+      ).toHaveLength(3);
+      expect(screen.getByText('and 3 more')).toBeTruthy();
       expect(screen.queryByTestId('record-detail')).toBeNull();
 
-      fireEvent.click(screen.getByRole('button', { name: 'View more' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Details' }));
       expectEveryDetail(items);
     },
   );

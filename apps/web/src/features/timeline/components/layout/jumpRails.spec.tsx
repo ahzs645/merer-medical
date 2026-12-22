@@ -32,6 +32,16 @@ describe('JumpToPanel', () => {
     expect(screen.getByText('Apr 01')).toBeTruthy();
   });
 
+  it('says a record is undated rather than from 1970', () => {
+    renderInRouter(
+      <JumpToPanel dateKeys={[...dateKeys, '1970-01-01']} isLoading={false} />,
+    );
+
+    expect(screen.getByText('No date')).toBeTruthy();
+    expect(screen.getByText('Undated')).toBeTruthy();
+    expect(screen.queryByText('1970')).toBeNull();
+  });
+
   it('asks the caller to load the period instead of only linking to it', () => {
     const onJumpToDate = jest.fn();
     renderInRouter(

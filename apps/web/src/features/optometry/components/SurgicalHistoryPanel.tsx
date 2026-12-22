@@ -1,3 +1,4 @@
+import { Disclosure } from '../../../shared/components/Disclosure';
 import { ScissorsIcon } from '@heroicons/react/24/outline';
 
 import { useInterfaceLanguage } from '../../../app/providers/InterfaceLanguageProvider';
@@ -23,15 +24,7 @@ export function SurgicalHistoryPanel({
             <ScissorsIcon className="h-5 w-5" />
             <h2 className="text-base font-semibold">{t('Surgical history')}</h2>
           </div>
-          <p className="text-sm text-gray-600">
-            {t(
-              'Refractive and ocular surgeries — LASIK, SMILE, PRK, cataract/IOL, and more.',
-            )}
-          </p>
         </div>
-        <span className="text-xs font-semibold uppercase text-gray-500">
-          {surgeries.length} {t('surgeries')}
-        </span>
       </div>
 
       {surgeries.length > 0 ? (
@@ -43,7 +36,7 @@ export function SurgicalHistoryPanel({
       ) : (
         <p className="mt-3 text-sm leading-6 text-gray-600">
           {t(
-            'Eye surgeries will appear here once added or synced. Use “Surgery” in the quick-add bar to record one.',
+            'No eye surgeries yet. They appear here once synced, imported or added.',
           )}
         </p>
       )}
@@ -89,14 +82,10 @@ function SurgeryCard({ surgery }: { surgery: SurgeryDetail }) {
             {surgery.title}
           </h3>
           {surgery.surgeryType && (
-            <span className="rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold uppercase text-rose-700 ring-1 ring-rose-200">
-              {surgery.surgeryType}
-            </span>
+            <span className="text-xs text-gray-600">{surgery.surgeryType}</span>
           )}
           {surgery.eye && (
-            <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold uppercase text-gray-600 ring-1 ring-gray-200">
-              {surgery.eye}
-            </span>
+            <span className="text-xs text-gray-600">{surgery.eye}</span>
           )}
         </div>
         <span className="text-xs font-medium text-gray-500">
@@ -108,22 +97,8 @@ function SurgeryCard({ surgery }: { surgery: SurgeryDetail }) {
         <p className="mt-0.5 text-xs text-gray-500">{surgery.surgeon}</p>
       )}
 
-      {chips.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-2">
-          {chips.map((chip) => (
-            <span
-              key={chip.label}
-              className="rounded-md bg-white px-2 py-1 text-xs text-gray-700 ring-1 ring-gray-200"
-            >
-              <span className="font-semibold text-gray-900">{chip.label}</span>{' '}
-              {chip.value}
-            </span>
-          ))}
-        </div>
-      )}
-
       {(surgery.outcome || surgery.complications) && (
-        <p className="mt-2 text-xs text-gray-700">
+        <p className="mt-2 text-sm text-gray-700">
           {[
             surgery.outcome && `${t('Outcome')}: ${surgery.outcome}`,
             surgery.complications &&
@@ -144,6 +119,19 @@ function SurgeryCard({ surgery }: { surgery: SurgeryDetail }) {
         <p className="mt-1 text-xs text-gray-500">
           {t('Follow-up')}: {surgery.followUp}
         </p>
+      )}
+
+      {chips.length > 0 && (
+        <Disclosure title={t('Technical details')} className="mt-1">
+          <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
+            {chips.map((chip) => (
+              <div key={chip.label} className="flex gap-2">
+                <dt className="text-gray-600">{chip.label}</dt>
+                <dd className="text-gray-900">{chip.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </Disclosure>
       )}
 
       {isManualRecord(surgery.document) && (

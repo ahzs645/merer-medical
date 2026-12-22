@@ -116,7 +116,7 @@ export function RecordsHub() {
       }
     >
       <div className="h-full overflow-y-auto bg-gray-50">
-        <div className="mx-auto grid w-full max-w-4xl grid-cols-1 gap-6 px-4 py-4 pb-24 sm:px-6 lg:px-8">
+        <div className="page-column grid w-full grid-cols-1 gap-6 px-4 py-4 pb-24 sm:px-6 lg:px-8">
           {searching && (
             <section
               aria-labelledby="record-search-heading"
@@ -205,7 +205,7 @@ export function RecordsHub() {
                             </span>
                             <span className="min-w-0 break-words">
                               <span className="block text-sm font-semibold leading-snug text-gray-900">
-                                {item.label}
+                                <bdi>{item.label}</bdi>
                               </span>
                               {/* One colour for both: the sub-label is a
                                   tally or a description, and both are content.
@@ -237,6 +237,7 @@ export function RecordsHub() {
  * recent record — ordering and dates the rail doesn't show.
  */
 function RecordsOverview() {
+  const { t } = useInterfaceLanguage();
   const { counts, latest, status } = useRecordCounts();
 
   const recent = useMemo(
@@ -258,29 +259,18 @@ function RecordsOverview() {
 
   return (
     <section className="hidden gap-6 lg:grid">
-      <div className="rounded-md bg-white p-6 shadow-sm ring-1 ring-gray-200">
-        <h2 className="text-base font-semibold text-gray-900">
-          What is in Records
-        </h2>
-        <p className="mt-1 text-sm text-gray-600">
-          Everything imported from your connected providers: results, your
-          health profile, visits and care, documents, and the dental and
-          optometry workspaces. Pick a category from the list on the left, or
-          search above to jump straight to one.
+      {status === 'success' && recent.length === 0 && (
+        <p className="rounded-md bg-white p-6 text-sm text-gray-600 shadow-sm ring-1 ring-gray-200">
+          Nothing has been imported yet.{' '}
+          <Link
+            to={AppRoutes.AddConnection}
+            className="text-primary-700 hover:text-primary-900 font-medium underline"
+          >
+            Add a patient portal
+          </Link>{' '}
+          to start pulling in your history.
         </p>
-        {status === 'success' && recent.length === 0 && (
-          <p className="mt-3 text-sm text-gray-600">
-            Nothing has been imported yet.{' '}
-            <Link
-              to={AppRoutes.AddConnection}
-              className="text-primary-700 hover:text-primary-900 font-medium underline"
-            >
-              Add a patient portal
-            </Link>{' '}
-            to start pulling in your history.
-          </p>
-        )}
-      </div>
+      )}
 
       {recent.length > 0 && (
         <div>
@@ -304,7 +294,9 @@ function RecordsOverview() {
                         {category.label}
                       </span>
                       <span className="block text-xs text-gray-500">
-                        {count} record{count === 1 ? '' : 's'}
+                        {t(
+                          count === 1 ? '{count} record' : '{count} records',
+                        ).replace('{count}', `${count}`)}
                       </span>
                     </span>
                     {date && (
@@ -317,11 +309,6 @@ function RecordsOverview() {
               );
             })}
           </ul>
-          <p className="mt-2 text-xs text-gray-500">
-            Combined views such as Labs, Vitals, Imaging and All results are not
-            tallied, so they never appear here — open them from the list on the
-            left.
-          </p>
         </div>
       )}
     </section>

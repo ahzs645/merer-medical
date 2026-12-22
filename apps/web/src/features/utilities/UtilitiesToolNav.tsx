@@ -3,6 +3,7 @@ import { ChevronUpDownIcon, Squares2X2Icon } from '@heroicons/react/24/outline';
 import { NavLink, useLocation } from 'react-router-dom';
 
 import { Routes as AppRoutes } from '../../Routes';
+import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvider';
 import { findActiveTool, UTILITY_TOOLS } from './utilityTools';
 
 const PILL_BASE =
@@ -14,7 +15,8 @@ function pillClass(isActive: boolean): string {
   }`;
 }
 
-function ToolLinks() {
+function ToolLinks({ icons = false }: { icons?: boolean }) {
+  const { t } = useInterfaceLanguage();
   return (
     <>
       <NavLink
@@ -22,8 +24,8 @@ function ToolLinks() {
         end
         className={({ isActive }) => pillClass(isActive)}
       >
-        <Squares2X2Icon className="h-5 w-5 shrink-0" />
-        All tools
+        {icons && <Squares2X2Icon className="h-5 w-5 shrink-0" />}
+        {t('All tools')}
       </NavLink>
       {UTILITY_TOOLS.map(({ to, label, icon: Icon }) => (
         <NavLink
@@ -31,8 +33,8 @@ function ToolLinks() {
           to={to}
           className={({ isActive }) => pillClass(isActive)}
         >
-          <Icon className="h-5 w-5 shrink-0" />
-          {label}
+          {icons && <Icon className="h-5 w-5 shrink-0" />}
+          {t(label)}
         </NavLink>
       ))}
     </>
@@ -49,6 +51,7 @@ function ToolLinks() {
  * label is ever truncated and every target clears 36px.
  */
 export function UtilitiesToolNav() {
+  const { t } = useInterfaceLanguage();
   const location = useLocation();
   const [open, setOpen] = useState(false);
   const activeTool = findActiveTool(location.pathname);
@@ -69,11 +72,9 @@ export function UtilitiesToolNav() {
         >
           <ActiveIcon className="text-primary-700 h-5 w-5 shrink-0" />
           <span className="min-w-0 flex-1 break-words">
-            {activeTool ? activeTool.label : 'All tools'}
+            {t(activeTool ? activeTool.label : 'All tools')}
           </span>
-          <span className="sr-only shrink-0 text-xs font-normal text-gray-500 sm:not-sr-only">
-            Change tool
-          </span>
+          <span className="sr-only">{t('Change tool')}</span>
           <ChevronUpDownIcon className="h-5 w-5 shrink-0 text-gray-400" />
         </button>
         {/* Kept mounted (display:none when closed) so aria-controls always
@@ -85,7 +86,7 @@ export function UtilitiesToolNav() {
             open ? 'grid' : 'hidden'
           }`}
         >
-          <ToolLinks />
+          <ToolLinks icons />
         </nav>
       </div>
 

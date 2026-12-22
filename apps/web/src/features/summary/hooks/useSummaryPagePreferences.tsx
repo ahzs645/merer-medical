@@ -13,7 +13,7 @@ import {
 } from '../../../repositories/dexie-bridge';
 import type { SummaryPagePreferences as DomainSummaryPagePreferences } from '@mere/domain';
 
-function cardsToDomain(cards: SummaryPagePreferencesCard[] | undefined) {
+export function cardsToDomain(cards: SummaryPagePreferencesCard[] | undefined) {
   return cards?.map((card) => ({
     id: card.type,
     visible: card.is_visible,
@@ -21,7 +21,7 @@ function cardsToDomain(cards: SummaryPagePreferencesCard[] | undefined) {
   }));
 }
 
-function cardsToLegacy(
+export function cardsToLegacy(
   cards: DomainSummaryPagePreferences['cards'] | undefined,
 ): SummaryPagePreferencesCard[] | undefined {
   return cards?.map((card) => ({

@@ -162,7 +162,7 @@ describe('SettingsPanels', () => {
     });
     Object.defineProperty(container, 'scrollTo', { value: scrollTo });
 
-    scrollSettingsSectionIntoView(container, section, 'auto');
+    scrollSettingsSectionIntoView(container, section);
 
     expect(scrollTo).toHaveBeenCalledWith({ top: 520, behavior: 'auto' });
     expect(container.scrollTop).toBe(520);

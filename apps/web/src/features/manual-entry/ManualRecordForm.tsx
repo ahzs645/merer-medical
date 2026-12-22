@@ -3,7 +3,6 @@ import { DentalScanFilePicker } from './components/DentalScanFilePicker';
 import { relativePathOf } from '../../shared/storage/fileStore';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 
-import { ConfirmDeleteDialog } from '../../shared/components/ConfirmDeleteDialog';
 import { StylizedSelect } from '../../shared/components/StylizedSelect';
 import { prepareLinkedAttachmentFile } from '../../repositories/AttachmentRepository';
 import { TerminologySuggestions } from './TerminologyCombobox';
@@ -11,6 +10,10 @@ import { SpecialtyTextInput } from './components/ManualTextInput';
 import { ManualObservationSection } from './components/ManualObservationSection';
 import { ManualSpecialtySection } from './components/ManualSpecialtySection';
 import { ManualCoverageSection } from './components/ManualCoverageSection';
+import { ManualAllergySection } from './components/ManualAllergySection';
+import { ManualMedicationSection } from './components/ManualMedicationSection';
+import { useMediaQuery } from '../../shared/hooks/useMediaQuery';
+import { MoreDetails } from './components/MoreDetails';
 import { ManualRecordTypePicker } from './components/ManualRecordTypePicker';
 import type { ManualRecordFormController } from './hooks/useManualRecordForm';
 import {
@@ -19,7 +22,6 @@ import {
   quickTemplates,
   recordTypes,
   type DeviceImportKind,
-  type ManualRecordKind,
 } from './manualRecordTypes';
 
 // Save and Cancel were 38px tall on a form whose own banner actions, filter
@@ -51,7 +53,6 @@ export function ManualRecordForm({
     isEditing,
     hasTypePreset,
     recordType,
-    setRecordType,
     imagingModality,
     setImagingModality,
     imagingBodySite,
@@ -76,12 +77,10 @@ export function ManualRecordForm({
     setFamilyRelationship,
     selectedTerminology,
     setSelectedTerminology,
-    dose,
-    setDose,
-    frequency,
-    setFrequency,
-    route,
-    setRoute,
+    medicationUse,
+    medicationStopped,
+    setMedicationStopped,
+    stoppedBeforeStarted,
     fileName,
     setFileName,
     specialty,
@@ -112,7 +111,6 @@ export function ManualRecordForm({
     isNewLabEntry,
     titleMissing,
     fileMissing,
-    isDirty,
     failedSubmitCount,
     terminologyProfile,
     terminologyLanguage,
@@ -137,20 +135,25 @@ export function ManualRecordForm({
   // The guided picker is the first step for a fresh add with no preset; once a
   // type is chosen we switch to the tailored form. Editing or arriving with a
   // preset skips it entirely.
-  const canPickType = !isEditing && !hasTypePreset;
-  const [pickerOpen, setPickerOpen] = useState(canPickType);
-  // A modal host passes onCancel and owns its own discard confirmation; the
-  // standalone page guards the navigate-away itself.
-  const [discardOpen, setDiscardOpen] = useState(false);
-  const handleCancel =
-    onCancel ??
-    (() => {
-      if (isDirty()) {
-        setDiscardOpen(true);
-        return;
-      }
-      leave();
-    });
+  const [pickerOpen, setPickerOpen] = useState(!isEditing && !hasTypePreset);
+  const typeLabel =
+    recordTypes.find((entry) => entry.value === recordType)?.label ?? 'Record';
+  const dateLabel = !isMedicationType
+    ? 'Date'
+    : medicationUse === 'planned'
+      ? 'Planned start'
+      : 'Started';
+  const hasImagingDetails = Boolean(
+    imagingModality ||
+      imagingBodySite ||
+      imagingLaterality ||
+      imagingStudyType ||
+      imagingAccessionId ||
+      imagingStudyId,
+  );
+  // Leaving with something typed is guarded by whoever hosts the form: the
+  // modal on its close paths, the page on every way out of it.
+  const handleCancel = onCancel ?? leave;
 
   // A blocked submit scrolls the first invalid control into view so the
   // Save click never looks like a silent no-op.
@@ -167,6 +170,9 @@ export function ManualRecordForm({
     }
   }, [failedSubmitCount]);
 
+  // A dialog put focus on its Close button. Not on a touch screen, where
+  // focus throws the keyboard over the form.
+  const hasMouse = useMediaQuery('(pointer: fine)');
   const containerClass = embedded
     ? 'px-4 py-4'
     : 'h-full overflow-y-auto bg-slate-50 px-4 pt-6 sm:px-6 lg:px-8';
@@ -201,90 +207,28 @@ export function ManualRecordForm({
                 : 'rounded-lg border border-gray-200 bg-white p-4 shadow-sm sm:p-6'
             }`}
           >
-            {canPickType && (
-              <button
-                type="button"
-                onClick={() => setPickerOpen(true)}
-                className="inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-primary-700 hover:text-primary-800"
-              >
-                <ArrowLeftIcon className="h-4 w-4" />
-                {t('Change record type')}
-              </button>
-            )}
-
-            <div>
-              <label
-                htmlFor="manual-record-type"
-                className="block text-sm font-semibold text-gray-900"
-              >
-                {t('Type')}
-              </label>
-              <StylizedSelect
-                id="manual-record-type"
-                value={recordType}
-                onChange={(value) => setRecordType(value as ManualRecordKind)}
-                disabled={isEditing}
-                className="mt-2"
-                buttonClassName="text-base"
-                options={recordTypes.map((type) => ({
-                  value: type.value,
-                  label: t(type.label),
-                }))}
-              />
-            </div>
-
-            <ManualSpecialtySection form={form} />
-
-            {isDocumentType && !isDeviceImportType && (
-              <div className="rounded-md border border-gray-200 bg-gray-50 p-4">
-                <div>
-                  <h2 className="text-sm font-semibold text-gray-900">
-                    {t('Imaging metadata')}
-                  </h2>
-                  <p className="mt-1 text-sm text-gray-600">
-                    {t(
-                      'Optional details used to classify and find scans, photos, imaging reports, and DICOM studies.',
-                    )}
-                  </p>
-                </div>
-                <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                  <SpecialtyTextInput
-                    label={t('Modality')}
-                    value={imagingModality}
-                    placeholder={t('X-ray, CT, MRI, OCT, CBCT')}
-                    onChange={setImagingModality}
-                  />
-                  <SpecialtyTextInput
-                    label={t('Body site')}
-                    value={imagingBodySite}
-                    placeholder={t('Chest, mandible, retina, left knee')}
-                    onChange={setImagingBodySite}
-                  />
-                  <SpecialtyTextInput
-                    label={t('Laterality')}
-                    value={imagingLaterality}
-                    placeholder={t('Left, right, bilateral, OD, OS, OU')}
-                    onChange={setImagingLaterality}
-                  />
-                  <SpecialtyTextInput
-                    label={t('Study / report type')}
-                    value={imagingStudyType}
-                    placeholder={t('Radiology report, DICOM study, photo')}
-                    onChange={setImagingStudyType}
-                  />
-                  <SpecialtyTextInput
-                    label={t('Accession ID')}
-                    value={imagingAccessionId}
-                    onChange={setImagingAccessionId}
-                  />
-                  <SpecialtyTextInput
-                    label={t('Study ID')}
-                    value={imagingStudyId}
-                    onChange={setImagingStudyId}
-                  />
-                </div>
+            {/* What is being added, and the one way to change it. A Type
+                dropdown sat here as well, offering the same seventeen choices
+                the picker had just asked about. */}
+            {(!isEditing || !embedded) && (
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                <p className="text-sm font-semibold text-gray-900">
+                  {t(typeLabel)}
+                </p>
+                {!isEditing && (
+                  <button
+                    type="button"
+                    onClick={() => setPickerOpen(true)}
+                    className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-primary-700 hover:text-primary-800"
+                  >
+                    <ArrowLeftIcon className="h-4 w-4 rtl:rotate-180" />
+                    {t('Change record type')}
+                  </button>
+                )}
               </div>
             )}
+
+            <ManualSpecialtySection form={form} />
 
             {isDeviceImportType && !isEditing && (
               <div className="rounded-md border border-gray-200 bg-gray-50 p-4">
@@ -382,31 +326,6 @@ export function ManualRecordForm({
               </div>
             )}
 
-            {isCoverageType && <ManualCoverageSection form={form} />}
-
-            {isFamilyHistoryType && (
-              <div>
-                <label
-                  htmlFor="manual-record-family-relationship"
-                  className="block text-sm font-semibold text-gray-900"
-                >
-                  {t('Relationship')}
-                </label>
-                <input
-                  id="manual-record-family-relationship"
-                  type="text"
-                  value={familyRelationship}
-                  placeholder={t('e.g. Father, Mother, Sibling, None')}
-                  onChange={(event) =>
-                    setFamilyRelationship(event.target.value)
-                  }
-                  className="mt-2 block w-full rounded-md border border-gray-300 px-3 py-2 text-base text-gray-900 shadow-sm focus:border-primary-600 focus:outline-none focus:ring-1 focus:ring-primary-600"
-                />
-              </div>
-            )}
-
-            <ManualObservationSection form={form} />
-
             {/* New labs are named per row in the results table above, so the
                 single Name field is hidden — it would be ignored on save. */}
             {!isDeviceImportType && !isNewLabEntry && (
@@ -430,6 +349,7 @@ export function ManualRecordForm({
                 </label>
                 <input
                   id="manual-record-title"
+                  autoFocus={embedded && hasMouse}
                   type="text"
                   value={title}
                   onChange={(event) => {
@@ -476,62 +396,40 @@ export function ManualRecordForm({
               </div>
             )}
 
+            {isFamilyHistoryType && (
+              <div>
+                <label
+                  htmlFor="manual-record-family-relationship"
+                  className="block text-sm font-semibold text-gray-900"
+                >
+                  {t('Relationship')}
+                </label>
+                <input
+                  id="manual-record-family-relationship"
+                  type="text"
+                  value={familyRelationship}
+                  placeholder={t('e.g. Father, Mother, Sibling, None')}
+                  onChange={(event) =>
+                    setFamilyRelationship(event.target.value)
+                  }
+                  className="mt-2 block w-full rounded-md border border-gray-300 px-3 py-2 text-base text-gray-900 shadow-sm focus:border-primary-600 focus:outline-none focus:ring-1 focus:ring-primary-600"
+                />
+              </div>
+            )}
+
+            {isCoverageType && <ManualCoverageSection form={form} />}
+
+            {recordType === 'allergyintolerance' && (
+              <ManualAllergySection form={form} />
+            )}
+
+            <ManualObservationSection form={form} />
+
             {/* Dose, frequency and route follow the name. They came first, so
                 "Add medication" opened on "Dose" with nothing yet to dose, and
                 the one required field sat below them, under the fold on a
                 phone. */}
-            {isMedicationType && !isDeviceImportType && (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div>
-                  <label
-                    htmlFor="manual-record-dose"
-                    className="block text-sm font-semibold text-gray-900"
-                  >
-                    {t('Dose')}
-                  </label>
-                  <input
-                    id="manual-record-dose"
-                    type="text"
-                    value={dose}
-                    placeholder={t('e.g. 10 mg')}
-                    onChange={(event) => setDose(event.target.value)}
-                    className="mt-2 block w-full rounded-md border border-gray-300 px-3 py-2 text-base text-gray-900 shadow-sm focus:border-primary-600 focus:outline-none focus:ring-1 focus:ring-primary-600"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="manual-record-frequency"
-                    className="block text-sm font-semibold text-gray-900"
-                  >
-                    {t('Frequency')}
-                  </label>
-                  <input
-                    id="manual-record-frequency"
-                    type="text"
-                    value={frequency}
-                    placeholder={t('e.g. twice daily')}
-                    onChange={(event) => setFrequency(event.target.value)}
-                    className="mt-2 block w-full rounded-md border border-gray-300 px-3 py-2 text-base text-gray-900 shadow-sm focus:border-primary-600 focus:outline-none focus:ring-1 focus:ring-primary-600"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="manual-record-route"
-                    className="block text-sm font-semibold text-gray-900"
-                  >
-                    {t('Route')}
-                  </label>
-                  <input
-                    id="manual-record-route"
-                    type="text"
-                    value={route}
-                    placeholder={t('e.g. oral')}
-                    onChange={(event) => setRoute(event.target.value)}
-                    className="mt-2 block w-full rounded-md border border-gray-300 px-3 py-2 text-base text-gray-900 shadow-sm focus:border-primary-600 focus:outline-none focus:ring-1 focus:ring-primary-600"
-                  />
-                </div>
-              </div>
-            )}
+            {isMedicationType && <ManualMedicationSection form={form} />}
 
             {isDocumentType &&
               specialty === 'dental' &&
@@ -663,7 +561,7 @@ export function ManualRecordForm({
                   htmlFor="manual-record-date"
                   className="block text-sm font-semibold text-gray-900"
                 >
-                  {t('Date')}
+                  {t(dateLabel)}
                 </label>
                 <input
                   id="manual-record-date"
@@ -671,8 +569,46 @@ export function ManualRecordForm({
                   value={date}
                   onChange={(event) => setDate(event.target.value)}
                   required
+                  aria-describedby={
+                    isMedicationType ? 'manual-record-date-hint' : undefined
+                  }
                   className="mt-2 block w-full rounded-md border border-gray-300 px-3 py-2 text-base text-gray-900 shadow-sm focus:border-primary-600 focus:outline-none focus:ring-1 focus:ring-primary-600"
                 />
+                {isMedicationType && (
+                  <p
+                    id="manual-record-date-hint"
+                    className="mt-1 text-xs text-gray-600"
+                  >
+                    {t('Not sure? A close guess is fine.')}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {isMedicationType && medicationUse === 'stopped' && (
+              <div>
+                <label
+                  htmlFor="manual-record-stopped"
+                  className="block text-sm font-semibold text-gray-900"
+                >
+                  {t('Stopped on')} ({t('optional')})
+                </label>
+                <input
+                  id="manual-record-stopped"
+                  type="date"
+                  value={medicationStopped}
+                  onChange={(event) => setMedicationStopped(event.target.value)}
+                  aria-invalid={submitAttempted && stoppedBeforeStarted}
+                  className="mt-2 block w-full rounded-md border border-gray-300 px-3 py-2 text-base text-gray-900 shadow-sm focus:border-primary-600 focus:outline-none focus:ring-1 focus:ring-primary-600"
+                />
+                {submitAttempted && stoppedBeforeStarted && (
+                  <p
+                    role="alert"
+                    className="mt-1 text-xs font-medium text-red-600"
+                  >
+                    {t('This is before the day it was started.')}
+                  </p>
+                )}
               </div>
             )}
 
@@ -692,6 +628,55 @@ export function ManualRecordForm({
                   className="mt-2 block w-full resize-y rounded-md border border-gray-300 px-3 py-2 text-base text-gray-900 shadow-sm focus:border-primary-600 focus:outline-none focus:ring-1 focus:ring-primary-600"
                 />
               </div>
+            )}
+
+            {isDocumentType && !isDeviceImportType && (
+              <MoreDetails
+                label={t('Imaging details')}
+                defaultOpen={hasImagingDetails}
+              >
+                <p className="text-sm text-gray-600">
+                  {t(
+                    'Optional details used to classify and find scans, photos, imaging reports, and DICOM studies.',
+                  )}
+                </p>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <SpecialtyTextInput
+                    label={t('Modality')}
+                    value={imagingModality}
+                    placeholder={t('X-ray, CT, MRI, OCT, CBCT')}
+                    onChange={setImagingModality}
+                  />
+                  <SpecialtyTextInput
+                    label={t('Body site')}
+                    value={imagingBodySite}
+                    placeholder={t('Chest, mandible, retina, left knee')}
+                    onChange={setImagingBodySite}
+                  />
+                  <SpecialtyTextInput
+                    label={t('Laterality')}
+                    value={imagingLaterality}
+                    placeholder={t('Left, right, bilateral, OD, OS, OU')}
+                    onChange={setImagingLaterality}
+                  />
+                  <SpecialtyTextInput
+                    label={t('Study / report type')}
+                    value={imagingStudyType}
+                    placeholder={t('Radiology report, DICOM study, photo')}
+                    onChange={setImagingStudyType}
+                  />
+                  <SpecialtyTextInput
+                    label={t('Accession ID')}
+                    value={imagingAccessionId}
+                    onChange={setImagingAccessionId}
+                  />
+                  <SpecialtyTextInput
+                    label={t('Study ID')}
+                    value={imagingStudyId}
+                    onChange={setImagingStudyId}
+                  />
+                </div>
+              </MoreDetails>
             )}
 
             {!isEditing && !isDeviceImportType && (
@@ -759,18 +744,6 @@ export function ManualRecordForm({
           </form>
         )}
       </div>
-      <ConfirmDeleteDialog
-        open={discardOpen}
-        title={t('Discard unsaved changes?')}
-        body={t('What you have typed here is not saved yet.')}
-        confirmLabel={t('Discard')}
-        cancelLabel={t('Keep editing')}
-        onConfirm={() => {
-          setDiscardOpen(false);
-          leave();
-        }}
-        onCancel={() => setDiscardOpen(false)}
-      />
     </div>
   );
 }

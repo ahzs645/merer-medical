@@ -22,6 +22,7 @@ import {
   Encounter,
 } from 'fhir/r2';
 import { ConnectionDocument } from '../../models/connection-document/ConnectionDocument.type';
+import { stripHtmlTags } from './R4';
 import uuid4 from '../../shared/utils/UUIDUtils';
 import { UserDocument } from '../../models/user-document/UserDocument.type';
 import { CreateClinicalDocument } from '../../models/clinical-document/ClinicalDocument.type';
@@ -55,7 +56,10 @@ export function mapProcedureToClinicalDocument(
     },
     metadata: {
       id: parseId(bundleItem),
-      date: bundleItem.resource?.performedDateTime || new Date(0).toISOString(),
+      date:
+        bundleItem.resource?.performedDateTime ||
+        bundleItem.resource?.performedPeriod?.start ||
+        new Date(0).toISOString(),
       display_name: bundleItem.resource?.code.text,
     },
   };
@@ -108,7 +112,10 @@ export function mapObservationToClinicalDocument(
     },
     metadata: {
       id: parseId(bundleItem),
-      date: bundleItem.resource?.effectiveDateTime || new Date(0).toISOString(),
+      date:
+        bundleItem.resource?.effectiveDateTime ||
+        bundleItem.resource?.effectivePeriod?.start ||
+        new Date(0).toISOString(),
       display_name: (bundleItem.resource?.code.text || '')
         ?.replace(/- final result/gi, '')
         .replace(/- final/gi, ''),
@@ -140,7 +147,10 @@ export function mapDiagnosticReportToClinicalDocument(
     },
     metadata: {
       id: parseId(bundleItem),
-      date: bundleItem.resource?.effectiveDateTime || new Date(0).toISOString(),
+      date:
+        bundleItem.resource?.effectiveDateTime ||
+        bundleItem.resource?.effectivePeriod?.start ||
+        new Date(0).toISOString(),
       display_name: (bundleItem.resource?.code.text || '')
         ?.replace(/- final result/gi, '')
         .replace(/- final/gi, ''),
@@ -248,7 +258,7 @@ export function mapEncounterToClinicalDocument(
     metadata: {
       id: parseId(bundleItem),
       date: bundleItem.resource?.period?.start || new Date(0).toISOString(),
-      display_name: bundleItem.resource?.text?.div,
+      display_name: stripHtmlTags(bundleItem.resource?.text?.div),
     },
   };
   return cd;
@@ -275,7 +285,7 @@ export function mapAllergyIntoleranceToClinicalDocument(
       display_name:
         bundleItem.resource?.substance?.text ||
         bundleItem.resource?.substance?.coding?.[0]?.display ||
-        bundleItem.resource?.text?.div,
+        stripHtmlTags(bundleItem.resource?.text?.div),
     },
   };
   return cd;
@@ -300,7 +310,7 @@ export function mapMedicationOrderToClinicalDocument(
       date: bundleItem.resource?.dateWritten || new Date(0).toISOString(),
       display_name:
         bundleItem.resource?.medicationCodeableConcept?.text ||
-        bundleItem.resource?.text?.div,
+        stripHtmlTags(bundleItem.resource?.text?.div),
     },
   };
   return cd;
@@ -324,7 +334,8 @@ export function mapMedicationToClinicalDocument(
       id: parseId(bundleItem),
       date: new Date(0).toISOString(),
       display_name:
-        bundleItem.resource?.code?.text || bundleItem.resource?.text?.div,
+        bundleItem.resource?.code?.text ||
+        stripHtmlTags(bundleItem.resource?.text?.div),
     },
   };
   return cd;
@@ -348,7 +359,7 @@ export function mapPractitionerToClinicalDocument(
     metadata: {
       id: parseId(bundleItem),
       date: bundleItem.resource?.birthDate || new Date(0).toISOString(),
-      display_name: bundleItem.resource?.text?.div,
+      display_name: stripHtmlTags(bundleItem.resource?.text?.div),
     },
   };
   return cd;

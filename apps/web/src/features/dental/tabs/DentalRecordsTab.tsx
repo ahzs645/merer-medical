@@ -8,7 +8,9 @@ export function DentalRecordsTab() {
   return (
     <>
       <DentalRecordsPanel records={records} />
-      <DentalClaimsPanel claims={claimSummaries} />
+      {claimSummaries.length > 0 && (
+        <DentalClaimsPanel claims={claimSummaries} />
+      )}
     </>
   );
 }

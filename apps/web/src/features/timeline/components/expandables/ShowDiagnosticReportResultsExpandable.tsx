@@ -64,15 +64,15 @@ export function ShowDiagnosticReportResultsExpandable({
                 expanded ? '' : 'hidden'
               } rounded-lg border border-solid border-gray-200`}
             >
-              <div className="grid grid-cols-6 gap-2 gap-y-2 border-b-2 border-solid border-gray-200 p-2 px-4 text-gray-800">
-                <div className="col-span-3 text-sm font-semibold">Name</div>
-                <div className="col-span-2 text-sm font-semibold">Value</div>
+              <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)_4.5rem] gap-2 border-b-2 border-solid border-gray-200 p-2 px-4 text-gray-800">
+                <div className="text-sm font-semibold">Name</div>
+                <div className="text-sm font-semibold">Value</div>
               </div>
-              <div className="mx-4 grid grid-cols-6 gap-2 gap-y-2 border-b-2 border-solid border-gray-100 py-2">
-                <div className="col-span-3 self-center text-xs font-semibold text-gray-600">
+              <div className="mx-4 grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)_4.5rem] gap-2 border-b-2 border-solid border-gray-100 py-2">
+                <div className="self-center text-xs font-semibold text-gray-600">
                   Loading data
                 </div>
-                <div className="col-span-3 self-center text-xs font-semibold text-gray-600">
+                <div className="self-center text-xs font-semibold text-gray-600">
                   <ButtonLoadingSpinner height="h-3" width="w-3" />
                 </div>
               </div>
@@ -119,11 +119,9 @@ export function ShowDiagnosticReportResultsExpandable({
                     expanded ? '' : 'hidden'
                   } rounded-lg border border-solid border-gray-200`}
                 >
-                  <div className="grid grid-cols-6 gap-2 gap-y-2 border-b-2 border-solid border-gray-200 p-2 px-4 text-gray-800">
-                    <div className="col-span-3 text-sm font-semibold">Name</div>
-                    <div className="col-span-2 text-sm font-semibold">
-                      Value
-                    </div>
+                  <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)_4.5rem] gap-2 border-b-2 border-solid border-gray-200 p-2 px-4 text-gray-800">
+                    <div className="text-sm font-semibold">Name</div>
+                    <div className="text-sm font-semibold">Value</div>
                   </div>
                   {docs.map((item) => (
                     <ObservationResultRow

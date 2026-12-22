@@ -16,14 +16,7 @@ import {
   Observation,
 } from 'fhir/r2';
 import { RxDatabase, RxDocument } from 'rxdb';
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useReducer,
-  useRef,
-  useState,
-} from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import { MedicationsListCard } from './components/MedicationsListCard';
 import { SkeletonListCard } from './components/SkeletonListCard';
 import { ConditionsListCard } from './components/ConditionsListCard';
@@ -36,10 +29,7 @@ import { useUser } from '../../app/providers/UserProvider';
 import { BookmarkedListCard } from './components/BookmarkedListCard';
 import { TrackersSummaryCard } from './components/TrackersSummaryCard';
 import React from 'react';
-import {
-  SummaryPagePreferences,
-  SummaryPagePreferencesCard,
-} from '../../models/summary-page-preferences/SummaryPagePreferences.type';
+import { SummaryPagePreferencesCard } from '../../models/summary-page-preferences/SummaryPagePreferences.type';
 import { ExclamationCircleIcon } from '@heroicons/react/24/outline';
 import { PencilSquareIcon } from '@heroicons/react/24/outline';
 import { Modal } from '../../shared/components/Modal';
@@ -50,16 +40,29 @@ import {
   Droppable,
   OnDragEndResponder,
 } from 'react-beautiful-dnd';
-import { ChevronRightIcon } from '@heroicons/react/24/outline';
 import { EyeIcon } from '@heroicons/react/24/outline';
 import { EyeSlashIcon } from '@heroicons/react/24/outline';
-import { useLocalConfig } from '../../app/providers/LocalConfigProvider';
 import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvider';
-import { Link } from 'react-router-dom';
-import { Routes as AppRoutes } from '../../Routes';
+import { useNotificationDispatch } from '../../app/providers/NotificationProvider';
+import {
+  DEFAULT_CARD_ORDER,
+  readSummaryLayout,
+  saveSummaryLayout,
+} from './summaryLayout';
 import { ResultsDigestCard } from '../results/ResultsDigestCard';
 
-function fetchMedications(
+/**
+ * Undated records last, but there. The queries used to drop them, so an
+ * allergy or medication a portal sent without a date never reached Summary.
+ */
+function newestFirst(
+  list: RxDocument<ClinicalDocument<BundleEntry<FhirResource>>>[],
+) {
+  const date = (doc: (typeof list)[number]) => doc.get('metadata.date') || '';
+  return [...list].sort((a, b) => date(b).localeCompare(date(a)));
+}
+
+export function fetchMedications(
   db: RxDatabase<DatabaseCollections>,
   user_id: string,
 ) {
@@ -70,16 +73,14 @@ function fetchMedications(
         'data_record.resource_type': {
           $in: ['medicationstatement', 'medicationrequest'],
         },
-        'metadata.date': { $nin: [null, undefined, ''] },
       },
-      sort: [{ 'metadata.date': 'desc' }],
     })
     .exec()
     .then((list) => {
       const lst = list as unknown as RxDocument<
         ClinicalDocument<BundleEntry<FhirResource>>
       >[];
-      return lst;
+      return newestFirst(lst);
     });
 }
 
@@ -106,9 +107,7 @@ function fetchConditions(db: RxDatabase<DatabaseCollections>, user_id: string) {
       selector: {
         user_id: user_id,
         'data_record.resource_type': 'condition',
-        'metadata.date': { $nin: [null, undefined, ''] },
       },
-      sort: [{ 'metadata.date': 'desc' }],
     })
     .exec()
     .then((list) => {
@@ -116,7 +115,7 @@ function fetchConditions(db: RxDatabase<DatabaseCollections>, user_id: string) {
         ClinicalDocument<BundleEntry<FhirResource>>
       >[];
 
-      return lst;
+      return newestFirst(lst);
     });
 }
 
@@ -129,9 +128,7 @@ function fetchImmunizations(
       selector: {
         user_id: user_id,
         'data_record.resource_type': 'immunization',
-        'metadata.date': { $nin: [null, undefined, ''] },
       },
-      sort: [{ 'metadata.date': 'desc' }],
     })
     .exec()
     .then((list) => {
@@ -139,19 +136,20 @@ function fetchImmunizations(
         ClinicalDocument<BundleEntry<FhirResource>>
       >[];
 
-      return lst;
+      return newestFirst(lst);
     });
 }
 
-function fetchAllergy(db: RxDatabase<DatabaseCollections>, user_id: string) {
+export function fetchAllergy(
+  db: RxDatabase<DatabaseCollections>,
+  user_id: string,
+) {
   return db.clinical_documents
     .find({
       selector: {
         user_id: user_id,
         'data_record.resource_type': 'allergyintolerance',
-        'metadata.date': { $nin: [null, undefined, ''] },
       },
-      sort: [{ 'metadata.date': 'desc' }],
     })
     .exec()
     .then((list) => {
@@ -163,34 +161,23 @@ function fetchAllergy(db: RxDatabase<DatabaseCollections>, user_id: string) {
       // AllergyIntolerance resources. The Allergies page and the nav both
       // keep them out of the allergen count; counting them here is what made
       // this card say "24 records" where the nav accounted for 19.
-      return lst.filter(
-        (doc) =>
-          !isAllergyNegationRecord(
-            doc.get('data_record.raw')?.resource,
-            doc.get('metadata.display_name'),
-          ),
+      return newestFirst(
+        lst.filter(
+          (doc) =>
+            !isAllergyNegationRecord(
+              doc.get('data_record.raw')?.resource,
+              doc.get('metadata.display_name'),
+            ),
+        ),
       );
     });
-}
-
-async function fetchSummaryPagePreferences(
-  db: RxDatabase<DatabaseCollections>,
-  user_id: string,
-) {
-  return db.summary_page_preferences
-    .findOne({
-      selector: {
-        user_id: user_id,
-      },
-    })
-    .exec();
 }
 
 async function fetchPinned(
   db: RxDatabase<DatabaseCollections>,
   user_id: string,
 ) {
-  const pinnedIds = await db.summary_page_preferences
+  const preferences = await db.summary_page_preferences
     .findOne({
       selector: {
         user_id: user_id,
@@ -198,40 +185,14 @@ async function fetchPinned(
     })
     .exec();
 
-  const pinnedIdsList = pinnedIds?.pinned_labs || [];
-  const pinnedDocs = await db.clinical_documents.findByIds(pinnedIdsList);
-  const manualLabs = await db.clinical_documents
-    .find({
-      selector: {
-        user_id,
-        'data_record.resource_type': 'observation',
-        'metadata.date': { $nin: [null, undefined, ''] },
-      },
-      sort: [{ 'metadata.date': 'desc' }],
-    })
-    .exec();
-
-  const byId = new Map<
-    string,
-    RxDocument<ClinicalDocument<BundleEntry<FhirResource>>>
-  >();
-  [...pinnedDocs.values(), ...manualLabs].forEach((doc) => {
-    const raw = doc.get('data_record.raw') as {
-      fullUrl?: string;
-      manual_kind?: string;
-    };
-    if (
-      pinnedIdsList.includes(doc.get('id')) ||
-      raw.fullUrl?.startsWith('manual:')
-    ) {
-      byId.set(
-        doc.get('id'),
-        doc as RxDocument<ClinicalDocument<BundleEntry<FhirResource>>>,
-      );
-    }
-  });
-
-  return [...byId.values()];
+  // Only what was bookmarked. Every typed observation was added here too, so
+  // "Bookmarked Labs" listed blood pressures nobody had bookmarked.
+  const pinnedDocs = await db.clinical_documents.findByIds(
+    preferences?.pinned_labs || [],
+  );
+  return [...pinnedDocs.values()] as unknown as RxDocument<
+    ClinicalDocument<BundleEntry<FhirResource>>
+  >[];
 }
 
 enum ActionTypes {
@@ -239,8 +200,7 @@ enum ActionTypes {
   PENDING,
   COMPLETED,
   ERROR,
-  UPDATE_CARD_ORDER,
-  UPDATE_CARD,
+  UPDATE_LAYOUT,
 }
 
 type SummaryState = {
@@ -252,7 +212,7 @@ type SummaryState = {
   careplan: ClinicalDocument<BundleEntry<CarePlan>>[];
   allergy: ClinicalDocument<BundleEntry<AllergyIntolerance>>[];
   pinned: ClinicalDocument<BundleEntry<DiagnosticReport | Observation>>[];
-  cards: SummaryPagePreferences['cards']; // Use only the cards property
+  cards: SummaryPagePreferencesCard[];
   initialized: boolean;
 };
 
@@ -269,14 +229,13 @@ type SummaryActions =
         careplan: ClinicalDocument<BundleEntry<CarePlan>>[];
         allergy: ClinicalDocument<BundleEntry<AllergyIntolerance>>[];
         pinned: ClinicalDocument<BundleEntry<DiagnosticReport | Observation>>[];
-        cards: SummaryPagePreferences['cards']; // Use only the cards property
+        cards: SummaryPagePreferencesCard[];
       };
     }
   | {
-      type: ActionTypes.UPDATE_CARD_ORDER;
-      data: SummaryPagePreferences['cards'];
-    }
-  | { type: ActionTypes.UPDATE_CARD; data: SummaryPagePreferencesCard };
+      type: ActionTypes.UPDATE_LAYOUT;
+      data: SummaryPagePreferencesCard[];
+    };
 
 function summaryReducer(state: SummaryState, action: SummaryActions) {
   switch (action.type) {
@@ -309,27 +268,15 @@ function summaryReducer(state: SummaryState, action: SummaryActions) {
         careplan: action.data.careplan,
         allergy: action.data.allergy,
         pinned: action.data.pinned,
-        cards: action.data.cards, // Use only the cards property
+        cards: action.data.cards,
         status: ActionTypes.COMPLETED,
         initialized: true,
       };
     }
-    case ActionTypes.UPDATE_CARD_ORDER: {
+    case ActionTypes.UPDATE_LAYOUT: {
       return {
         ...state,
         cards: action.data,
-      };
-    }
-    case ActionTypes.UPDATE_CARD: {
-      const newCards = state.cards!.map((card) => {
-        if (card.type === action.data.type) {
-          return action.data;
-        }
-        return card;
-      });
-      return {
-        ...state,
-        cards: newCards,
       };
     }
   }
@@ -344,39 +291,6 @@ const CardTypeToDisplayMap: Record<SummaryPagePreferencesCard['type'], string> =
     careplans: 'Care Plans',
     allergies: 'Allergies and Intolerances',
   };
-
-const DEFAULT_CARD_ORDER: SummaryPagePreferences['cards'] = [
-  {
-    type: 'pinned',
-    order: 1,
-    is_visible: true,
-  },
-  {
-    type: 'medications',
-    order: 2,
-    is_visible: true,
-  },
-  {
-    type: 'conditions',
-    order: 3,
-    is_visible: true,
-  },
-  {
-    type: 'immunizations',
-    order: 4,
-    is_visible: true,
-  },
-  {
-    type: 'careplans',
-    order: 5,
-    is_visible: true,
-  },
-  {
-    type: 'allergies',
-    order: 6,
-    is_visible: true,
-  },
-];
 
 // Hook to fetch data for summary page
 function useSummaryData(): [SummaryState, React.Dispatch<SummaryActions>] {
@@ -454,9 +368,7 @@ function useSummaryData(): [SummaryState, React.Dispatch<SummaryActions>] {
               >,
           ),
         ),
-        fetchSummaryPagePreferences(db, user.id).then((preferences) => {
-          return preferences?.toMutableJSON().cards || DEFAULT_CARD_ORDER;
-        }),
+        readSummaryLayout(db, user.id),
       ])
         .then(([meds, cond, imm, careplan, allergy, pinned, cards]) => {
           reducer({
@@ -503,33 +415,28 @@ function SummaryTab() {
     reducer,
   ] = useSummaryData();
   const [showEditModal, setShowEditModal] = useState(false);
-  // const { experimental__use_openai_rag } = useLocalConfig(); // Not needed with USPSTF disabled
-  // Sort cards based on the order specified in the cards state
-  const sortedCards: SummaryPagePreferencesCard[] = useMemo(
-    () => cards!.sort((a, b) => a.order - b.order),
-    [cards],
-  );
-  const onDragEnd: OnDragEndResponder = useCallback(
-    (result) => {
-      // the only one that is required
-      if (!result.destination) return;
-      const items = Array.from(sortedCards);
-      const [reorderedItem] = items.splice(result.source.index, 1);
-      items.splice(result.destination.index, 0, reorderedItem);
-      //rewrite order property for each item in new order
-      const newOrder: SummaryPagePreferencesCard[] = items.map(
-        (item, index) => {
-          item.order = index;
-          return item;
-        },
-      );
-      reducer({
-        type: ActionTypes.UPDATE_CARD_ORDER,
-        data: newOrder,
+  const db = useRxDb();
+  const user = useUser();
+  const notify = useNotificationDispatch();
+  const changeLayout = (next: SummaryPagePreferencesCard[]) => {
+    const layout = next.map((card, index) => ({ ...card, order: index + 1 }));
+    reducer({ type: ActionTypes.UPDATE_LAYOUT, data: layout });
+    saveSummaryLayout(db, user.id, layout).catch((err) => {
+      console.error(err);
+      notify({
+        type: 'set_notification',
+        message: t('Your layout could not be saved.'),
+        variant: 'error',
       });
-    },
-    [reducer, sortedCards],
-  );
+    });
+  };
+  const onDragEnd: OnDragEndResponder = (result) => {
+    if (!result.destination) return;
+    const next = [...cards];
+    const [moved] = next.splice(result.source.index, 1);
+    next.splice(result.destination.index, 0, moved);
+    changeLayout(next);
+  };
 
   if (status === ActionTypes.ERROR) {
     return (
@@ -585,7 +492,7 @@ function SummaryTab() {
     careplan.length === 0 &&
     allergy.length === 0 &&
     pinned.length === 0 &&
-    (!cards || cards.length === 0) // Check if cards is not null or empty
+    cards.length === 0
   ) {
     return (
       <AppPage banner={<GenericBanner text={t('Summary')} />}>
@@ -596,16 +503,9 @@ function SummaryTab() {
 
   return (
     <AppPage banner={<GenericBanner text={t('Summary')} />}>
-      <div className="relative mx-auto flex lg:max-w-7xl flex-col gap-x-4 px-4 lg:px-8 sm:grid sm:grid-cols-6">
-        <ForYouFeed
-          medicationCount={meds.length}
-          conditionCount={cond.length}
-          immunizationCount={imm.length}
-          allergyCount={allergy.length}
-        />
+      <div className="relative mx-auto grid grid-cols-6 items-start gap-4 px-4 py-4 lg:max-w-7xl lg:px-8">
         <ResultsDigestCard />
-        <TrackersSummaryCard />
-        {sortedCards.map((card) => {
+        {cards.map((card) => {
           if (!card.is_visible) return null;
           switch (card.type) {
             case 'pinned':
@@ -626,6 +526,7 @@ function SummaryTab() {
               return null;
           }
         })}
+        <TrackersSummaryCard />
       </div>
       <Modal open={showEditModal} setOpen={setShowEditModal}>
         <ModalHeader
@@ -647,53 +548,55 @@ function SummaryTab() {
                     ref={provided.innerRef}
                     className="border inset bg-gray-50 rounded-md p-2 py-6"
                   >
-                    {sortedCards
-                      // Drop any unknown/legacy card types (e.g. the removed
-                      // recommendations card) so the editor only lists real cards.
-                      .filter((i) => i.type in CardTypeToDisplayMap)
-                      .map((card, index) => (
-                        <Draggable
-                          key={card.type}
-                          draggableId={card.type}
-                          index={index}
-                        >
-                          {(provided, snapshot) => (
-                            <div
-                              ref={provided.innerRef}
-                              {...provided.draggableProps}
-                              {...provided.dragHandleProps}
-                              className={`flex justify-between overflow-hidden bg-white px-4 py-4 my-2 shadow sm:rounded-md sm:px-6 ${snapshot.isDragging ? 'border border-primary-400' : ''}`}
-                            >
-                              <div className="flex justify-center align-middle items-center h-full">
-                                {t(CardTypeToDisplayMap[card.type])}
-                              </div>
-                              <div className="flex justify-center align-middle items-center h-full">
-                                <button
-                                  className="mx-4"
-                                  onClick={() => {
-                                    reducer({
-                                      type: ActionTypes.UPDATE_CARD,
-                                      data: {
-                                        ...card,
-                                        is_visible: !card.is_visible,
-                                      },
-                                    });
-                                  }}
-                                >
-                                  {card.is_visible ? (
-                                    <EyeIcon className="h-auto w-4 text-primary-800" />
-                                  ) : (
-                                    <EyeSlashIcon className="h-auto w-4 text-gray-600" />
-                                  )}
-                                </button>
-                                <p className="h-full text-center align-middle text-xl">
-                                  :::
-                                </p>
-                              </div>
+                    {cards.map((card, index) => (
+                      <Draggable
+                        key={card.type}
+                        draggableId={card.type}
+                        index={index}
+                      >
+                        {(provided, snapshot) => (
+                          <div
+                            ref={provided.innerRef}
+                            {...provided.draggableProps}
+                            {...provided.dragHandleProps}
+                            className={`flex justify-between overflow-hidden bg-white px-4 py-4 my-2 shadow sm:rounded-md sm:px-6 ${snapshot.isDragging ? 'border border-primary-400' : ''}`}
+                          >
+                            <div className="flex justify-center align-middle items-center h-full">
+                              {t(CardTypeToDisplayMap[card.type])}
                             </div>
-                          )}
-                        </Draggable>
-                      ))}
+                            <div className="flex justify-center align-middle items-center h-full">
+                              <button
+                                type="button"
+                                aria-pressed={card.is_visible}
+                                aria-label={`${t('Show')}: ${t(CardTypeToDisplayMap[card.type])}`}
+                                className="mx-1 inline-flex h-9 w-9 items-center justify-center"
+                                onClick={() => {
+                                  changeLayout(
+                                    cards.map((other) =>
+                                      other.type === card.type
+                                        ? {
+                                            ...card,
+                                            is_visible: !card.is_visible,
+                                          }
+                                        : other,
+                                    ),
+                                  );
+                                }}
+                              >
+                                {card.is_visible ? (
+                                  <EyeIcon className="h-auto w-4 text-primary-800" />
+                                ) : (
+                                  <EyeSlashIcon className="h-auto w-4 text-gray-600" />
+                                )}
+                              </button>
+                              <p className="h-full text-center align-middle text-xl">
+                                :::
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                      </Draggable>
+                    ))}
                     {provided.placeholder}
                   </div>
                 )}
@@ -703,7 +606,8 @@ function SummaryTab() {
         </div>
       </Modal>
       <button
-        className="w-full flex transition hover:scale-105 active:scale-95 text-gray-800 font-bold py-4 px-4 rounded-full align-baseline justify-center items-center"
+        type="button"
+        className="text-primary-700 mx-auto mb-6 flex min-h-9 items-center justify-center rounded-md px-3 text-sm font-semibold hover:bg-gray-100"
         onClick={() => {
           setShowEditModal(true);
         }}
@@ -712,124 +616,6 @@ function SummaryTab() {
         <PencilSquareIcon className="ms-1 h-4 w-4" />
       </button>
     </AppPage>
-  );
-}
-
-function ForYouFeed({
-  medicationCount,
-  conditionCount,
-  immunizationCount,
-  allergyCount,
-}: {
-  medicationCount: number;
-  conditionCount: number;
-  immunizationCount: number;
-  allergyCount: number;
-}) {
-  const { t } = useInterfaceLanguage();
-  // Each tile is labelled with the record area it opens. The labels used to be
-  // mood words ("For you", "For review"), which made the first tile repeat the
-  // section heading word for word and told nobody where the tap would land.
-  //
-  // The count goes through a format string rather than being assembled in
-  // English and handed to `t()` as a finished sentence: "3 records" is one of
-  // an unbounded set of strings a dictionary cannot hold, so in Arabic every
-  // one of these tiles stayed English. Same fix as the timeline card titles.
-  const recordCount = (count: number) =>
-    (count === 1 ? t('{count} record') : t('{count} records')).replace(
-      '{count}',
-      `${count}`,
-    );
-
-  const items = [
-    medicationCount > 0
-      ? {
-          label: 'Medications',
-          title: recordCount(medicationCount),
-          description: 'Check medication details and source context.',
-          route: AppRoutes.Medications,
-        }
-      : undefined,
-    allergyCount > 0
-      ? {
-          label: 'Allergies',
-          title: recordCount(allergyCount),
-          description: 'Review your recorded allergies and reactions.',
-          route: AppRoutes.Allergies,
-        }
-      : undefined,
-    conditionCount > 0
-      ? {
-          label: 'Conditions',
-          title: recordCount(conditionCount),
-          description: 'Keep key clinical summary items current.',
-          route: AppRoutes.Conditions,
-        }
-      : undefined,
-    immunizationCount > 0
-      ? {
-          label: 'Immunizations',
-          title: recordCount(immunizationCount),
-          description: 'Review your vaccine history and booster status.',
-          route: AppRoutes.Immunizations,
-        }
-      : undefined,
-  ].filter((item): item is NonNullable<typeof item> => Boolean(item));
-
-  if (items.length === 0) return null;
-
-  return (
-    <section className="col-span-6 mb-4 rounded-md bg-white p-4 shadow-sm ring-1 ring-gray-200">
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h2 className="text-base font-semibold text-gray-900">
-            {t('For you')}
-          </h2>
-          <p className="hidden text-sm text-gray-600 sm:block">
-            {t('Recent and useful record areas to review next.')}
-          </p>
-        </div>
-        <Link
-          to={AppRoutes.Timeline}
-          className="inline-flex min-h-9 items-center text-sm font-semibold text-primary-700 hover:text-primary-900"
-        >
-          {t('Open timeline')}
-        </Link>
-      </div>
-      <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-        {items.map((item) => (
-          // Flat bordered boxes read as static panels, so give each tile the
-          // usual link affordances: a chevron, hover lift, press feedback and
-          // a visible keyboard focus ring.
-          <Link
-            key={`${item.label}-${item.title}`}
-            to={item.route}
-            className="group flex items-start justify-between gap-2 rounded-md border border-gray-200 p-3 transition hover:border-primary-300 hover:bg-primary-50 hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 active:scale-[99%]"
-          >
-            <span className="min-w-0">
-              <span className="block text-xs font-semibold uppercase tracking-wide text-primary-700">
-                {t(item.label)}
-              </span>
-              <span className="mt-1 block text-sm font-semibold text-gray-900 group-hover:underline">
-                {/* Already translated by `recordCount`, which fills a format
-                    string rather than composing one to look up. */}
-                {item.title}
-              </span>
-              {/* "Check medication details and source context." under
-                  "Medications · 73 records" — the wide layout has room for it;
-                  a phone shows what the tile opens and how many. */}
-              <span className="mt-1 hidden text-xs text-gray-600 sm:block">
-                {t(item.description)}
-              </span>
-            </span>
-            <ChevronRightIcon
-              className="mt-0.5 h-4 w-4 shrink-0 text-gray-400 transition group-hover:translate-x-0.5 group-hover:text-primary-700"
-              aria-hidden="true"
-            />
-          </Link>
-        ))}
-      </div>
-    </section>
   );
 }
 

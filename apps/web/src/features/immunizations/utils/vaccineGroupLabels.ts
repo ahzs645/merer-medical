@@ -1,4 +1,4 @@
-import type { VaccineGroup } from '@mere/immunization-forecast';
+import type { VaccineKey } from './vaccineClassification';
 
 /**
  * Friendly "common name (abbreviation/clinical name)" labels for each vaccine
@@ -10,21 +10,39 @@ import type { VaccineGroup } from '@mere/immunization-forecast';
  * See: Design of patient-facing immunization visualizations affects task
  * performance (J Am Med Inform Assoc, 2024).
  */
-export const vaccineGroupLabels: Record<VaccineGroup, string> = {
+export const vaccineGroupLabels: Record<
+  Exclude<VaccineKey, `other:${string}`>,
+  string
+> = {
   'covid-19': 'COVID-19',
   influenza: 'Influenza (flu)',
   'tdap-td': 'Tetanus, diphtheria, pertussis (Tdap/Td)',
+  dtap: 'Diphtheria, tetanus, pertussis (childhood DTaP)',
   hpv: 'HPV (human papillomavirus)',
   zoster: 'Shingles (zoster)',
   mmr: 'Measles, mumps, rubella (MMR)',
   'hepatitis-a': 'Hepatitis A',
   'hepatitis-b': 'Hepatitis B',
   pneumococcal: 'Pneumococcal',
-  meningococcal: 'Meningococcal',
+  meningococcal: 'Meningococcal (ACWY/C)',
   varicella: 'Chickenpox (varicella)',
-  unknown: 'Other immunizations',
+  'meningococcal-b': 'Meningococcal B',
+  polio: 'Polio (IPV/OPV)',
+  hib: 'Haemophilus influenzae type b (Hib)',
+  rotavirus: 'Rotavirus',
+  rsv: 'RSV (respiratory syncytial virus)',
+  cholera: 'Cholera',
+  typhoid: 'Typhoid',
+  'yellow-fever': 'Yellow fever',
+  'japanese-encephalitis': 'Japanese encephalitis',
+  rabies: 'Rabies',
+  mpox: 'Mpox / smallpox',
+  bcg: 'Tuberculosis (BCG)',
 };
 
-export function vaccineGroupLabel(group: VaccineGroup): string {
-  return vaccineGroupLabels[group] ?? vaccineGroupLabels['unknown'];
+/** The group's label; a vaccine we don't know goes by the name on its record. */
+export function vaccineGroupLabel(key: VaccineKey, recordName: string): string {
+  return key.startsWith('other:')
+    ? recordName
+    : vaccineGroupLabels[key as keyof typeof vaccineGroupLabels];
 }

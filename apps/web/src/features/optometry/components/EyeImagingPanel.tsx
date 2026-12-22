@@ -1,26 +1,25 @@
+import { useInterfaceLanguage } from '../../../app/providers/InterfaceLanguageProvider';
+import { formatRecordDate } from '../../../shared/utils/dateFormatters';
 import { Link } from 'react-router-dom';
 
 import { Routes as AppRoutes } from '../../../Routes';
 import { ImagingItem } from '../../imaging/types';
 
 export function EyeImagingPanel({ items }: { items: ImagingItem[] }) {
+  const { t } = useInterfaceLanguage();
   return (
     <section className="rounded-md bg-white p-4 shadow-sm ring-1 ring-gray-200">
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+      <div className="flex items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold text-gray-900">
-            Eye imaging and device reports
+            {t('Eye images and scans')}
           </h2>
-          <p className="text-sm text-gray-600">
-            OCT, fundus photos, visual fields, topography, biometry, PDFs, and
-            DICOM remain connected to the Imaging workspace.
-          </p>
         </div>
         <Link
           to={AppRoutes.Imaging}
-          className="inline-flex min-h-9 items-center text-sm font-medium text-primary-700 hover:text-primary-900"
+          className="inline-flex min-h-9 shrink-0 items-center text-sm font-medium text-primary-700 hover:text-primary-900"
         >
-          Open imaging
+          {t('Open imaging')}
         </Link>
       </div>
       {items.length > 0 ? (
@@ -28,19 +27,19 @@ export function EyeImagingPanel({ items }: { items: ImagingItem[] }) {
           {items.slice(0, 6).map((item) => (
             <div key={item.id} className="rounded-md bg-gray-50 p-3">
               <p className="text-sm font-semibold text-gray-900">
-                {item.title}
+                <bdi>{item.title}</bdi>
               </p>
               <p className="mt-1 text-xs text-gray-600">
-                {[item.modality, item.bodySite, item.attachmentType]
+                {[item.modality, item.bodySite, formatRecordDate(item.date, '')]
                   .filter(Boolean)
-                  .join(' · ') || item.type}
+                  .join(' · ')}
               </p>
             </div>
           ))}
         </div>
       ) : (
         <p className="mt-3 text-sm leading-6 text-gray-600">
-          No eye imaging has been detected yet.
+          {t('No eye images yet.')}
         </p>
       )}
     </section>

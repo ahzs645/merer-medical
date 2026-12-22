@@ -1,16 +1,27 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { PrinterIcon, IdentificationIcon } from '@heroicons/react/24/outline';
 
 import { useRxDb } from '../../app/providers/RxDbProvider';
+import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvider';
 import { useUser } from '../../app/providers/UserProvider';
 import { ClinicalDocument } from '../../models/clinical-document/ClinicalDocument.type';
 import { AppPage } from '../../shared/components/AppPage';
 import { GenericBanner } from '../../shared/components/GenericBanner';
-import { isAllergyNegation } from '../../shared/utils/allergyNegation';
+import {
+  isAllergyNegation,
+  statesNoKnownAllergy,
+} from '../../shared/utils/allergyNegation';
+import { ageInYears, birthDay } from '../../shared/utils/birthday';
 import { safeFormatDate } from '../../shared/utils/dateFormatters';
 import { getAllergyIntoleranceDisplayName } from '../../shared/utils/fhirAccessHelpers';
 import { getFhirResource } from '../../shared/utils/fhirResource';
 import { conceptCodes, firstText, isRecord } from '../../shared/utils/fhirText';
+import {
+  loadEmergencyProfile,
+  type EmergencyProfile,
+} from '../sharing/emergencyProfile';
+import { Routes as AppRoutes } from '../../Routes';
 import { useRecordChangeTick } from '../../shared/utils/recordChangeSignal';
 
 interface WalletItem {
@@ -28,6 +39,9 @@ interface WalletData {
   allergies: WalletItem[];
   conditions: WalletItem[];
   bloodType?: string;
+  emergency?: EmergencyProfile;
+  /** What the record itself says when it says there is no allergy. */
+  allergyStatement?: string;
 }
 
 const MEDICATION_RESOURCE_TYPES = [
@@ -153,19 +167,20 @@ function useWalletData(): { data: WalletData; status: 'loading' | 'success' } {
             .exec()
         ).map((d) => d.toMutableJSON() as ClinicalDocument);
 
-      const [medDocs, allergyDocs, conditionDocs, observationDocs] =
+      const [medDocs, allergyDocs, conditionDocs, observationDocs, emergency] =
         await Promise.all([
           fetch(MEDICATION_RESOURCE_TYPES),
           fetch('allergyintolerance'),
           fetch('condition'),
           fetch('observation'),
+          loadEmergencyProfile(db, user.id),
         ]);
       if (!mounted) return;
 
       const medications = dedupe(
         medDocs.flatMap((doc): WalletItem[] => {
           const r = getFhirResource<Record<string, unknown>>(doc);
-          if (!isActive(r)) return [];
+          if (!isActive(r) || r['status'] === 'intended') return [];
           const name =
             doc.metadata?.display_name ||
             firstText(r['medicationCodeableConcept'] || r['medication']) ||
@@ -204,6 +219,19 @@ function useWalletData(): { data: WalletData; status: 'loading' | 'success' } {
         }),
       ).sort(byRank);
 
+      // An empty list is not a finding. Only a record that says "no known
+      // allergies" may put those words on a card a responder will act on;
+      // "patient not asked" and "unknown" are negations too, and say nothing.
+      const allergyStatement = allergyDocs
+        .map((doc) => {
+          const r = getFhirResource<Record<string, unknown>>(doc);
+          return statesNoKnownAllergy(
+            r,
+            getAllergyIntoleranceDisplayName(doc) || firstText(r['code']) || '',
+          );
+        })
+        .find(Boolean);
+
       const conditions = dedupe(
         conditionDocs.flatMap((doc): WalletItem[] => {
           const r = getFhirResource<Record<string, unknown>>(doc);
@@ -224,7 +252,15 @@ function useWalletData(): { data: WalletData; status: 'loading' | 'success' } {
         .map((r) => firstText(r['valueCodeableConcept'] || r['valueString']))
         .find(Boolean);
 
-      setData({ medications, allergies, conditions, bloodType });
+      setData({
+        medications,
+        allergies,
+        conditions,
+        // A lab's blood group outranks a remembered one.
+        bloodType: bloodType || emergency.bloodType.trim() || undefined,
+        emergency,
+        allergyStatement,
+      });
       setStatus('success');
     }
     load();
@@ -257,7 +293,9 @@ function firstDosage(
 
 function fullDosageText(resource: Record<string, unknown>): string | undefined {
   const dosage = firstDosage(resource);
-  return dosage ? firstText(dosage['text']) || firstText(dosage) : undefined;
+  return dosage
+    ? withFrequency(firstText(dosage['text']), dosage) || firstText(dosage)
+    : undefined;
 }
 
 function doseAmount(dosage: Record<string, unknown>): string | undefined {
@@ -302,11 +340,28 @@ function shortDosageText(
 ): string | undefined {
   const dosage = firstDosage(resource);
   if (!dosage) return undefined;
+  const sig = condenseSig(fullDosageText(resource));
   return (
-    condenseSig(fullDosageText(resource)) ||
+    withFrequency(sig, dosage) ||
     [doseAmount(dosage), doseFrequency(dosage)].filter(Boolean).join(' · ') ||
     undefined
   );
+}
+
+/**
+ * A sig that is only an amount ("10 mg") says nothing about how often, which a
+ * medication typed into this app keeps beside it.
+ */
+function withFrequency(
+  sig: string | undefined,
+  dosage: Record<string, unknown>,
+): string | undefined {
+  if (!sig) return undefined;
+  const timing = dosage['timing'];
+  const often = isRecord(timing) ? firstText(timing['code']) : undefined;
+  return often && !sig.toLowerCase().includes(often.toLowerCase())
+    ? `${sig} · ${often}`
+    : sig;
 }
 
 function condenseSig(text?: string): string | undefined {
@@ -347,17 +402,13 @@ function dedupe(items: WalletItem[]): WalletItem[] {
   });
 }
 
-function ageFromBirthday(birthday?: string, now = new Date()): string {
-  if (!birthday) return '';
-  const dob = new Date(birthday);
-  if (Number.isNaN(dob.getTime())) return '';
-  let age = now.getFullYear() - dob.getFullYear();
-  const m = now.getMonth() - dob.getMonth();
-  if (m < 0 || (m === 0 && now.getDate() < dob.getDate())) age--;
-  return `${age} yrs`;
+function ageLabel(birthday?: string, now = new Date()): string {
+  const age = ageInYears(birthday, now);
+  return age === undefined ? '' : `${age} yrs`;
 }
 
 export function WalletCardTab() {
+  const { t } = useInterfaceLanguage();
   const user = useUser();
   const { data, status } = useWalletData();
   const generatedAt = useMemo(() => new Date(), []);
@@ -369,25 +420,20 @@ export function WalletCardTab() {
       banner={<GenericBanner text="Wallet card" className="print:hidden" />}
     >
       <div className="h-full overflow-y-auto bg-gray-50">
-        <div className="mx-auto w-full max-w-3xl px-4 py-4 pb-24 sm:px-6 lg:px-8">
+        <div className="page-column w-full px-4 py-4 pb-24 sm:px-6 lg:px-8">
           <div className="mb-4 flex items-start justify-between gap-3 print:hidden">
-            <div>
-              <p className="text-sm text-gray-600">
-                A printable emergency summary. Carry it in your wallet or show
-                it to a provider.
-              </p>
-              <p className="mt-1 text-xs text-gray-500">
-                The most urgent entries are listed first. Printing includes
-                every entry, not only the ones shown here.
-              </p>
-            </div>
+            <p className="self-center text-sm text-gray-600">
+              {t(
+                'The printed card lists everything, not only what shows here.',
+              )}
+            </p>
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary-700"
+              className="inline-flex shrink-0 items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary-700"
             >
               <PrinterIcon className="h-5 w-5" />
-              Print
+              {t('Print')}
             </button>
           </div>
 
@@ -407,9 +453,9 @@ export function WalletCardTab() {
                 <p className="text-sm text-primary-100">
                   {[
                     user.gender,
-                    ageFromBirthday(user.birthday, generatedAt),
+                    ageLabel(user.birthday, generatedAt),
                     user.birthday
-                      ? `DOB ${safeFormatDate(user.birthday, 'PP', '')}`
+                      ? `DOB ${safeFormatDate(birthDay(user.birthday), 'PP', '')}`
                       : '',
                   ]
                     .filter(Boolean)
@@ -431,7 +477,7 @@ export function WalletCardTab() {
                 title="Allergies"
                 items={data.allergies}
                 emphasis
-                empty="No known allergies"
+                empty={data.allergyStatement || 'None recorded'}
                 loading={status === 'loading'}
               />
               <WalletSection
@@ -448,6 +494,8 @@ export function WalletCardTab() {
               />
             </div>
 
+            <EmergencyDetails profile={data.emergency} />
+
             <div className="border-t border-gray-200 px-5 py-3 text-xs text-gray-500">
               Generated by Mere Medical on{' '}
               {safeFormatDate(generatedAt.toISOString(), 'PP', '')}. Verify with
@@ -457,6 +505,51 @@ export function WalletCardTab() {
         </div>
       </div>
     </AppPage>
+  );
+}
+
+/** Who to call and what to know, from Sharing → Emergency information. */
+function EmergencyDetails({ profile }: { profile?: EmergencyProfile }) {
+  const { t } = useInterfaceLanguage();
+  if (!profile) return null;
+  const contact = [profile.emergencyContactName, profile.emergencyContactPhone]
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const rows = [
+    { label: 'Call in an emergency', value: contact.join(' · ') },
+    { label: 'Primary clinician', value: profile.primaryClinician.trim() },
+    { label: 'Critical notes', value: profile.emergencyNotes.trim() },
+  ].filter((row) => row.value);
+
+  return (
+    <div
+      className={`border-t border-gray-200 px-5 py-4 ${
+        rows.length === 0 ? 'print:hidden' : ''
+      }`}
+    >
+      {rows.length > 0 && (
+        <dl className="grid gap-3 sm:grid-cols-3">
+          {rows.map((row) => (
+            <div key={row.label} className="min-w-0">
+              <dt className="text-sm font-bold uppercase tracking-wide text-gray-700">
+                {t(row.label)}
+              </dt>
+              <dd className="mt-1 whitespace-pre-line break-words text-sm text-gray-900">
+                <bdi>{row.value}</bdi>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <Link
+        to={`${AppRoutes.Sharing}#sharing-emergency`}
+        className="text-primary-700 mt-1 inline-flex min-h-9 items-center text-sm font-semibold underline underline-offset-2 print:hidden"
+      >
+        {rows.length > 0
+          ? t('Edit emergency details')
+          : t('Add an emergency contact, blood type and critical notes')}
+      </Link>
+    </div>
   );
 }
 
@@ -474,7 +567,11 @@ function WalletSection({
   loading: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const overflowCount = Math.max(items.length - SCREEN_ROW_CAP, 0);
+  const { t } = useInterfaceLanguage();
+  // An allergy left behind a button is one a responder does not read.
+  const overflowCount = emphasis
+    ? 0
+    : Math.max(items.length - SCREEN_ROW_CAP, 0);
   const capped = overflowCount > 0 && !expanded;
 
   return (
@@ -484,7 +581,7 @@ function WalletSection({
           emphasis ? 'text-red-700' : 'text-gray-700'
         }`}
       >
-        {title}
+        <bdi>{title}</bdi>
       </h3>
       {loading ? (
         <p className="mt-2 text-sm text-gray-400">Loading…</p>
@@ -524,7 +621,12 @@ function WalletSection({
               onClick={() => setExpanded(!expanded)}
               className="mt-1.5 inline-flex min-h-9 items-center text-xs font-semibold text-primary-700 hover:text-primary-900 print:hidden"
             >
-              {expanded ? 'Show fewer' : `+${overflowCount} more`}
+              {expanded
+                ? t('Show fewer')
+                : t('and {count} more').replace(
+                    '{count}',
+                    String(overflowCount),
+                  )}
             </button>
           )}
         </>

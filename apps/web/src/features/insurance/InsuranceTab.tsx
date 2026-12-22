@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   BuildingOffice2Icon,
+  ChevronDownIcon,
   IdentificationIcon,
   PlusIcon,
   ShieldCheckIcon,
@@ -25,6 +26,7 @@ import { formatDisplayText } from '../../shared/utils/StyleUtils';
 import { ManualRecordActions } from '../manual-entry/ManualRecordActions';
 import { ManualRecordModal } from '../manual-entry/ManualRecordModal';
 import { ProvenancePanel } from '../provenance/ProvenancePanel';
+import { useMediaQuery } from '../../shared/hooks/useMediaQuery';
 import { useListViewParams } from '../../shared/hooks/useListViewParams';
 
 type CoverageDocument = ClinicalDocument<BundleEntry<Coverage>>;
@@ -75,9 +77,12 @@ export function InsuranceTab() {
     );
   }, [items, query]);
 
+  // Beside the list on a wide screen, inside the tapped plan on a phone —
+  // where the details used to change below the whole list, out of sight.
+  const sideBySide = useMediaQuery('(min-width: 1024px)');
   const selectedItem =
     filteredItems.find((item) => item.document.id === selectedId) ||
-    filteredItems[0];
+    (sideBySide ? filteredItems[0] : undefined);
 
   return (
     <AppPage
@@ -132,16 +137,33 @@ export function InsuranceTab() {
           ) : (
             <>
               <section className="space-y-3">
-                {filteredItems.map((item) => (
-                  <InsurancePlanCard
-                    key={item.document.id}
-                    item={item}
-                    selected={item.document.id === selectedItem?.document.id}
-                    onSelect={() => setSelectedId(item.document.id)}
-                  />
-                ))}
+                {filteredItems.map((item) => {
+                  const selected =
+                    item.document.id === selectedItem?.document.id;
+                  return (
+                    <div key={item.document.id} className="space-y-3">
+                      <InsurancePlanCard
+                        item={item}
+                        selected={selected}
+                        expanded={sideBySide ? undefined : selected}
+                        onSelect={() =>
+                          setSelectedId(
+                            selected && !sideBySide
+                              ? undefined
+                              : item.document.id,
+                          )
+                        }
+                      />
+                      {selected && !sideBySide && (
+                        <InsuranceDetails item={item} underCard />
+                      )}
+                    </div>
+                  );
+                })}
               </section>
-              {selectedItem && <InsuranceDetails item={selectedItem} />}
+              {sideBySide && selectedItem && (
+                <InsuranceDetails item={selectedItem} />
+              )}
             </>
           )}
         </div>
@@ -179,7 +201,7 @@ function InsuranceHeader({
       search={{
         query,
         onChange: setQuery,
-        placeholder: t('Search payer, member ID, type, or address'),
+        placeholder: t('Search insurance'),
       }}
       action={
         <RecordHeaderButton
@@ -195,16 +217,21 @@ function InsuranceHeader({
 function InsurancePlanCard({
   item,
   selected,
+  expanded,
   onSelect,
 }: {
   item: InsuranceItem;
   selected: boolean;
+  /** Phones only: whether this plan's details are open below it. */
+  expanded?: boolean;
   onSelect: () => void;
 }) {
+  const { t } = useInterfaceLanguage();
   return (
     <button
       type="button"
       onClick={onSelect}
+      aria-expanded={expanded}
       className={`w-full rounded-md bg-white p-4 text-start shadow-sm ring-1 transition ${
         selected
           ? 'ring-primary-600'
@@ -218,46 +245,67 @@ function InsurancePlanCard({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="truncate text-sm font-semibold text-gray-900">
-              {item.payer}
+              <bdi>{item.payer}</bdi>
             </h2>
             <InsuranceStateBadge state={item.state} />
           </div>
-          {/* Two columns at every width: four short facts stacked one per
-              row made each plan a screen tall on a phone. */}
-          <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
-            <Fact label="Member ID" value={item.subscriberId} />
-            <Fact label="Relationship" value={item.relationship} />
-            <Fact label="Type" value={item.type} />
-            {/* The end year is the whole point of the period, so this one wraps
-                instead of truncating ("Jun 30, 2…" told the user nothing). */}
-            <Fact label="Period" value={item.periodLabel} wrap />
-          </dl>
+          {/* The number a front desk asks for, and whether the plan still
+              counts. The rest is in the details this card opens. */}
+          {item.subscriberId && (
+            <p className="mt-1 break-words text-sm text-gray-900">
+              {t('Member ID')}{' '}
+              <bdi className="font-medium">{item.subscriberId}</bdi>
+            </p>
+          )}
+          <p className="mt-0.5 text-sm text-gray-600">
+            {[item.type, item.periodLabel].filter(Boolean).join(' · ')}
+          </p>
         </div>
+        {expanded !== undefined && (
+          <ChevronDownIcon
+            aria-hidden="true"
+            className={`h-5 w-5 shrink-0 text-gray-500 ${expanded ? 'rotate-180' : ''}`}
+          />
+        )}
       </div>
     </button>
   );
 }
 
-function InsuranceDetails({ item }: { item: InsuranceItem }) {
+function InsuranceDetails({
+  item,
+  underCard = false,
+}: {
+  item: InsuranceItem;
+  /** Opened below its own card, which already gives the name, status, member
+   * ID, type and period. */
+  underCard?: boolean;
+}) {
   const { t } = useInterfaceLanguage();
 
   return (
     <section className="space-y-4">
       <div className="rounded-md bg-white p-5 shadow-sm ring-1 ring-gray-200">
-        <div className="flex items-start gap-3">
-          <BuildingOffice2Icon className="mt-0.5 h-6 w-6 text-primary-700" />
-          <div>
-            <h2 className="text-lg font-semibold text-gray-900">
-              {item.payer}
-            </h2>
-            <p className="mt-1 text-sm text-gray-600">{item.periodLabel}</p>
+        {!underCard && (
+          <div className="flex items-start gap-3">
+            <BuildingOffice2Icon className="mt-0.5 h-6 w-6 text-primary-700" />
+            <div>
+              <h2 className="text-lg font-semibold text-gray-900">
+                <bdi>{item.payer}</bdi>
+              </h2>
+              <p className="mt-1 text-sm text-gray-600">{item.periodLabel}</p>
+            </div>
           </div>
-        </div>
-        <dl className="mt-5 grid gap-4 sm:grid-cols-2">
-          <Detail label="Status" value={formatDisplayText(item.state)} />
-          <Detail label="Member ID" value={item.subscriberId} />
+        )}
+        <dl className={`grid gap-4 sm:grid-cols-2 ${underCard ? '' : 'mt-5'}`}>
+          {!underCard && (
+            <>
+              <Detail label="Status" value={formatDisplayText(item.state)} />
+              <Detail label="Member ID" value={item.subscriberId} />
+              <Detail label="Plan type" value={item.type} />
+            </>
+          )}
           <Detail label="Relationship" value={item.relationship} />
-          <Detail label="Plan type" value={item.type} />
           <Detail label="Phone" value={item.phone} />
           <Detail label="Address" value={item.address} wide />
           <Detail label="Source" value={item.connection?.name} wide />
@@ -273,47 +321,23 @@ function InsuranceDetails({ item }: { item: InsuranceItem }) {
       </div>
 
       {item.sourceText && (
-        <div className="rounded-md bg-white p-5 shadow-sm ring-1 ring-gray-200">
-          <div className="flex items-center gap-2 text-sm font-semibold text-gray-900">
+        <details className="group rounded-md bg-white px-5 py-3 shadow-sm ring-1 ring-gray-200">
+          <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-gray-900 [&::-webkit-details-marker]:hidden">
             <IdentificationIcon className="h-5 w-5 text-primary-700" />
             {t('Extracted coverage text')}
-          </div>
-          <p className="mt-3 max-h-52 overflow-y-auto whitespace-pre-wrap text-sm leading-6 text-gray-700">
-            {item.sourceText}
+            <ChevronDownIcon
+              aria-hidden="true"
+              className="ms-auto h-5 w-5 text-gray-500 group-open:rotate-180"
+            />
+          </summary>
+          <p className="mt-2 max-h-52 overflow-y-auto whitespace-pre-wrap text-sm leading-6 text-gray-700">
+            <bdi>{item.sourceText}</bdi>
           </p>
-        </div>
+        </details>
       )}
 
       <ProvenancePanel document={item.document} connection={item.connection} />
     </section>
-  );
-}
-
-function Fact({
-  label,
-  value,
-  wrap,
-}: {
-  label: string;
-  value?: string;
-  /** Wrap onto extra lines rather than truncating (for values that lose their
-   * meaning when clipped, like a coverage period's end date). */
-  wrap?: boolean;
-}) {
-  if (!value) return null;
-  return (
-    <div>
-      <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">
-        {label}
-      </dt>
-      <dd
-        className={`mt-0.5 text-gray-900 ${
-          wrap ? 'whitespace-normal break-words' : 'truncate'
-        }`}
-      >
-        {value}
-      </dd>
-    </div>
   );
 }
 
@@ -344,7 +368,7 @@ function Detail({
     <div className={wide ? 'sm:col-span-2' : undefined}>
       <dt className="text-sm font-medium text-gray-500">{label}</dt>
       <dd className="mt-1 whitespace-pre-wrap text-sm text-gray-900">
-        {value}
+        <bdi>{value}</bdi>
       </dd>
     </div>
   );

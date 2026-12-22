@@ -30,6 +30,22 @@ export function ImagingItemCard({ item }: { item: ImagingItem }) {
   const canManageRecord = isManualRecord(item.document as ClinicalDocument);
   const thumbnailUrl = getInlineImageUrl(item.document as ClinicalDocument);
   const studyType = splitStudyType(item);
+  // What kind of picture, and of what. The title often says some of it
+  // already, so only what it leaves out is added.
+  const facts = [
+    item.modality,
+    item.bodySite,
+    item.laterality,
+    studyType.chip,
+    item.categories.includes('dental') && t('Dental'),
+    item.categories.includes('optometry') && t('Eye care'),
+  ].filter(
+    (fact, index, all): fact is string =>
+      Boolean(fact) &&
+      all.indexOf(fact) === index &&
+      !item.title.toLowerCase().includes(String(fact).toLowerCase()),
+  );
+  if (facts.length === 0) facts.push(resourceTypeLabel(item.type, 1));
 
   return (
     <>
@@ -55,49 +71,40 @@ export function ImagingItemCard({ item }: { item: ImagingItem }) {
               </div>
             )}
             <div className="min-w-0 flex-1">
-              <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
-                <h2 className="break-words text-base font-semibold text-gray-900">
-                  {item.title}
+              <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
+                <h2 className="break-words text-sm font-semibold text-gray-900">
+                  <bdi>{item.title}</bdi>
                 </h2>
-                <span className="shrink-0 text-sm text-gray-500">
+                <span className="shrink-0 text-xs text-gray-600">
                   {formatDate(item.date)}
                 </span>
               </div>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <Badge>{resourceTypeLabel(item.type, 1)}</Badge>
-                {item.modality && <Badge>{item.modality}</Badge>}
-                {item.bodySite && <Badge>{item.bodySite}</Badge>}
-                {item.laterality && <Badge>{item.laterality}</Badge>}
-                {studyType.chip && <Badge>{studyType.chip}</Badge>}
-                {item.attachmentType && (
-                  <Badge>{fileTypeLabel(item.attachmentType)}</Badge>
-                )}
-                {item.categories.includes('dental') && (
-                  <Badge>{t('Dental')}</Badge>
-                )}
-                {item.categories.includes('optometry') && (
-                  <Badge>{t('Eye care')}</Badge>
-                )}
-              </div>
+              <p className="mt-0.5 text-sm text-gray-600">
+                <bdi>{facts.join(' · ')}</bdi>
+              </p>
               {studyType.text && (
-                <p className="mt-2 line-clamp-2 text-sm text-gray-700">
+                <p className="mt-1 line-clamp-2 text-sm text-gray-700">
                   {studyType.text}
                 </p>
               )}
               {item.summary && (
-                <p className="mt-2 line-clamp-2 text-sm text-gray-700">
-                  {item.summary}
+                <p className="mt-1 line-clamp-2 text-sm text-gray-700">
+                  <bdi>{item.summary}</bdi>
                 </p>
               )}
               {item.findings.length > 0 && (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {item.findings.slice(0, 4).map((finding) => (
-                    <Badge key={`${finding.label}-${finding.value}`}>
-                      {finding.label}
-                      {finding.value ? `: ${finding.value}` : ''}
-                    </Badge>
-                  ))}
-                </div>
+                <p className="mt-1 line-clamp-2 text-sm text-gray-700">
+                  <bdi>
+                    {item.findings
+                      .slice(0, 4)
+                      .map((finding) =>
+                        [finding.label, finding.value]
+                          .filter(Boolean)
+                          .join(': '),
+                      )
+                      .join(' · ')}
+                  </bdi>
+                </p>
               )}
             </div>
           </div>
@@ -182,7 +189,7 @@ function ImagingRecordDetailsModal({
                   {label}
                 </dt>
                 <dd className="mt-1 break-words text-sm text-gray-900">
-                  {value}
+                  <bdi>{value}</bdi>
                 </dd>
               </div>
             ))}
@@ -191,7 +198,7 @@ function ImagingRecordDetailsModal({
             <div className="mt-4 rounded-md border border-gray-200 bg-white p-4">
               <h3 className="text-sm font-semibold text-gray-900">Summary</h3>
               <p className="mt-2 text-sm leading-6 text-gray-700">
-                {item.summary}
+                <bdi>{item.summary}</bdi>
               </p>
             </div>
           )}

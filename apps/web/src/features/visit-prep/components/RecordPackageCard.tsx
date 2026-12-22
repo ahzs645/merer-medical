@@ -1,7 +1,4 @@
-import {
-  DocumentArrowDownIcon,
-  LockClosedIcon,
-} from '@heroicons/react/24/outline';
+import { DocumentArrowDownIcon } from '@heroicons/react/24/outline';
 
 import { CheckboxField } from './CheckboxField';
 import { OtherDownloadDoors } from '../../../shared/components/OtherDownloadDoors';
@@ -34,16 +31,10 @@ export function RecordPackageCard({
 }) {
   const { t } = useInterfaceLanguage();
   return (
-    <div className="rounded-md bg-white p-4 shadow-sm ring-1 ring-gray-200">
-      <div className="flex items-center gap-2">
-        <LockClosedIcon className="h-5 w-5 text-primary-700" />
-        <h2 className="text-base font-semibold text-gray-900">
-          {t('Selected profile record package')}
-        </h2>
-      </div>
-      <p className="mt-2 text-sm text-gray-600">
+    <div>
+      <p className="text-sm text-gray-600">
         {t(
-          'Download this profile’s records and stored workflow notes as an .emrpkg file. The summary selections do not filter this package. Your visit purpose and questions are included in the summary downloads only.',
+          'A file with all of this person’s records, not only what you chose above. Your visit notes are in the summary, not in this file.',
         )}
       </p>
       <div className="mt-3 grid gap-2">

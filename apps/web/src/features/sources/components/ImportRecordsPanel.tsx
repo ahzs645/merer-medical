@@ -16,6 +16,7 @@ import {
   importEmrpkgToRxDb,
   inspectEmrpkg,
 } from '../../../services/emrpkg';
+import { Disclosure } from '../../../shared/components/Disclosure';
 import { ButtonLoadingSpinner } from '../../connections/components/ButtonLoadingSpinner';
 import { buildAddRecordPath } from '../../manual-entry/addRecordPath';
 import { Routes } from '../../../Routes';
@@ -102,6 +103,7 @@ export function ImportRecordsPanel({
   const [importMode, setImportMode] = useState<'merge' | 'replace'>('merge');
 
   const emrpkgImportRef = useRef<HTMLInputElement | null>(null);
+  const optionsRef = useRef<HTMLDetailsElement | null>(null);
   const jsonImportRef = useRef<HTMLInputElement | null>(null);
   const downloadRef = useRef<HTMLAnchorElement | null>(null);
   const [downloadUrl, setDownloadUrl] = useState('');
@@ -121,6 +123,7 @@ export function ImportRecordsPanel({
         const info = await inspectEmrpkg(bytes);
         const needsPassphrase = info.encrypted && info.kdf !== 'webauthn-prf';
         if (needsPassphrase && !passphrase) {
+          if (optionsRef.current) optionsRef.current.open = true;
           notify(
             'This package is encrypted. Enter a passphrase first.',
             'error',
@@ -177,7 +180,7 @@ export function ImportRecordsPanel({
       setDownloadName(`mere_export_${ts}${passphrase ? '.enc' : ''}.emrpkg`);
       setTimeout(() => downloadRef.current?.click(), 0);
       notify(
-        `Backup ready (${(bytes.byteLength / 1024 / 1024).toFixed(2)} MB)`,
+        `${passphrase ? 'Encrypted' : 'Unencrypted'} backup ready (${(bytes.byteLength / 1024 / 1024).toFixed(2)} MB)`,
         'success',
       );
     } catch (e) {
@@ -252,7 +255,7 @@ export function ImportRecordsPanel({
         <ActionCard
           icon={<DocumentArrowDownIcon />}
           title="Document or image"
-          description="Attach a report, image, or other file to a document record."
+          description="A report, photo or scan."
         >
           <Link
             to={buildAddRecordPath({ type: 'document', returnTo })}
@@ -264,7 +267,7 @@ export function ImportRecordsPanel({
         <ActionCard
           icon={<ArrowUpTrayIcon />}
           title="Device readings"
-          description="Import a FreeStyle Libre export as glucose readings."
+          description="Glucose readings from FreeStyle Libre."
         >
           <Link
             to={buildAddRecordPath({
@@ -279,10 +282,9 @@ export function ImportRecordsPanel({
         </ActionCard>
         <ActionCard
           icon={<ArrowUpTrayIcon />}
-          title="Import .emrpkg"
-          description="Restore a full record package exported from Mere. Supports passphrase or passkey encryption."
+          title="Record package"
+          description="A package or backup saved from this app (.emrpkg)."
         >
-          {!includeBackupExport ? packageOptions : null}
           <button
             type="button"
             disabled={busy}
@@ -291,12 +293,30 @@ export function ImportRecordsPanel({
           >
             Choose .emrpkg file
           </button>
+          {!includeBackupExport ? (
+            <Disclosure
+              ref={optionsRef}
+              className="mt-1"
+              title="Package options"
+              note={
+                importMode === 'replace' ? (
+                  <span className="font-semibold text-red-700">
+                    Replaces everything on this device
+                  </span>
+                ) : (
+                  'Passphrase, or replace everything'
+                )
+              }
+            >
+              {packageOptions}
+            </Disclosure>
+          ) : null}
         </ActionCard>
         {includeBackupExport ? (
           <ActionCard
             icon={<ArrowDownTrayIcon />}
             title="Export backup"
-            description="Download all of your records as a single .emrpkg file. Enter a passphrase above to encrypt it."
+            description="Download all of your records as a single .emrpkg file. Enter a passphrase above to encrypt it: without one, anyone who gets the file can read your records and use your saved portal sign-ins."
           >
             <button
               type="button"
@@ -304,25 +324,25 @@ export function ImportRecordsPanel({
               className={secondaryButtonClass}
               onClick={handleEmrpkgExport}
             >
-              Export backup
+              {passphrase ? 'Export encrypted' : 'Export unencrypted'}
             </button>
           </ActionCard>
         ) : null}
-        <ActionCard
-          icon={<DocumentArrowDownIcon />}
-          title="Import old JSON backup"
-          description="Import a legacy JSON export from an earlier version of the app."
-        >
-          <button
-            type="button"
-            disabled={busy}
-            className={secondaryButtonClass}
-            onClick={() => jsonImportRef.current?.click()}
-          >
-            Choose JSON file
-          </button>
-        </ActionCard>
       </div>
+      <Disclosure
+        className="mt-3"
+        title="Older backup (JSON)"
+        note="From an earlier version of the app"
+      >
+        <button
+          type="button"
+          disabled={busy}
+          className={`${secondaryButtonClass} sm:w-auto`}
+          onClick={() => jsonImportRef.current?.click()}
+        >
+          Choose JSON file
+        </button>
+      </Disclosure>
 
       <input
         ref={emrpkgImportRef}

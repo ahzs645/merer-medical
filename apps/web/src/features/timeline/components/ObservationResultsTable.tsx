@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Reading } from '../../../shared/components/Reading';
 import {
   ChevronDownIcon,
   ChevronUpDownIcon,
@@ -161,7 +162,7 @@ export function ObservationResultsTable({
 
   return (
     <div className="overflow-hidden rounded-md border border-gray-200">
-      <table className="min-w-full divide-y divide-gray-100 text-sm">
+      <table className="w-full divide-y divide-gray-100 text-sm">
         <thead className="bg-gray-50 text-start text-xs font-semibold uppercase tracking-wide text-gray-500">
           <tr>
             <th className="px-3 py-2">
@@ -190,20 +191,20 @@ export function ObservationResultsTable({
         <tbody className="divide-y divide-gray-100">
           {rows.map(({ item, reading }) => (
             <tr key={item.id} className={reading.abnormal ? 'bg-red-50' : ''}>
-              <td className="px-3 py-2 align-top font-medium text-gray-800">
-                {reading.name}
+              <td className="break-words px-3 py-2 align-top font-medium text-gray-800">
+                <bdi>{reading.name}</bdi>
               </td>
-              <td className="px-3 py-2 align-top">
+              <td className="break-words px-3 py-2 align-top">
                 <span
                   className={`font-semibold ${
                     reading.abnormal ? 'text-red-700' : 'text-gray-900'
                   }`}
                 >
-                  {reading.value || '—'}
+                  <Reading>{reading.value || '—'}</Reading>
                 </span>
                 {reading.interpretation && (
                   <span
-                    className={`ms-2 rounded px-1.5 py-0.5 text-xs font-medium ${
+                    className={`ms-2 inline-block rounded px-1.5 py-0.5 text-xs font-medium ${
                       reading.abnormal
                         ? 'bg-red-100 text-red-700'
                         : 'bg-gray-100 text-gray-600'
@@ -214,12 +215,12 @@ export function ObservationResultsTable({
                 )}
                 {reading.range && (
                   <div className="text-xs text-gray-500 sm:hidden">
-                    Range: {reading.range}
+                    Range: <Reading>{reading.range}</Reading>
                   </div>
                 )}
               </td>
               <td className="hidden px-3 py-2 align-top text-xs text-gray-500 sm:table-cell">
-                {reading.range || '—'}
+                <Reading>{reading.range || '—'}</Reading>
               </td>
             </tr>
           ))}

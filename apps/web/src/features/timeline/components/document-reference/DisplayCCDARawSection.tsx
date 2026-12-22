@@ -4,6 +4,8 @@ import DOMPurify from 'dompurify';
 import { useMemo } from 'react';
 import parse from 'html-react-parser';
 
+import { ReadableTables } from '../../../../shared/components/ReadableTables';
+
 export function DisplayCCDARawSection({
   title,
   content,
@@ -32,7 +34,7 @@ export function DisplayCCDARawSection({
           >
             <div className="flex w-full items-center justify-between">
               <span className="flex items-center gap-2">
-                {title}
+                <bdi>{title}</bdi>
                 {isMatched && (
                   <span className="text-xs bg-purple-600 text-white px-2 py-0.5 rounded-full">
                     Match
@@ -46,10 +48,10 @@ export function DisplayCCDARawSection({
               />
             </div>
           </Disclosure.Button>
-          <Disclosure.Panel className="m-4 text-sm text-gray-800 ">
-            <p className="p-2 sm:prose prose-sm overflow-x-auto [&_table]:table-auto [&_tr]:border-b [&_caption]:text-center">
+          <Disclosure.Panel className="my-4 min-w-0 text-sm text-gray-800 sm:mx-4">
+            <ReadableTables className="py-2 prose-sm sm:prose sm:max-w-full [&_table]:w-full [&_tr]:border-b [&_caption]:text-start">
               {sanitizedData}
-            </p>
+            </ReadableTables>
           </Disclosure.Panel>
         </>
       )}

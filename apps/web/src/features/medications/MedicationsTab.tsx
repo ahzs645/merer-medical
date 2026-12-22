@@ -1,5 +1,4 @@
 import { useId, useMemo, useState, type ReactNode } from 'react';
-import { AllergyIntolerance, BundleEntry, FhirResource } from 'fhir/r2';
 import {
   BeakerIcon,
   CheckCircleIcon,
@@ -15,22 +14,21 @@ import { Link } from 'react-router-dom';
 
 import { Routes as AppRoutes } from '../../Routes';
 import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvider';
-import { ClinicalDocument } from '../../models/clinical-document/ClinicalDocument.type';
 import { AppPage } from '../../shared/components/AppPage';
 import {
   RecordHeaderLink,
   RecordPageHeader,
 } from '../../shared/components/records/RecordPageHeader';
-import { isAllergyNegation } from '../../shared/utils/allergyNegation';
-import { getAllergyIntoleranceDisplayName } from '../../shared/utils/fhirAccessHelpers';
-import { getFhirResource } from '../../shared/utils/fhirResource';
 import {
   actionChipClass,
   ManualRecordActions,
   manualRecordActionRowClass,
 } from '../manual-entry/ManualRecordActions';
+import { currentAllergies } from './allergyCheck/currentAllergies';
+import { useAllergyCheck } from './allergyCheck/useAllergyCheck';
 import { useMedicationsData } from './hooks/useMedicationsData';
 import { useMedicationInteractions } from './hooks/useMedicationInteractions';
+import { MedicationSafetyCard } from './MedicationSafetyCard';
 import {
   type MedicationReconciliationState,
   type MedicationTimelineItem,
@@ -40,6 +38,8 @@ import {
   matchesMedicationFilter,
   type MedicationFilterId,
   type MedicationViewItem,
+  needsReconciliationReview,
+  reviewReason,
   sourceLabel,
 } from './medicationViewModel';
 import { useListViewParams } from '../../shared/hooks/useListViewParams';
@@ -82,6 +82,8 @@ export function MedicationsTab() {
   const { allergies, filteredItems, items, status, supplementItems } =
     useMedicationsData({ query, selectedFilter });
   const medicationInteractions = useMedicationInteractions(items);
+  const allergyCheck = useAllergyCheck(allergies, items);
+  const allergyList = useMemo(() => currentAllergies(allergies), [allergies]);
 
   const counts = useMemo(() => {
     return FILTERS.reduce(
@@ -104,12 +106,11 @@ export function MedicationsTab() {
           // ("planned therapy, stopped medications, supplements…") a few
           // pixels above the chips themselves, and cost three lines on a phone
           // to do it. Say what the page is instead; the chips say the rest.
-          description="Prescriptions and supplements reconciled across your sources, checked against your allergies and for interactions."
+          description="Prescriptions and supplements from all your sources, with your allergies alongside."
           search={{
             query,
             onChange: setQuery,
-            placeholder:
-              'Search medication, condition, source, status, or supplement ingredient',
+            placeholder: 'Search medications',
             label: 'Search medications',
           }}
           // One action, so it can be the plus alone on a phone and still sit
@@ -144,18 +145,22 @@ export function MedicationsTab() {
             <EmptyMedicationsState />
           ) : (
             <>
-              {/* Search and the group filters live in the banner now, with
-                  every other record tab's. */}
-              <AllergySafetyPanel allergies={allergies} />
-              <MedicationInteractionPanel {...medicationInteractions} />
+              <MedicationSafetyCard
+                {...allergyList}
+                allergyCheck={allergyCheck}
+                interactions={medicationInteractions}
+              />
 
-              {supplementItems.length > 0 && (
+              {/* Each supplement's own details list these too, so they stay
+                  out of the way until someone asks for supplements. */}
+              {selectedFilter === 'supplements' && (
                 <SupplementsPanel items={supplementItems} />
               )}
 
               <MedicationSection
                 title={sectionTitle(selectedFilter)}
                 items={filteredItems}
+                searching={query.trim().length > 0}
               />
             </>
           )}
@@ -189,223 +194,6 @@ function EmptyMedicationsState() {
         {t('Add medication')}
       </Link>
     </div>
-  );
-}
-
-function AllergySafetyPanel({ allergies }: { allergies: ClinicalDocument[] }) {
-  if (allergies.length === 0) return null;
-
-  const activeAllergies = allergies
-    .map((doc) => {
-      const resource = getFhirResource<AllergyIntolerance & FhirResource>(
-        doc as ClinicalDocument<BundleEntry<AllergyIntolerance>>,
-      );
-      const status =
-        (resource as any)?.clinicalStatus?.text ||
-        (resource as any)?.status ||
-        'active';
-      const name =
-        getAllergyIntoleranceDisplayName(doc) ||
-        (resource as any)?.code?.text ||
-        doc.metadata?.display_name ||
-        'Allergy';
-      return {
-        id: doc.id,
-        name,
-        status,
-        // "No Known Allergies" / "Not on File" are statements about the list,
-        // not allergens. Chipping them next to PENICILLIN reads as five more
-        // things the patient reacts to, which is the opposite of what they say.
-        isNegation: isAllergyNegation(
-          (resource as unknown as Record<string, unknown>) ?? {},
-          name,
-        ),
-        reaction: ((resource as any)?.reaction || [])
-          .map((reaction: any) =>
-            [
-              reaction.manifestation?.[0]?.text,
-              reaction.severity,
-              reaction.description,
-            ]
-              .filter(Boolean)
-              .join(' - '),
-          )
-          .filter(Boolean)
-          .join('; '),
-      };
-    })
-    .filter(
-      (item) =>
-        !['inactive', 'resolved', 'entered-in-error'].includes(
-          item.status.toLowerCase(),
-        ),
-    );
-
-  if (activeAllergies.length === 0) return null;
-
-  const allergens = activeAllergies.filter((item) => !item.isNegation);
-  const negationCount = activeAllergies.length - allergens.length;
-
-  return (
-    // A strip, not a second Allergies page. What this screen owes the reader is
-    // "here is what you react to, before you prescribe" — the names and the
-    // reactions. Managing the list, including the records that state there is
-    // no allergy, belongs on the page that owns allergies, one tap away.
-    <section
-      aria-labelledby="allergy-safety-heading"
-      className="rounded-md bg-amber-50/60 px-3 py-2.5 ring-1 ring-amber-200"
-    >
-      {/* Centred, not baseline-aligned: the heading is an icon and a label in
-          an inline-flex, whose baseline is the icon's bottom edge, so on one
-          line "ALLERGIES" rode high and "All allergies" — padded to 44px —
-          sat low. The link keeps a 44px tap area, drawn by an invisible
-          pseudo-element so it no longer makes the strip twice as tall. */}
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <h2
-          id="allergy-safety-heading"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-amber-900"
-        >
-          <ExclamationTriangleIcon className="h-4 w-4 shrink-0 text-amber-600" />
-          Allergies
-        </h2>
-        {allergens.length > 0 ? (
-          <p className="min-w-0 text-sm text-gray-800">
-            {allergens.map((allergy, index) => (
-              <span key={allergy.id}>
-                {index > 0 && <span className="text-amber-700"> · </span>}
-                <span className="font-medium">{allergy.name}</span>
-                {allergy.reaction ? (
-                  <span className="text-gray-600"> ({allergy.reaction})</span>
-                ) : null}
-              </span>
-            ))}
-          </p>
-        ) : (
-          <p className="text-sm text-gray-800">
-            None recorded — your sources sent only &ldquo;no known
-            allergy&rdquo; statements.
-          </p>
-        )}
-        {/* The strip names every active allergen, so a link to "all
-            allergies" led to the same list. It stays only when something was
-            left out: the "no known allergy" records. */}
-        {negationCount > 0 && (
-          <Link
-            to={AppRoutes.Allergies}
-            className="relative ms-auto text-sm font-medium text-primary-700 underline after:absolute after:-inset-x-2 after:-inset-y-3 after:content-['']"
-          >
-            {`+${negationCount} “none” ${negationCount === 1 ? 'record' : 'records'}`}
-          </Link>
-        )}
-      </div>
-    </section>
-  );
-}
-
-function MedicationInteractionPanel({
-  bundleStatus,
-  enabled,
-  error,
-  interactions,
-  status,
-}: ReturnType<typeof useMedicationInteractions>) {
-  if (!enabled) return null;
-
-  return (
-    <section className="rounded-md bg-white p-4 shadow-sm ring-1 ring-amber-200">
-      <div className="flex items-center gap-2">
-        <ShieldCheckIcon className="h-5 w-5 text-amber-700" />
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-700">
-          DDInter medication interaction plugin
-        </h2>
-        <Badge tone={bundleReadinessTone(bundleStatus.readiness)}>
-          {humanize(bundleStatus.readiness || 'unknown')}
-        </Badge>
-      </div>
-      {status === 'error' ? (
-        <p className="mt-2 text-sm text-red-700">
-          Interaction check failed: {error || 'unknown error'}
-        </p>
-      ) : !bundleStatus.installed ? (
-        <p className="mt-2 text-sm text-gray-600">
-          The plugin is enabled, but no DDInter CSV bundle is installed. Import
-          or sync the DDInter CSV files in Settings to run local interaction
-          checks.
-        </p>
-      ) : (
-        <>
-          <p className="mt-2 text-sm text-gray-600">
-            Checked against {bundleStatus.recordCount.toLocaleString()} local
-            DDInter records
-            {bundleStatus.updatedAt
-              ? ` last updated ${formatDate(bundleStatus.updatedAt)}`
-              : ''}
-            . RxNorm is used first to expand medication names when available.
-            Results are informational and should be verified by a clinician or
-            pharmacist.
-          </p>
-          <p className="mt-1 text-xs text-gray-500">
-            Source: {bundleStatus.sourceVersion || 'DDInter'} ·{' '}
-            {bundleStatus.fileCount || 0} CSV files ·{' '}
-            {bundleStatus.license || 'DDInter source terms apply'}
-          </p>
-          {bundleStatus.readiness === 'stale' && (
-            <p className="mt-2 text-sm text-amber-700">
-              This DDInter bundle may be stale. Sync the plugin in Settings
-              before relying on the current review.
-            </p>
-          )}
-          {status === 'loading' ? (
-            <p className="mt-3 text-sm text-gray-600">
-              Checking medication pairs...
-            </p>
-          ) : interactions.length === 0 ? (
-            <p className="mt-3 text-sm text-gray-600">
-              No DDInter matches found for the current medication list. This
-              only means no match was found in the installed bundle; it does not
-              mean the combination is safe or interaction-free.
-            </p>
-          ) : (
-            <div className="mt-3 grid gap-2">
-              {interactions.slice(0, 10).map((interaction) => (
-                <div
-                  key={interaction.id}
-                  className="rounded-md border border-amber-200 bg-amber-50 p-3"
-                >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge tone={interactionSeverityTone(interaction.severity)}>
-                      {humanize(interaction.severity)}
-                    </Badge>
-                    <p className="text-sm font-semibold text-gray-900">
-                      {interaction.drugs.join(' + ')}
-                    </p>
-                  </div>
-                  {interaction.description && (
-                    <p className="mt-2 text-sm text-gray-700">
-                      {interaction.description}
-                    </p>
-                  )}
-                  {interaction.management && (
-                    <p className="mt-1 text-sm text-gray-700">
-                      Management: {interaction.management}
-                    </p>
-                  )}
-                  {interaction.provenance && (
-                    <p className="mt-2 text-xs text-gray-500">
-                      Match: {interaction.provenance.matchStrategy}; DDInter
-                      IDs:{' '}
-                      {interaction.provenance.ddinterIds
-                        ?.filter(Boolean)
-                        .join(' + ') || 'not provided'}
-                    </p>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </>
-      )}
-    </section>
   );
 }
 
@@ -453,9 +241,11 @@ function SupplementsPanel({ items }: { items: MedicationViewItem[] }) {
 function MedicationSection({
   title,
   items,
+  searching,
 }: {
   title: string;
   items: MedicationViewItem[];
+  searching: boolean;
 }) {
   if (items.length === 0) {
     return (
@@ -467,14 +257,16 @@ function MedicationSection({
 
   return (
     <section>
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-700">
-          {title}
-        </h2>
-        <span className="text-sm text-gray-500">
+      {/* The selected chip in the banner already shows this name and count.
+          Only a search changes the number, so only then is it drawn. */}
+      <h2 className="sr-only">
+        <bdi>{title}</bdi>
+      </h2>
+      {searching && (
+        <p className="mb-2 text-sm text-gray-600">
           {items.length} {items.length === 1 ? 'record' : 'records'}
-        </span>
-      </div>
+        </p>
+      )}
       <div className="grid gap-3">
         {items.map((item) => (
           <MedicationCard key={item.id} item={item} />
@@ -488,13 +280,21 @@ function MedicationCard({ item }: { item: MedicationViewItem }) {
   const { t } = useInterfaceLanguage();
   const [isExpanded, setIsExpanded] = useState(false);
   const detailsId = useId();
-  // On a phone the four labelled fields stacked one per row, then Why, then
-  // Source: a single medication ran past a screen, and a list of seventy-three
-  // became something to scroll rather than read. Collapsed, a phone card is
-  // the name, the chips, and the one line a person scans for — how much, how
-  // often. Desktop has the width to show the fields at a glance, so only the
-  // history and record details wait behind the toggle there.
+  // Closed, a card is the name, whether it is being taken, and the line a
+  // person scans for: how much, how often. The rest waits behind Details at
+  // every width. A wide screen used to print all of it, on every card.
   const summary = [item.dose, item.frequency].filter(Boolean).join(' · ');
+  const cardDate =
+    item.status === 'stopped' && item.stopDate
+      ? { label: 'Stopped', date: item.stopDate }
+      : item.startDate
+        ? {
+            label: item.status === 'intended' ? 'Planned' : 'Started',
+            date: item.startDate,
+          }
+        : item.stopDate
+          ? { label: 'Stopped', date: item.stopDate }
+          : undefined;
   const showAdherence = Boolean(item.adherence && item.adherence !== 'unknown');
   const hasFields = Boolean(
     item.dose || item.frequency || item.route || showAdherence,
@@ -505,34 +305,42 @@ function MedicationCard({ item }: { item: MedicationViewItem }) {
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
         <div className="min-w-0">
           <h3 className="break-words text-base font-semibold text-gray-900">
-            {item.name}
+            <bdi>{item.name}</bdi>
           </h3>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <Badge tone={statusTone(item.status)}>
               {humanize(item.status)}
             </Badge>
-            <Badge>{humanize(item.category || item.resourceType)}</Badge>
-            <ReconciliationBadge state={item.reconciliationState} />
+            {/* When a sentence below says what is wrong, the chip only said
+                "Needs review" first. */}
+            {!needsReconciliationReview(item) && (
+              <ReconciliationBadge state={item.reconciliationState} />
+            )}
           </div>
+          {needsReconciliationReview(item) && (
+            <p className="mt-2 text-sm text-gray-700">
+              {t(reviewReason(item))}
+            </p>
+          )}
         </div>
         {/* A bare date did not say what happened on it. */}
-        {(item.startDate || item.stopDate) && (
+        {cardDate && (
           <div className="shrink-0 text-xs text-gray-500 sm:text-end">
-            {t(item.startDate ? 'Started' : 'Stopped')}{' '}
+            {t(cardDate.label)}{' '}
             <span className="text-sm text-gray-700 sm:block">
-              {formatDate(item.startDate || item.stopDate)}
+              {formatDate(cardDate.date)}
             </span>
           </div>
         )}
       </div>
 
       {summary && !isExpanded && (
-        <p className="mt-3 line-clamp-2 break-words text-sm text-gray-800 sm:hidden">
-          {summary}
+        <p className="mt-3 line-clamp-2 break-words text-sm text-gray-800">
+          <bdi>{summary}</bdi>
         </p>
       )}
 
-      <div id={detailsId} className={isExpanded ? 'block' : 'hidden sm:block'}>
+      <div id={detailsId} hidden={!isExpanded}>
         {hasFields && (
           <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {item.dose && <Detail label="Dose" value={item.dose} />}
@@ -655,9 +463,15 @@ function DetailPanel({ item }: { item: MedicationViewItem }) {
     <div className="rounded-md border border-gray-200 bg-gray-50 p-3">
       <h4 className="text-sm font-semibold text-gray-900">Record details</h4>
       <dl className="mt-3 grid gap-3">
-        {item.startDate && <Detail label="Start date" value={item.startDate} />}
-        {item.stopDate && <Detail label="Stop date" value={item.stopDate} />}
-        <Detail label="FHIR resource" value={humanize(item.resourceType)} />
+        {item.startDate && (
+          <Detail label="Start date" value={formatDate(item.startDate)} />
+        )}
+        {item.stopDate && (
+          <Detail label="Stop date" value={formatDate(item.stopDate)} />
+        )}
+        {item.category !== 'unknown' && (
+          <Detail label="Type" value={humanize(item.category)} />
+        )}
       </dl>
       {item.nutritionFacts.length > 0 && (
         <div className="mt-4">
@@ -688,7 +502,9 @@ function Detail({ label, value }: { label: string; value: string }) {
       <dt className="text-xs font-semibold uppercase tracking-wide text-gray-500">
         {label}
       </dt>
-      <dd className="mt-1 break-words text-sm text-gray-900">{value}</dd>
+      <dd className="mt-1 break-words text-sm text-gray-900">
+        <bdi>{value}</bdi>
+      </dd>
     </div>
   );
 }
@@ -696,7 +512,8 @@ function Detail({ label, value }: { label: string; value: string }) {
 function InlineFact({ label, value }: { label: string; value: string }) {
   return (
     <p>
-      <span className="font-semibold text-gray-900">{label}:</span> {value}
+      <span className="font-semibold text-gray-900">{label}:</span>{' '}
+      <bdi>{value}</bdi>
     </p>
   );
 }
@@ -753,24 +570,6 @@ function statusTone(status: string): 'gray' | 'green' | 'yellow' | 'red' {
   if (status === 'active') return 'green';
   if (['intended', 'on-hold', 'unknown'].includes(status)) return 'yellow';
   if (['stopped', 'entered-in-error'].includes(status)) return 'red';
-  return 'gray';
-}
-
-function interactionSeverityTone(
-  severity: string,
-): 'gray' | 'green' | 'amber' | 'red' {
-  if (severity === 'contraindicated') return 'red';
-  if (severity === 'major') return 'red';
-  if (severity === 'moderate') return 'amber';
-  if (severity === 'minor') return 'green';
-  return 'gray';
-}
-
-function bundleReadinessTone(
-  readiness?: string,
-): 'gray' | 'green' | 'amber' | 'red' {
-  if (readiness === 'installed') return 'green';
-  if (readiness === 'stale') return 'amber';
   return 'gray';
 }
 

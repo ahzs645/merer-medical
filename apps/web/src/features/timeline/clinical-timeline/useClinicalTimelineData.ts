@@ -1,3 +1,6 @@
+import { labResultFlag } from '../../labs/utils/labFlag';
+import type { LabDocument } from '../../labs/types';
+import { getReferenceRangeDisplay } from '../utils/fhirpathParsers';
 import { useEffect, useState } from 'react';
 
 import { useRxDb } from '../../../app/providers/RxDbProvider';
@@ -194,6 +197,7 @@ function pushSeriesLane(
   refLow: number | undefined,
   refHigh: number | undefined,
   amended: boolean,
+  range: string | undefined,
 ) {
   const builder = getBuilder(map, key, title, category);
   if (unit && !builder.unit) builder.unit = unit;
@@ -207,6 +211,7 @@ function pushSeriesLane(
     display: unit ? `${value} ${unit}` : `${value}`,
     abnormal,
     amended: amended || undefined,
+    range,
   });
 }
 
@@ -401,6 +406,7 @@ export function useClinicalTimelineData(): ClinicalTimelineData {
               undefined,
               undefined,
               amended,
+              undefined,
             );
           }
           if (diastolic?.value !== undefined) {
@@ -416,6 +422,7 @@ export function useClinicalTimelineData(): ClinicalTimelineData {
               undefined,
               undefined,
               amended,
+              undefined,
             );
           }
           continue;
@@ -435,7 +442,10 @@ export function useClinicalTimelineData(): ClinicalTimelineData {
         const value = resource.valueQuantity?.value;
         if (value === undefined) continue;
         const unit = resource.valueQuantity?.unit;
-        const abnormal = isAbnormal(resource, value, refLow, refHigh);
+        // The same rule the labs table uses, so one result has one status.
+        const abnormal = vital
+          ? isAbnormal(resource, value, refLow, refHigh)
+          : !['normal', 'unknown'].includes(labResultFlag(d as LabDocument));
         pushSeriesLane(
           vital ? vitalMap : labMap,
           key,
@@ -448,6 +458,7 @@ export function useClinicalTimelineData(): ClinicalTimelineData {
           refLow,
           refHigh,
           amended,
+          getReferenceRangeDisplay(d as LabDocument),
         );
       }
 

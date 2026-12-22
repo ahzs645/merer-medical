@@ -180,13 +180,12 @@ function inferKind(
 
 function inferLaterality(text: string): EyeLaterality | undefined {
   const normalized = text.toUpperCase();
-  if (/\bOU\b/.test(normalized)) return 'OU';
-  if (/\bOD\b/.test(normalized) || /\bRIGHT EYE\b/.test(normalized)) {
-    return 'OD';
-  }
-  if (/\bOS\b/.test(normalized) || /\bLEFT EYE\b/.test(normalized)) {
-    return 'OS';
-  }
+  const right = /\b(OD|RIGHT EYE)\b/.test(normalized);
+  const left = /\b(OS|LEFT EYE)\b/.test(normalized);
+  // A record naming both, "OCT RNFL metrics OD/OS", is about both.
+  if (/\b(OU|BOTH EYES)\b/.test(normalized) || (right && left)) return 'OU';
+  if (right) return 'OD';
+  if (left) return 'OS';
   return undefined;
 }
 

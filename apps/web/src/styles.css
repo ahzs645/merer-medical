@@ -2,6 +2,18 @@
 @tailwind base;
 @tailwind utilities;
 
+@layer components {
+  /**
+   * The one reading column. Its start edge is the title's, which sits in a
+   * centred 80rem row; pages centred a column of their own, at four widths, so
+   * the text under a title began somewhere different on every page.
+   */
+  .page-column {
+    max-width: 56rem;
+    margin-inline-start: max(0px, calc((100% - 80rem) / 2));
+  }
+}
+
 @layer utilities {
   .scrollbar-hide {
     -ms-overflow-style: none;
@@ -200,6 +212,73 @@ html {
   overscroll-behavior-y: none;
 }
 
+/*
+ * Ctrl+P on any page prints all of it.
+ *
+ * The app is one window tall and scrolls inside itself, so a printer saw a
+ * single screen: a list of two hundred results came out as one page and the
+ * rest was dropped without a word. On paper every box is as tall as what it
+ * holds, and the controls that only work on a screen are left off.
+ */
+@media print {
+  html,
+  body,
+  #root,
+  .mobile-full-height,
+  main,
+  main [class*='h-full'],
+  main [class*='h-screen'],
+  main [class*='max-h-'] {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+  }
+
+  html,
+  body,
+  #root,
+  .mobile-full-height,
+  main,
+  main [class*='overflow-']:not(.truncate) {
+    overflow: visible !important;
+  }
+
+  /* A flex or grid row does not split over a page break in every browser. */
+  .mobile-full-height {
+    display: block !important;
+  }
+
+  main {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  main article,
+  main li,
+  main tr,
+  main img,
+  main svg {
+    break-inside: avoid;
+  }
+
+  main h1,
+  main h2,
+  main h3 {
+    break-after: avoid;
+  }
+
+  main [aria-haspopup='menu'],
+  main [data-print='hide'],
+  main .fixed {
+    display: none !important;
+  }
+
+  /* Whatever a phone or a scroll had slid away is on the paper. */
+  main .hide-on-scroll {
+    display: block !important;
+  }
+}
+
 /* Visit summaries print outside the viewport-sized application shell. */
 @media print {
   html.visit-prep-print-view,
@@ -372,4 +451,85 @@ html {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* A heading lines up with the values under it. Browsers centre it, and
+   `text-start` on the row does not change that. */
+@layer base {
+  th {
+    text-align: start;
+  }
+}
+
+/* Tables from outside the app: see ReadableTables.tsx. */
+.readable-tables {
+  /* The shade at an edge is covered by the white strip at each end, so it
+     shows only on the side that still has something to scroll to. */
+  background:
+    linear-gradient(to right, var(--surface, #fff) 30%, transparent) left /
+      2.5rem 100% local,
+    linear-gradient(to left, var(--surface, #fff) 30%, transparent) right /
+      2.5rem 100% local,
+    linear-gradient(to right, rgb(0 0 0 / 0.16), transparent) left / 0.75rem
+      100% scroll,
+    linear-gradient(to left, rgb(0 0 0 / 0.16), transparent) right / 0.75rem
+      100% scroll;
+  background-repeat: no-repeat;
+}
+
+/* Scroll before breaking words into single letters. */
+.readable-tables :is(th, td) {
+  min-width: 4.5rem;
+  overflow-wrap: break-word;
+}
+
+.readable-tables table[data-stacked],
+.readable-tables table[data-stacked] > :is(thead, tbody, caption),
+.readable-tables table[data-stacked] > * > tr {
+  display: block;
+  width: 100%;
+}
+
+.readable-tables
+  table[data-stacked]
+  > *
+  > tr:first-child:has(> [role='columnheader']) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.readable-tables table[data-stacked] > * > tr {
+  padding-block: 0.5rem;
+}
+
+.readable-tables table[data-stacked] > * > tr > [role='cell'] {
+  display: flow-root;
+  width: 100%;
+  min-width: 0;
+  padding: 0.125rem 0;
+  padding-inline-start: 40%;
+  text-align: start;
+  font-weight: 400;
+}
+
+.readable-tables table[data-stacked] > * > tr > [role='cell']:first-child {
+  font-weight: 600;
+}
+
+/* The heading sits in the space the padding leaves: 40% of the cell is two
+   thirds of the 60% its text has. */
+.readable-tables table[data-stacked] > * > tr > [data-label]::before {
+  content: attr(data-label);
+  float: inline-start;
+  width: 62%;
+  margin-inline-start: -66.667%;
+  color: #4b5563;
+  font-weight: 400;
+}
+
+.readable-tables table[data-stacked] > * > tr > [data-empty]::after {
+  content: '–';
 }

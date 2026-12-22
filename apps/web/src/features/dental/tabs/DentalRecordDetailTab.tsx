@@ -63,11 +63,16 @@ export function DentalRecordDetailTab() {
 
   const facts: [string, string | undefined][] = [
     ['Date', formatRecordDate(record.date, '') || undefined],
-    ['Status', details.dentalStatus || statusWord(record)],
+    [
+      'Status',
+      details.dentalStatus || details.orthoStatus || statusWord(record),
+    ],
     [
       'Surfaces',
       record.surfaces.length ? record.surfaces.join(', ') : undefined,
     ],
+    ['Arch', details.orthoArch || details.dentalArch],
+    ['Dentition', details.dentition],
     ['Provider', details.dentalProvider],
     ['Location', details.dentalLocation],
     ['Procedure code', details.procedureCode],
@@ -75,6 +80,7 @@ export function DentalRecordDetailTab() {
     ['Fee', details.estimatedCost],
     ['Insurance estimate', details.insuranceEstimate],
     ['Patient portion', details.patientPortion],
+    ['Signature', details.signatureStatus],
     ['Planned items', details.treatmentPlanItems],
     [
       'Next due',
@@ -91,6 +97,7 @@ export function DentalRecordDetailTab() {
     ],
     ['Phase', details.orthoPhase],
     ['Appliance', details.orthoAppliance],
+    ['Molar class', details.molarClass],
     [
       'Aligner',
       details.alignerCurrent && details.alignerTotal
@@ -118,7 +125,7 @@ export function DentalRecordDetailTab() {
               {t(KIND_LABELS[record.kind])}
             </p>
             <h2 className="text-lg font-semibold text-gray-900">
-              {record.title}
+              <bdi>{record.title}</bdi>
             </h2>
           </div>
           <LevelBadge level={level} />
@@ -170,7 +177,7 @@ export function DentalRecordDetailTab() {
               {t('Notes')}
             </h3>
             <p className="mt-1 whitespace-pre-line text-sm leading-6 text-gray-800">
-              {record.summary}
+              <bdi>{record.summary}</bdi>
             </p>
           </div>
         )}

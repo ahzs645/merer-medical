@@ -14,6 +14,7 @@ const flagStyles = {
   high: 'bg-red-50 text-red-700 ring-red-200',
   abnormal: 'bg-amber-50 text-amber-700 ring-amber-200',
   borderline: 'bg-amber-50 text-amber-700 ring-amber-200',
+  unknown: 'bg-gray-50 text-gray-700 ring-gray-200',
   identity: 'bg-gray-50 text-gray-700 ring-gray-200',
 };
 
@@ -110,7 +111,7 @@ function InfoTile({
         {title}
       </div>
       <div className="mt-2 break-words text-sm font-semibold text-gray-900">
-        {value}
+        <bdi>{value}</bdi>
       </div>
       {detail ? (
         <div className="mt-1 text-xs text-gray-600">{detail}</div>

@@ -204,4 +204,34 @@ describe('fetchRecords', () => {
         .map((record) => record.data_record.resource_type),
     ).toEqual(['observation']);
   });
+
+  it('finds a record whose name is only in its code', async () => {
+    const allergy = createSearchableDocument(
+      userId,
+      '2026-01-15T10:00:00Z',
+      'allergyintolerance',
+      '',
+    );
+    delete allergy.metadata!.display_name;
+    allergy.data_record.raw = {
+      resource: {
+        resourceType: 'AllergyIntolerance',
+        substance: { coding: [{ display: 'Penicillin G' }] },
+      },
+    } as typeof allergy.data_record.raw;
+    await db.clinical_documents.bulkInsert([
+      allergy,
+      createSearchableDocument(
+        userId,
+        '2026-01-16T10:00:00Z',
+        'condition',
+        'Asthma',
+      ),
+    ]);
+
+    const found = Object.values(
+      await fetchRecords(db, userId, 'penicillin'),
+    ).flat();
+    expect(found.map((record) => record.id)).toEqual([allergy.id]);
+  });
 });

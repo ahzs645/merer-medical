@@ -127,7 +127,7 @@ export function LabsTab() {
           count={
             <>
               <span>Reference: {referenceOverlayLabels[referenceMode]}</span>
-              {groupedLabs.length > 0 && (
+              {filteredGroups.length < groupedLabs.length && (
                 <span className="hidden sm:inline short:hidden">
                   {' · '}
                   {filteredGroups.length} of {groupedLabs.length} lab tests
@@ -178,7 +178,7 @@ export function LabsTab() {
       }
     >
       {status === 'success' && labs.length === 0 ? (
-        <EmptyRecordsPlaceholder />
+        <EmptyRecordsPlaceholder addRecordTo={ADD_LAB_PATH} />
       ) : (
         <div
           id={LABS_SCROLL_CONTAINER_ID}
@@ -201,7 +201,6 @@ export function LabsTab() {
                       groups={section.groups}
                       reportsByObservationId={reportsByObservationId}
                       title={section.title}
-                      description={section.description}
                       referenceMode={referenceMode}
                       referenceContext={referenceContext}
                     />

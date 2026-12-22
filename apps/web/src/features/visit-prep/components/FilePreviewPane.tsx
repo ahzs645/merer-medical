@@ -1,14 +1,6 @@
 import { PreviewFile } from '../types';
 
-export function FilePreviewPane({ file }: { file: PreviewFile | null }) {
-  if (!file) {
-    return (
-      <div className="flex h-[520px] items-center justify-center rounded-md border border-gray-200 bg-gray-50 p-6 text-center text-sm text-gray-500">
-        Select a PDF, image, text, Markdown, CSV, or JSON file to preview.
-      </div>
-    );
-  }
-
+export function FilePreviewPane({ file }: { file: PreviewFile }) {
   if (file.previewType === 'pdf') {
     return (
       <object

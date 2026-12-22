@@ -38,11 +38,13 @@ import { isDemoMode } from '../utils/demoMode';
 import { useRouteAnnouncement } from '../hooks/useRouteAnnouncement';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import { SharedPackagePanel } from '../../features/sources/components/SharedPackagePanel';
+import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvider';
 import { useCloseOnBack } from '../hooks/useCloseOnBack';
 import { useSoftKeyboardOpen } from '../hooks/useSoftKeyboardOpen';
 import { useHideChromeOnScroll } from '../hooks/useHideChromeOnScroll';
 import { SHORT_VIEWPORT_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { useWindowFileDrop } from '../hooks/useWindowFileDrop';
+import { OverlayTransitionChild } from './OverlayTransitionChild';
 
 /**
  * Suspense fallback for a route whose chunk hasn't arrived yet.
@@ -383,6 +385,7 @@ function PhoneTopBar({
   onOpenSearch: () => void;
 }) {
   const back = useTopBarBackLink();
+  const { t } = useInterfaceLanguage();
 
   return (
     <div className="hide-when-typing hide-on-scroll flex shrink-0 items-center gap-2 border-b border-gray-200 bg-white px-3 py-1 print:hidden md:hidden">
@@ -420,7 +423,9 @@ function PhoneTopBar({
               aria-hidden="true"
             />
             <span className="min-w-0 flex-1">
-              <span className="block text-xs text-gray-600">Records for</span>
+              <span className="block text-xs text-gray-600">
+                {t('Records for')}
+              </span>
               <span
                 title={userName}
                 className="line-clamp-2 break-words text-sm font-semibold leading-tight"
@@ -585,7 +590,7 @@ export function MobileMoreButton({
           className="fixed inset-0 z-dialog motion-reduce:!duration-0 md:hidden"
           onClose={setOpen}
         >
-          <Transition.Child
+          <OverlayTransitionChild
             as={Fragment}
             enter="transition-opacity ease-out duration-200 motion-reduce:transition-none motion-reduce:!duration-0"
             enterFrom="opacity-0"
@@ -595,7 +600,7 @@ export function MobileMoreButton({
             leaveTo="opacity-0"
           >
             <div className="fixed inset-0 bg-black/30" />
-          </Transition.Child>
+          </OverlayTransitionChild>
 
           <div className="fixed inset-x-0 bottom-0 z-dialog">
             {/* The sheet already slid up; it was just doing it on `transition:
@@ -605,7 +610,7 @@ export function MobileMoreButton({
                 Zero duration must override the global 0.01ms !important rule:
                 Headless UI otherwise waits for a transitionend that
                 transition-none will never emit, leaving this portal open. */}
-            <Transition.Child
+            <OverlayTransitionChild
               as={Fragment}
               enter="transition-transform duration-[280ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none motion-reduce:!duration-0"
               enterFrom="translate-y-full"
@@ -694,7 +699,7 @@ export function MobileMoreButton({
                   </div>
                 </div>
               </Dialog.Panel>
-            </Transition.Child>
+            </OverlayTransitionChild>
           </div>
         </Dialog>
       </Transition.Root>

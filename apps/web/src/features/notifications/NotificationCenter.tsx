@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, lazy, Suspense, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 import { ar } from 'date-fns/locale';
@@ -17,6 +17,11 @@ import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvi
 import { useNotifications } from './useNotifications';
 import { NavTooltip } from '../../shared/components/TabButton';
 import { useCloseOnBack } from '../../shared/hooks/useCloseOnBack';
+import { OverlayTransitionChild } from '../../shared/components/OverlayTransitionChild';
+
+const MaintenanceAlert = lazy(
+  () => import('../health-maintenance/MaintenanceAlert'),
+);
 
 function variantIcon(variant: MereNotification['variant']) {
   switch (variant) {
@@ -118,7 +123,7 @@ export function NotificationCenter({
           className="relative z-dialog"
           onClose={() => setOpen(false)}
         >
-          <Transition.Child
+          <OverlayTransitionChild
             as={Fragment}
             enter="ease-out duration-200"
             enterFrom="opacity-0"
@@ -131,9 +136,9 @@ export function NotificationCenter({
               className="fixed inset-0 z-dialog bg-black/30"
               aria-hidden="true"
             />
-          </Transition.Child>
+          </OverlayTransitionChild>
 
-          <Transition.Child
+          <OverlayTransitionChild
             as={Fragment}
             enter="ease-out duration-200"
             enterFrom="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
@@ -181,11 +186,13 @@ export function NotificationCenter({
               </div>
 
               <div className="flex-1 overflow-y-auto">
-                {notifications.length === 0 ? (
-                  <p className="px-4 py-10 text-center text-sm text-gray-500">
-                    {t("You're all caught up.")}
-                  </p>
-                ) : (
+                <Suspense fallback={null}>
+                  <MaintenanceAlert
+                    hasNotifications={notifications.length > 0}
+                    onOpen={() => setOpen(false)}
+                  />
+                </Suspense>
+                {notifications.length > 0 && (
                   <ul className="divide-y divide-gray-100">
                     {notifications.map((notification) => (
                       <li
@@ -231,7 +238,7 @@ export function NotificationCenter({
                 )}
               </div>
             </Dialog.Panel>
-          </Transition.Child>
+          </OverlayTransitionChild>
         </Dialog>
       </Transition>
     </>

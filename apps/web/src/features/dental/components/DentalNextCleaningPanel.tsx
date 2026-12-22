@@ -69,31 +69,26 @@ export function DentalNextCleaningPanel({
         {headline}
       </p>
       <p className="mt-2 text-sm text-gray-600">{basisText}</p>
-      <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
-        {lastCleaning && (
-          <div className="rounded-md bg-gray-50 p-3">
-            <dt className="text-xs font-medium text-gray-600">
-              {t('Last cleaning')}
-            </dt>
-            <dd className="mt-0.5 font-medium text-gray-900">
-              {date(lastCleaning.date)}
-              <span className="block text-xs font-normal text-gray-600">
-                {lastCleaning.title}
-              </span>
-            </dd>
-          </div>
-        )}
-        {lastImagingDate && (
-          <div className="rounded-md bg-gray-50 p-3">
-            <dt className="text-xs font-medium text-gray-600">
-              {t('Last X-rays or scans')}
-            </dt>
-            <dd className="mt-0.5 font-medium text-gray-900">
-              {date(lastImagingDate)}
-            </dd>
-          </div>
-        )}
-      </dl>
+      {(lastCleaning || lastImagingDate) && (
+        <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+          {lastCleaning && (
+            <div className="flex gap-1.5">
+              <dt className="text-gray-600">{t('Last cleaning')}</dt>
+              <dd className="font-medium text-gray-900">
+                {date(lastCleaning.date)}
+              </dd>
+            </div>
+          )}
+          {lastImagingDate && (
+            <div className="flex gap-1.5">
+              <dt className="text-gray-600">{t('Last X-rays or scans')}</dt>
+              <dd className="font-medium text-gray-900">
+                {date(lastImagingDate)}
+              </dd>
+            </div>
+          )}
+        </dl>
+      )}
     </section>
   );
 }

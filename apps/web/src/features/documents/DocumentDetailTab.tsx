@@ -16,6 +16,7 @@ import {
   UsersIcon,
 } from '@heroicons/react/24/outline';
 
+import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvider';
 import { useRxDb } from '../../app/providers/RxDbProvider';
 import { useUser } from '../../app/providers/UserProvider';
 import { ClinicalDocument } from '../../models/clinical-document/ClinicalDocument.type';
@@ -44,17 +45,7 @@ import {
 } from '../../shared/storage/fileStore';
 import { ManualRecordActions } from '../manual-entry/ManualRecordActions';
 import { ManualRecordModal } from '../manual-entry/ManualRecordModal';
-import type { ManualRecordKind } from '../manual-entry/manualRecordTypes';
 import { getTimelineRecordElementId } from '../timeline/utils/timelineAnchors';
-
-// One-tap entry points so the most common records skip the type picker.
-const QUICK_ADD: { kind: ManualRecordKind; label: string }[] = [
-  { kind: 'lab', label: 'Lab' },
-  { kind: 'medicationstatement', label: 'Medication' },
-  { kind: 'condition', label: 'Condition' },
-  { kind: 'vital', label: 'Vital' },
-  { kind: 'encounter', label: 'Encounter' },
-];
 
 // Non-measurement record types are shown as compact links grouped by kind.
 const RECORD_GROUPS: {
@@ -135,7 +126,40 @@ function getDocumentRouteId(pathname: string, routerId?: string): string {
   }
 }
 
+/**
+ * What the record itself says, in words.
+ *
+ * "This record has metadata but no embedded file" stood where the finding
+ * should have been: the text was in the record and nothing showed it.
+ */
+export function getWrittenParts(
+  doc: ClinicalDocument | null,
+): { label: string; text: string }[] {
+  const resource = doc ? getFhirResource<any>(doc) : undefined;
+  if (!resource) return [];
+  const notes = [resource.note, resource.notes]
+    .flat()
+    .map((note) => (typeof note === 'string' ? note : note?.text))
+    .filter(Boolean)
+    .join('\n');
+  const seen = new Set([doc?.metadata?.display_name?.trim().toLowerCase()]);
+  return [
+    { label: 'Conclusion', text: resource.conclusion },
+    { label: 'Description', text: resource.description },
+    { label: 'Notes', text: notes },
+  ]
+    .filter((part) => typeof part.text === 'string')
+    .map((part) => ({ ...part, text: part.text.trim() }))
+    .filter(({ text }) => {
+      const key = text.toLowerCase();
+      if (!text || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
 export function DocumentDetailTab() {
+  const { t } = useInterfaceLanguage();
   const db = useRxDb();
   const user = useUser();
   const { documentId } = useParams<{ documentId: string }>();
@@ -154,15 +178,10 @@ export function DocumentDetailTab() {
     'loading',
   );
   const [query, setQuery] = useState('');
+  const writtenParts = useMemo(() => getWrittenParts(document), [document]);
   const [abnormalOnly, setAbnormalOnly] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
-  const [addType, setAddType] = useState<ManualRecordKind | undefined>();
   const [refreshKey, setRefreshKey] = useState(0);
-
-  const openAdd = (kind?: ManualRecordKind) => {
-    setAddType(kind);
-    setAddOpen(true);
-  };
 
   useEffect(() => {
     let cancelled = false;
@@ -394,7 +413,7 @@ export function DocumentDetailTab() {
             <>
               {safeFormatDate(document?.metadata?.date, 'PP', '')}
               {linked.length
-                ? ` · ${linked.length} linked record${linked.length === 1 ? '' : 's'}`
+                ? ` · ${t(linked.length === 1 ? '{count} linked record' : '{count} linked records').replace('{count}', `${linked.length}`)}`
                 : ''}
             </>
           }
@@ -404,53 +423,24 @@ export function DocumentDetailTab() {
       <div className="h-full overflow-y-auto bg-gray-50">
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-4 pb-24 sm:px-6 lg:px-8">
           {status === 'loading' ? (
-            <Placeholder text="Loading document…" />
+            <Placeholder text={t('Loading document…')} />
           ) : status === 'missing' || !document ? (
-            <Placeholder text="This document could not be found." />
+            <Placeholder text={t('This document could not be found.')} />
           ) : (
             <>
-              {/* Summary stats — only the ones this document actually has.
-                  Measurements, Abnormal and Panels are lab vocabulary, and a
-                  consent form has none of them, so a signed PDF opened on four
-                  cards reading 0, 0, 0, 0 before anything true about it. */}
-              {linked.length > 0 || measureCount > 0 ? (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <Stat label="Linked records" value={linked.length} />
-                  {measureCount > 0 ? (
-                    <Stat label="Measurements" value={measureCount} />
-                  ) : null}
-                  {measureCount > 0 ? (
-                    <Stat
-                      label="Abnormal"
-                      value={abnormalCount}
-                      tone={abnormalCount > 0 ? 'danger' : 'default'}
-                    />
-                  ) : null}
-                  {panels.length > 0 ? (
-                    <Stat label="Panels" value={panels.length} />
-                  ) : null}
-                </div>
-              ) : null}
-
               <div className="grid gap-4 lg:grid-cols-12">
-                {/* Document sidebar — stays beside the measurements */}
-                <aside className="lg:col-span-5">
+                {/* The document — beside the measurements when there are
+                    some, otherwise the thing to read, so it gets the room. */}
+                <aside
+                  className={`min-w-0 ${
+                    measureCount > 0 ? 'lg:col-span-5' : 'lg:col-span-7'
+                  }`}
+                >
                   <div className="flex flex-col gap-4 lg:sticky lg:top-4">
-                    {document && (
-                      <div className="rounded-md bg-white p-2 shadow-sm ring-1 ring-gray-200">
-                        <ManualRecordActions
-                          item={document}
-                          connection={connection}
-                          explainReadOnly
-                          variant="buttons"
-                        />
-                      </div>
-                    )}
-
                     <section className="overflow-hidden rounded-md bg-white shadow-sm ring-1 ring-gray-200">
                       <div className="flex items-center justify-between gap-2 border-b border-gray-200 px-4 py-2">
                         <span className="text-sm font-semibold text-gray-900">
-                          Document
+                          {t('Document')}
                         </span>
                         {rawBytes && (
                           <div className="flex gap-1.5">
@@ -473,6 +463,20 @@ export function DocumentDetailTab() {
                           </div>
                         )}
                       </div>
+                      {writtenParts.length > 0 && (
+                        <dl className="space-y-3 border-b border-gray-200 p-4">
+                          {writtenParts.map((part) => (
+                            <div key={part.label}>
+                              <dt className="text-xs font-semibold text-gray-600">
+                                {t(part.label)}
+                              </dt>
+                              <dd className="mt-0.5 whitespace-pre-line break-words text-sm text-gray-900">
+                                <bdi>{part.text}</bdi>
+                              </dd>
+                            </div>
+                          ))}
+                        </dl>
+                      )}
                       {document && getRecordFileSet(document) ? (
                         <StoredFilesSummary
                           fileSet={getRecordFileSet(document) as FileSetSummary}
@@ -483,10 +487,21 @@ export function DocumentDetailTab() {
                         />
                       ) : (
                         <p className="p-4 text-sm text-gray-700">
-                          This record has metadata but no embedded file.
+                          {writtenParts.length > 0
+                            ? t('The source sent this text, and no file.')
+                            : t(
+                                'The source sent only a name and date, with no file or text.',
+                              )}
                         </p>
                       )}
                     </section>
+
+                    <ManualRecordActions
+                      item={document}
+                      connection={connection}
+                      explainReadOnly
+                      variant="buttons"
+                    />
 
                     <ProvenancePanel
                       document={document}
@@ -497,40 +512,31 @@ export function DocumentDetailTab() {
 
                 {/* Measurements + other records. A section, not a `main` —
                     the app shell owns the page landmark. */}
-                <section className="flex flex-col gap-4 lg:col-span-7">
+                <section
+                  className={`flex min-w-0 flex-col gap-4 ${
+                    measureCount > 0 ? 'lg:col-span-7' : 'lg:col-span-5'
+                  }`}
+                >
                   {/* Add a record straight from the document, auto-linked */}
-                  <div className="rounded-md bg-white p-4 shadow-sm ring-1 ring-gray-200">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                      <div>
-                        <h2 className="text-sm font-semibold text-gray-900">
-                          Records from this document
-                        </h2>
-                        <p className="mt-0.5 text-xs text-gray-600">
-                          Add a record while reading the document — it links
-                          back here automatically.
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-white p-4 shadow-sm ring-1 ring-gray-200">
+                    <div>
+                      <h2 className="text-sm font-semibold text-gray-900">
+                        {t('Records from this document')}
+                      </h2>
+                      {linked.length === 0 && (
+                        <p className="mt-0.5 text-sm text-gray-600">
+                          {t('Nothing is linked to this document yet.')}
                         </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => openAdd(undefined)}
-                        className="inline-flex min-h-9 w-fit shrink-0 items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary-700"
-                      >
-                        <PlusIcon className="h-4 w-4" />
-                        Add linked record
-                      </button>
+                      )}
                     </div>
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {QUICK_ADD.map((quick) => (
-                        <button
-                          key={quick.kind}
-                          type="button"
-                          onClick={() => openAdd(quick.kind)}
-                          className="min-h-9 rounded-full border border-primary-200 bg-primary-50 px-3 py-1 text-xs font-semibold text-primary-700 hover:bg-primary-100"
-                        >
-                          + {quick.label}
-                        </button>
-                      ))}
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setAddOpen(true)}
+                      className="text-primary-700 border-primary-200 hover:bg-primary-50 inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md border bg-white px-3 text-sm font-semibold"
+                    >
+                      <PlusIcon className="h-4 w-4" />
+                      {t('Add linked record')}
+                    </button>
                   </div>
 
                   {/* Measurements */}
@@ -574,9 +580,13 @@ export function DocumentDetailTab() {
                       {normalizedQuery ? (
                         <div className="mt-3">
                           <p className="mb-2 text-xs font-medium text-gray-500">
-                            {searchMatches.length} match
-                            {searchMatches.length === 1 ? '' : 'es'} for “
-                            {query}”
+                            {t(
+                              searchMatches.length === 1
+                                ? '{count} match'
+                                : '{count} matches',
+                            ).replace('{count}', `${searchMatches.length}`)}
+                            {' · '}
+                            <bdi>{query}</bdi>
                           </p>
                           <ObservationResultsTable
                             items={searchMatches}
@@ -653,18 +663,12 @@ export function DocumentDetailTab() {
                       </div>
                     </section>
                   )}
-
-                  {linked.length === 0 && (
-                    <Placeholder text="Nothing is linked to this document yet." />
-                  )}
                 </section>
               </div>
 
               <ManualRecordModal
-                key={addType || 'picker'}
                 open={addOpen}
                 onClose={() => setAddOpen(false)}
-                initialRecordType={addType}
                 linkedDocumentId={document.metadata?.id || document.id}
                 linkedAttachmentId={attachmentUrl}
                 onSaved={() => setRefreshKey((key) => key + 1)}
@@ -692,6 +696,7 @@ function PanelDisclosure({
   abnormalOnly?: boolean;
   defaultOpen?: boolean;
 }) {
+  const { t } = useInterfaceLanguage();
   const abnormal = useMemo(() => countAbnormal(members), [members]);
   return (
     <Disclosure defaultOpen={defaultOpen}>
@@ -705,7 +710,7 @@ function PanelDisclosure({
                 }`}
               />
               <span className="truncate text-sm font-semibold text-gray-900">
-                {title}
+                <bdi>{title}</bdi>
               </span>
               {date && (
                 <span className="hidden text-xs text-gray-500 sm:inline">
@@ -720,7 +725,9 @@ function PanelDisclosure({
                 </span>
               )}
               <span className="rounded bg-gray-100 px-1.5 py-0.5 text-gray-600">
-                {members.length} result{members.length === 1 ? '' : 's'}
+                {t(
+                  members.length === 1 ? '{count} result' : '{count} results',
+                ).replace('{count}', `${members.length}`)}
               </span>
             </span>
           </Disclosure.Button>
@@ -741,29 +748,6 @@ function PanelDisclosure({
         </div>
       )}
     </Disclosure>
-  );
-}
-
-function Stat({
-  label,
-  value,
-  tone = 'default',
-}: {
-  label: string;
-  value: number;
-  tone?: 'default' | 'danger';
-}) {
-  return (
-    <div className="rounded-md bg-white p-3 shadow-sm ring-1 ring-gray-200">
-      <p
-        className={`text-2xl font-bold ${
-          tone === 'danger' && value > 0 ? 'text-red-700' : 'text-gray-900'
-        }`}
-      >
-        {value}
-      </p>
-      <p className="text-xs font-medium text-gray-500">{label}</p>
-    </div>
   );
 }
 

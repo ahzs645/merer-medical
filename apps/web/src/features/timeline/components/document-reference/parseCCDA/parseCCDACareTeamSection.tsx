@@ -6,7 +6,11 @@ import {
   LOINC_CODE_SYSTEM,
   SNOMED_CT_CODE_SYSTEM,
 } from '../ShowDocumentReferenceAttachmentExpandable';
-import { getMatchingSections, parseDateString } from './parseCCDA';
+import {
+  type CCDASections,
+  getMatchingSections,
+  parseDateString,
+} from './parseCCDA';
 import {
   CCDAAuthor,
   CCDAParticipant,
@@ -314,7 +318,7 @@ function getChildOfElementByTagName(element: Element, tagName: string) {
 }
 
 export function parseCCDACareTeamSection(
-  sections: HTMLCollectionOf<HTMLElement>,
+  sections: CCDASections,
   id: string[] | string,
 ): Partial<CCDACareTeamData> | null {
   const matchingSections = getMatchingSections(sections, id);

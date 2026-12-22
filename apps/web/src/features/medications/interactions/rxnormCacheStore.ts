@@ -16,6 +16,8 @@ export type CachedRxNormLookup = {
   fetchedAt: string;
   source: 'RxNav';
   status: 'resolved' | 'not-found' | 'error';
+  /** False only when RxNav knew this exact name; older entries do not say. */
+  approximate?: boolean;
 };
 
 export type RxNormCacheStatus = {

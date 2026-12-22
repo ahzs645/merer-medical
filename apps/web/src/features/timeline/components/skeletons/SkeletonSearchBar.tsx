@@ -2,7 +2,7 @@ import React from 'react';
 
 export function SkeletonSearchBar() {
   return (
-    <div className="mb-1 mt-4 w-full sm:mt-6 flex flex-row">
+    <div className="mb-1 mt-3 w-full sm:mt-6 flex flex-row">
       <div className="relative flex items-center flex-1">
         <div className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3">
           <svg
@@ -27,8 +27,8 @@ export function SkeletonSearchBar() {
             type="text"
             name="search"
             id="search"
-            placeholder="Search your medical records"
-            className="focus:border-primary-500 focus:ring-primary-500 transition-colors block w-full rounded-md border-gray-300 ps-10 pe-10 shadow-sm sm:text-sm"
+            placeholder="Search records"
+            className="focus:border-primary-500 focus:ring-primary-500 transition-colors block h-10 w-full rounded-md border-gray-300 ps-10 pe-10 shadow-sm sm:text-sm"
           />
         </div>
       </div>

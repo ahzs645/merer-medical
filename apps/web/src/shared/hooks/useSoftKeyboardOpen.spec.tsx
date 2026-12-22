@@ -43,6 +43,25 @@ describe('useSoftKeyboardOpen', () => {
     expect(reading()).toBe('closed');
   });
 
+  it('keeps the bars away until the tap that took focus is over', () => {
+    jest.useFakeTimers();
+    render(
+      <>
+        <Probe />
+        <input aria-label="Name" />
+      </>,
+    );
+    const input = document.querySelector('input') as HTMLInputElement;
+    act(() => input.focus());
+    act(() => setHeight(460));
+    act(() => input.blur());
+    act(() => jest.advanceTimersByTime(100));
+    expect(reading()).toBe('open');
+    act(() => jest.advanceTimersByTime(500));
+    expect(reading()).toBe('closed');
+    jest.useRealTimers();
+  });
+
   it('ignores a shorter window when nothing is being typed into', () => {
     render(<Probe />);
     act(() => setHeight(460));

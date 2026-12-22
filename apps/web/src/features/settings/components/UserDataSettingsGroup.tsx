@@ -24,6 +24,7 @@ import { backfillSourceDocumentLinks } from '../../../repositories/sourceLinkBac
 import React from 'react';
 import { useInterfaceLanguage } from '../../../app/providers/InterfaceLanguageProvider';
 import { StylizedSelect } from '../../../shared/components/StylizedSelect';
+import { Disclosure } from '../../../shared/components/Disclosure';
 import { SettingsSection } from './SettingsSection';
 
 export type ImportFields = {
@@ -160,7 +161,9 @@ export function UserDataSettingsGroup() {
       setTimeout(() => emrpkgDownloadRef.current?.click(), 0);
       notifyDispatch({
         type: 'set_notification',
-        message: `Export ready (${(bytes.byteLength / 1024 / 1024).toFixed(2)} MB)`,
+        message: `${
+          emrpkgEncrypt ? 'Encrypted' : 'Unencrypted'
+        } export ready (${(bytes.byteLength / 1024 / 1024).toFixed(2)} MB)`,
         variant: 'success',
       });
     } catch (e) {
@@ -319,17 +322,20 @@ export function UserDataSettingsGroup() {
   }, []);
 
   return (
-    <SettingsSection id="data" title={t('Data')}>
+    <SettingsSection
+      id="data"
+      title={t('Data')}
+      description={t('Back up, restore or move your records.')}
+      folded
+    >
       <ul className="divide-y divide-gray-200">
         <li className="flex items-center pb-4">
           <div className="flex flex-1 flex-col">
-            <h2 className="text-primary-800 text-lg leading-6">
+            <h2 className="text-base font-semibold text-gray-900">
               {t('Export data')}
             </h2>
-            <p className="pt-2 text-sm text-gray-800">
-              {t(
-                'Export all of your data in JSON format. You can use this to backup your data and can import it back if needed.',
-              )}
+            <p className="text-sm text-gray-600">
+              {t('A backup file of everything, to import again later.')}
             </p>
           </div>
           {!fileDownloadLink ? (
@@ -363,10 +369,10 @@ export function UserDataSettingsGroup() {
         </li>
         <li className="flex items-center py-4">
           <div className="flex flex-1 flex-col">
-            <h2 className="text-primary-800 text-lg leading-6">
+            <h2 className="text-base font-semibold text-gray-900">
               {t('Import data')}
             </h2>
-            <p className="pt-2 text-sm text-gray-800">
+            <p className="text-sm text-gray-600">
               {t('Import previously exported data')}
             </p>
           </div>
@@ -413,15 +419,13 @@ export function UserDataSettingsGroup() {
         {/* ── .emrpkg package import/export ──────────────────────────── */}
         <li className="flex flex-col py-4">
           <div className="flex flex-col">
-            <h2 className="text-primary-800 text-lg leading-6">
+            <h2 className="text-base font-semibold text-gray-900">
               {t('Encrypted package (.emrpkg)')}
             </h2>
-            <p className="pt-2 text-sm text-gray-800">
-              {t('Export and import your data as a single')}{' '}
-              <code className="text-xs">.emrpkg</code> file. Optionally protect
-              the file with a passphrase (AES-GCM, PBKDF2-SHA256, 600,000
-              iterations) or a passkey (WebAuthn PRF). Use this to move your
-              records between browsers or devices.
+            <p className="text-sm text-gray-600">
+              {t(
+                'One file to move your records to another browser or device. You can lock it with a passphrase or a passkey.',
+              )}
             </p>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -430,7 +434,10 @@ export function UserDataSettingsGroup() {
                 type="checkbox"
                 className="text-primary-600 focus:ring-primary-500 me-2 h-4 w-4 rounded border-gray-300"
                 checked={emrpkgEncrypt}
-                onChange={(e) => setEmrpkgEncrypt(e.target.checked)}
+                onChange={(e) => {
+                  setEmrpkgEncrypt(e.target.checked);
+                  if (!e.target.checked) setEmrpkgPassphrase('');
+                }}
               />
               {t('Encrypt export')}
             </label>
@@ -452,7 +459,12 @@ export function UserDataSettingsGroup() {
               disabled={emrpkgUseWebauthn}
               className="focus:ring-primary-500 focus:border-primary-500 block w-56 rounded-md border-gray-300 text-sm shadow-sm disabled:bg-gray-100 disabled:text-gray-400"
               value={emrpkgPassphrase}
-              onChange={(e) => setEmrpkgPassphrase(e.target.value)}
+              onChange={(e) => {
+                setEmrpkgPassphrase(e.target.value);
+                // A passphrase typed here used to be ignored unless the box
+                // beside it was ticked, and the file went out readable.
+                if (e.target.value) setEmrpkgEncrypt(true);
+              }}
               autoComplete="new-password"
             />
             <button
@@ -467,9 +479,16 @@ export function UserDataSettingsGroup() {
                   <ButtonLoadingSpinner />
                 </>
               ) : (
-                t('Export .emrpkg')
+                t(emrpkgEncrypt ? 'Export encrypted' : 'Export unencrypted')
               )}
             </button>
+            {!emrpkgEncrypt && (
+              <p className="w-full text-sm text-amber-900">
+                {t(
+                  'Without encryption, anyone who gets this file can read your records and use your saved portal sign-ins.',
+                )}
+              </p>
+            )}
             <label className="inline-flex min-h-9 items-center text-sm text-gray-800">
               <span className="me-2 font-medium">{t('Import mode')}</span>
               <StylizedSelect
@@ -512,36 +531,41 @@ export function UserDataSettingsGroup() {
             >
               download
             </a>
-            <button
-              type="button"
-              disabled={emrpkgBusy}
-              onClick={handleRepairSourceLinks}
-              aria-describedby="repair-source-links-hint"
-              className="inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-bold text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2 disabled:bg-gray-200"
+            <Disclosure
+              title={t('Fix missing source documents')}
+              className="basis-full"
             >
-              {t('Repair source links')}
-            </button>
-            {/* On screen rather than in a `title`: a tooltip is the one place
+              <button
+                type="button"
+                disabled={emrpkgBusy}
+                onClick={handleRepairSourceLinks}
+                aria-describedby="repair-source-links-hint"
+                className="inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-bold text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2 disabled:bg-gray-200"
+              >
+                {t('Repair source links')}
+              </button>
+              {/* On screen rather than in a `title`: a tooltip is the one place
                 a phone cannot reach, and without it the button's name does not
                 say what it repairs. */}
-            <p
-              id="repair-source-links-hint"
-              className="basis-full text-xs text-gray-600"
-            >
-              {t(
-                'Link records imported from an offline builder to their stored source documents',
-              )}
-            </p>
+              <p
+                id="repair-source-links-hint"
+                className="mt-2 text-xs text-gray-600"
+              >
+                {t(
+                  'Link records imported from an offline builder to their stored source documents',
+                )}
+              </p>
+            </Disclosure>
           </div>
         </li>
         {/* Show storage usage  */}
         <li className="flex items-center py-4">
           <div className="me-2 flex flex-1 flex-col sm:me-4">
-            <h2 className="text-primary-800 text-lg leading-6">
+            <h2 className="text-base font-semibold text-gray-900">
               {t('Storage usage')}
             </h2>
             {/* show if persistent storage is enabled */}
-            <p className="pt-2 text-sm text-gray-800">
+            <p className="text-sm text-gray-600">
               {hasPersistentStorageEnabled
                 ? t('Persistent storage is enabled.')
                 : t(

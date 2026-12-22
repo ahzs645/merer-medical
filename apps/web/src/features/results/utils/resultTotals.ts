@@ -33,3 +33,29 @@ export function resultTotals(groups: ResultGroup[]): ResultTotals {
     attention: results.filter((result) => result.abnormal).length,
   };
 }
+
+export type ResultFilter = 'all' | 'attention' | 'labs' | 'other';
+
+/** The results a chip and a search leave, without the groups they empty. */
+export function filterResultGroups(
+  groups: ResultGroup[],
+  query: string,
+  filter: ResultFilter,
+): ResultGroup[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0 && filter === 'all') return groups;
+  return groups
+    .map((group) => ({
+      ...group,
+      results: group.results.filter((result) => {
+        if (filter === 'attention' && !result.abnormal) return false;
+        if (filter === 'labs' && result.type !== 'lab') return false;
+        if (filter === 'other' && result.type === 'lab') return false;
+        const text = [result.title, group.title, result.source, result.value]
+          .join(' ')
+          .toLowerCase();
+        return words.every((word) => text.includes(word));
+      }),
+    }))
+    .filter((group) => group.results.length > 0);
+}

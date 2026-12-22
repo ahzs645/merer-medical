@@ -12,8 +12,10 @@ export { buildClinicalDocument } from './manualFhirDocument';
 export {
   getManualRecordKind,
   normalizeAbsentReason,
+  parseManualAllergyFields,
   parseManualCoverageFields,
   parseManualFamilyRelationship,
+  parseManualMedicationUse,
   parseManualObservationFields,
   type ParsedManualCoverageFields,
   type ParsedManualObservationFields,

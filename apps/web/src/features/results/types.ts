@@ -1,5 +1,6 @@
 import { ClinicalDocument } from '../../models/clinical-document/ClinicalDocument.type';
 import {
+  LabFlag,
   LabReferenceEvaluation,
   LabReferenceOverlay,
   ReferenceOverlayMode,
@@ -33,6 +34,9 @@ export type ResultSummary = {
   date?: string;
   status: ResultStatus;
   abnormal: boolean;
+  /** Labs only: which way it is out, and what it read. */
+  flag?: LabFlag;
+  value?: string;
   source?: string;
   orderName?: string;
   linkedDocumentCount: number;

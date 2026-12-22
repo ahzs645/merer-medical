@@ -4,10 +4,7 @@ import { useRxDb } from '../../../app/providers/RxDbProvider';
 import { useUser } from '../../../app/providers/UserProvider';
 import { ClinicalDocument } from '../../../models/clinical-document/ClinicalDocument.type';
 import { useRecordChangeTick } from '../../../shared/utils/recordChangeSignal';
-import {
-  buildImmunizationCounts,
-  mapImmunizationDocument,
-} from '../utils/immunizationRecords';
+import { mapImmunizationDocument } from '../utils/immunizationRecords';
 
 export function useImmunizationData() {
   const db = useRxDb(),
@@ -59,7 +56,6 @@ export function useImmunizationData() {
     const records = documents.map(mapImmunizationDocument);
     return {
       records,
-      counts: buildImmunizationCounts(records),
     };
   }, [documents]);
 

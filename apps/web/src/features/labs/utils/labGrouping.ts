@@ -77,7 +77,6 @@ const SECTION_DEFINITIONS = [
   {
     key: 'blood-counts',
     title: 'Blood Counts',
-    description: 'CBC, platelets, hemoglobin, hematocrit, and white cells.',
     terms: [
       'basophil',
       'cbc',
@@ -101,7 +100,6 @@ const SECTION_DEFINITIONS = [
   {
     key: 'metabolic',
     title: 'Metabolic Panel',
-    description: 'Electrolytes, kidney function, liver enzymes, and proteins.',
     terms: [
       'albumin',
       'alkaline phosphatase',
@@ -127,7 +125,6 @@ const SECTION_DEFINITIONS = [
   {
     key: 'glucose-endocrine',
     title: 'Glucose & Endocrine',
-    description: 'Glucose, A1c, insulin, thyroid, and hormone-related labs.',
     terms: [
       'a1c',
       'cgm',
@@ -144,7 +141,6 @@ const SECTION_DEFINITIONS = [
   {
     key: 'lipids',
     title: 'Lipids',
-    description: 'Cholesterol, triglycerides, HDL, LDL, and related markers.',
     terms: [
       'cholesterol',
       'hdl',
@@ -158,7 +154,6 @@ const SECTION_DEFINITIONS = [
   {
     key: 'urine',
     title: 'Urine & Kidney Markers',
-    description: 'Urinalysis, urine chemistry, albumin, and protein markers.',
     terms: [
       'albumin/creatinine',
       'microalbumin',
@@ -170,7 +165,6 @@ const SECTION_DEFINITIONS = [
   {
     key: 'inflammation-immunity',
     title: 'Inflammation & Immunity',
-    description: 'Inflammatory, autoimmune, infectious, and immune markers.',
     terms: [
       'ana',
       'antibody',
@@ -189,7 +183,6 @@ const SECTION_DEFINITIONS = [
   {
     key: 'vitamins-nutrition',
     title: 'Vitamins & Nutrition',
-    description: 'Iron, ferritin, vitamins, B12, folate, and nutrition labs.',
     terms: [
       'b12',
       'ferritin',
@@ -205,7 +198,6 @@ const SECTION_DEFINITIONS = [
 const OTHER_SECTION = {
   key: 'other',
   title: 'Other Labs',
-  description: 'Labs that do not match one of the common sections.',
 };
 
 export function sectionLabGroups(groups: LabGroup[]): LabSection[] {
@@ -215,7 +207,6 @@ export function sectionLabGroups(groups: LabGroup[]): LabSection[] {
     sectionMap.set(section.key, {
       key: section.key,
       title: section.title,
-      description: section.description,
       groups: [],
     });
   });

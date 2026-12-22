@@ -371,7 +371,7 @@ function RelativeSyncTime({ isoDate }: { isoDate: string }) {
     <time dateTime={isoDate}>
       {relative}{' '}
       <span className="whitespace-nowrap">
-        ({safeFormatDate(isoDate, "MMM d, yyyy 'at' h:mm a", isoDate)})
+        ({safeFormatDate(isoDate, 'PP', isoDate)})
       </span>
     </time>
   );

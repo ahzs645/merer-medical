@@ -8,6 +8,7 @@ import {
 import { useUser } from '../../../app/providers/UserProvider';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { ReadableTables } from '../../../shared/components/ReadableTables';
 import { formatTimestampText } from '../utils/date-formatters';
 import { SourceDocumentsDisplay } from './SourceDocumentsDisplay';
 import { parseThinkingTags } from '../utils/message-parser';
@@ -64,7 +65,7 @@ export const MessageBubble = memo(function MessageBubble({
       )}
       <div
         dir="ltr"
-        className={`flex flex-col w-full max-w-[320px] md:max-w-md lg:max-w-lg leading-1.5 p-4 gap-0 ${isAiMessage ? 'bg-indigo-100 border-indigo-200 rounded-tr-xl rounded-br-xl rounded-bl-xl' : 'border-gray-200 bg-gray-100 rounded-tl-xl rounded-bl-xl rounded-br-xl'}`}
+        className={`flex min-w-0 flex-col w-full max-w-[320px] md:max-w-md lg:max-w-lg leading-1.5 p-4 gap-0 ${isAiMessage ? 'bg-indigo-100 border-indigo-200 rounded-tr-xl rounded-br-xl rounded-bl-xl' : 'border-gray-200 bg-gray-100 rounded-tl-xl rounded-bl-xl rounded-br-xl'}`}
       >
         <div className="flex items-center gap-x-2 ">
           <span
@@ -115,17 +116,17 @@ export const MessageBubble = memo(function MessageBubble({
               ),
               p: ({ ...props }) => <p {...props} className={textColorClass} />,
               table: ({ ...props }) => (
-                <div className="mx-auto border border-indigo-300 rounded-md overflow-x-auto overflow-y-hidden w-full max-w-[280px] md:max-w-[24rem]">
-                  <table {...props} className="table-auto rounded-md w-full">
+                <ReadableTables className="my-2 rounded-md border border-indigo-300 px-2 [--surface:#e0e7ff]">
+                  <table {...props} className="w-full">
                     {props.children || null}
                   </table>
-                </div>
+                </ReadableTables>
               ),
               pre: ({ ...props }) => <pre {...props} />,
               thead: ({ ...props }) => (
                 <thead
                   {...props}
-                  className={`uppercase rounded-tr-md rounded-tl-md border-b border-indigo-300 ${textColorClass}`}
+                  className={`border-b border-indigo-300 ${textColorClass}`}
                 />
               ),
               tbody: ({ ...props }) => (

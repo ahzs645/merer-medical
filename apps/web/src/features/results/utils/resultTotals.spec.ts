@@ -1,5 +1,9 @@
 import { ResultGroup, ResultSummary, ResultType } from '../types';
-import { resultTotals } from './resultTotals';
+import {
+  filterResultGroups,
+  resultTotals,
+  type ResultFilter,
+} from './resultTotals';
 
 function result(type: ResultType, abnormal = false): ResultSummary {
   return {
@@ -63,5 +67,40 @@ describe('resultTotals', () => {
       everythingElse: 0,
       attention: 0,
     });
+  });
+});
+
+describe('filterResultGroups', () => {
+  const groups = [
+    {
+      id: 'a',
+      title: 'Blood count',
+      results: [
+        { type: 'lab', title: 'WBC', abnormal: true, value: '12 10*9/L' },
+        { type: 'lab', title: 'Platelets', abnormal: false },
+      ],
+    },
+    {
+      id: 'b',
+      title: 'Chest X-ray',
+      results: [{ type: 'imaging', title: 'Chest X-ray', abnormal: false }],
+    },
+  ] as unknown as ResultGroup[];
+  const titles = (query: string, filter: ResultFilter) =>
+    filterResultGroups(groups, query, filter).flatMap((group) =>
+      group.results.map((result) => result.title),
+    );
+
+  it('keeps only what a chip names, and drops the groups it empties', () => {
+    expect(titles('', 'attention')).toEqual(['WBC']);
+    expect(titles('', 'labs')).toEqual(['WBC', 'Platelets']);
+    expect(titles('', 'other')).toEqual(['Chest X-ray']);
+    expect(filterResultGroups(groups, '', 'other')).toHaveLength(1);
+  });
+
+  it('searches the name, the order it belongs to and the value', () => {
+    expect(titles('chest ray', 'all')).toEqual(['Chest X-ray']);
+    expect(titles('blood', 'attention')).toEqual(['WBC']);
+    expect(titles('12', 'all')).toEqual(['WBC']);
   });
 });

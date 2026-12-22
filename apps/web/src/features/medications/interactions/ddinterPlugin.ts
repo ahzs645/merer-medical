@@ -11,12 +11,18 @@ export const ddinterMedicationInteractionEngine: MedicationInteractionEngine = {
   label: 'DDInter',
   source: 'DDInter open-access drug-drug interaction CSV bundle',
   estimatedSize: '~13.1 MB CSV download bundle',
-  async checkInteractions(medications: MedicationViewItem[]) {
+  async checkInteractions(
+    medications: MedicationViewItem[],
+    { allowOnlineLookup },
+  ) {
     const activeMedications = medications.filter(
-      (item) => item.group === 'current' || item.group === 'planned',
+      // Supplements count: St. John's wort is one of the worst offenders.
+      (item) => item.group !== 'stopped' && !isStopped(item),
     );
-    const normalizedMedications =
-      await normalizeMedicationsWithRxNorm(activeMedications);
+    const normalizedMedications = await normalizeMedicationsWithRxNorm(
+      activeMedications,
+      { allowOnlineLookup },
+    );
 
     return findDdinterInteractionsForNormalizedMedications(
       normalizedMedications,
@@ -24,3 +30,10 @@ export const ddinterMedicationInteractionEngine: MedicationInteractionEngine = {
   },
   getBundleStatus: getDdinterStatus,
 };
+
+function isStopped(item: MedicationViewItem) {
+  return (
+    Boolean(item.stopDate) ||
+    ['stopped', 'completed', 'entered-in-error'].includes(item.status)
+  );
+}

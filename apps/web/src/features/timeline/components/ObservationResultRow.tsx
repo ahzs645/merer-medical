@@ -1,5 +1,6 @@
 /* eslint-disable react/jsx-no-useless-fragment */
 import { format } from 'date-fns';
+import { Reading } from '../../../shared/components/Reading';
 import { BundleEntry, Observation } from 'fhir/r2';
 import React, {
   Fragment,
@@ -120,13 +121,15 @@ export function ObservationResultRow({
           {({ open }) => (
             <>
               <div
-                className={`mx-4 grid grid-cols-6 gap-2 gap-y-2 border-solid border-gray-100 py-2 ${
+                className={`mx-4 grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)_4.5rem] gap-2 border-solid border-gray-100 py-2 ${
                   hideBottomDivider ? '' : 'border-b-2'
                 }`}
               >
                 {/* Lab Row Name */}
-                <div className="col-span-3 self-center text-xs font-semibold text-gray-600">
-                  <p>{item.metadata?.display_name}</p>
+                <div className="self-center text-xs font-semibold text-gray-600">
+                  <p>
+                    <bdi>{item.metadata?.display_name}</bdi>
+                  </p>
                   <p className="font-light">
                     {getReferenceRangeString(item)
                       ? `Range: ${getReferenceRangeString(item)}`
@@ -134,19 +137,21 @@ export function ObservationResultRow({
                   </p>
                 </div>
                 {/* Value string */}
-                <div className={`col-span-2 flex flex-col self-center`}>
+                <div className="flex min-w-0 flex-col self-center break-words">
                   <span
                     className={`text-sm ${
                       isOutOfRangeResult(item) && 'text-red-700'
                     }`}
                   >
-                    {getValueQuantity(item) !== undefined
-                      ? `${getValueQuantity(item)}`
-                      : getInterpretationText(item) ||
-                        (getValueString(item) && `${getValueString(item)}`)}
-                    <span className={`ps-1 inline text-xs font-light`}>
-                      {getValueUnit(item)}
-                    </span>
+                    <Reading>
+                      {getValueQuantity(item) !== undefined
+                        ? `${getValueQuantity(item)}`
+                        : getInterpretationText(item) ||
+                          (getValueString(item) && `${getValueString(item)}`)}
+                      <span className="inline-block ps-1 text-xs font-light">
+                        {getValueUnit(item)}
+                      </span>
+                    </Reading>
                   </span>
                   <p
                     className={`text-xs font-light ${isOutOfRangeResult(item) ? 'text-red-700' : 'text-primary-700'}`}
@@ -158,7 +163,7 @@ export function ObservationResultRow({
                   </p>
                 </div>
                 {/* Graphing button */}
-                <div className="flex-rows col-span-1 flex items-end justify-end align-middle">
+                <div className="flex items-center justify-end">
                   {relatedLabs.length > 0 &&
                     getValueQuantity(item) !== undefined && (
                       <Disclosure.Button className="text-primary-900 rounded bg-[#E2F5FA] p-1 duration-150 active:scale-90 active:bg-slate-50 focus:outline-none focus:ring-0">
@@ -205,9 +210,7 @@ export function ObservationResultRow({
                 </div>
                 {/* Comment string (if exists) */}
                 {getComments(item) ? (
-                  <div
-                    className={`col-span-2 col-start-4 flex self-center text-xs text-gray-800`}
-                  >
+                  <div className="col-span-3 text-xs text-gray-800">
                     {getComments(item)}
                   </div>
                 ) : null}
@@ -219,6 +222,9 @@ export function ObservationResultRow({
 
                   <button
                     className="text-primary-900 absolute top-0 end-0 m-2 me-4 rounded bg-[#E2F5FA] p-1 duration-150 active:scale-90 active:bg-gray-100 focus:outline-none focus:ring-0"
+                    aria-label={
+                      view === 'GRAPH' ? 'Show as a list' : 'Show as a graph'
+                    }
                     onClick={() =>
                       setView((v) => {
                         return v === 'GRAPH' ? 'LIST' : 'GRAPH';
@@ -232,10 +238,10 @@ export function ObservationResultRow({
                     )}
                   </button>
                   {view === 'LIST' ? (
-                    <div className="m-4 grid grid-cols-6 gap-2 gap-y-2 py-2">
+                    <div className="m-4 grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)_4.5rem] gap-2 py-2">
                       {relatedLabs.map((rl) => (
                         <Fragment key={`rl-${rl.id}`}>
-                          <div className="col-span-3 self-center ps-4 text-xs font-bold text-gray-600">
+                          <div className="self-center ps-4 text-xs font-bold text-gray-600">
                             <p className="">
                               {formatRecordDate(rl.metadata?.date, '')}
                             </p>
@@ -246,22 +252,26 @@ export function ObservationResultRow({
                             </p>
                           </div>
                           <div
-                            className={`col-span-2 flex flex-col self-center text-sm ${
+                            className={`flex flex-col self-center text-sm ${
                               isOutOfRangeResult(rl) && 'text-red-700'
                             }`}
                           >
+                            {/* `rl`, the result from this date. These read
+                                from `item`, so every past date showed the
+                                newest value as its own. */}
                             <p>
-                              {getValueQuantity(item) !== undefined
-                                ? `  ${getValueQuantity(item)}`
-                                : ''}
-                              {getValueUnit(item)}
+                              <Reading>
+                                {getValueQuantity(rl)} {getValueUnit(rl)}
+                              </Reading>
                             </p>
                             <p
-                              className={`text-xs font-light ${isOutOfRangeResult(item) ? 'text-red-700' : 'text-primary-700'}`}
+                              className={`text-xs font-light ${isOutOfRangeResult(rl) ? 'text-red-700' : 'text-primary-700'}`}
                             >
-                              {getInterpretationText(item) ||
-                                (getValueString(item) &&
-                                  `${getValueString(item)}`)}
+                              <bdi>
+                                {getInterpretationText(rl) ||
+                                  (getValueString(rl) &&
+                                    `${getValueString(rl)}`)}
+                              </bdi>
                             </p>
                           </div>
                         </Fragment>
@@ -298,17 +308,17 @@ export function ObservationResultRow({
       ) : (
         <div>
           {
-            <div className="mx-4 grid grid-cols-6 gap-2 gap-y-2 border-b-2 border-solid border-gray-100 py-2">
-              <div className="col-span-3 self-center text-xs font-semibold text-gray-600">
+            <div className="mx-4 grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)_4.5rem] gap-2 border-b-2 border-solid border-gray-100 py-2">
+              <div className="self-center text-xs font-semibold text-gray-600">
                 Data missing reason
               </div>
-              <div className="col-span-2 flex self-center text-sm ">
+              <div className="flex self-center text-sm ">
                 {
                   (item.data_record.raw?.resource as Observation)
                     ?.dataAbsentReason?.text
                 }
               </div>
-              <div className="col-span-1 flex flex-col items-center justify-center"></div>
+              <div className="flex flex-col items-center justify-center"></div>
             </div>
           }
         </div>

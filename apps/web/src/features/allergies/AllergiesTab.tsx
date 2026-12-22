@@ -13,16 +13,19 @@ import {
   compareByDateDesc,
   useRecordList,
 } from '../../shared/hooks/useRecordList';
-import { isAllergyNegation } from '../../shared/utils/allergyNegation';
+import {
+  allergyWithdrawal,
+  isAllergyNegation,
+} from '../../shared/utils/allergyNegation';
 import { safeFormatDate } from '../../shared/utils/dateFormatters';
 import { getAllergyIntoleranceDisplayName } from '../../shared/utils/fhirAccessHelpers';
 import { getFhirResource } from '../../shared/utils/fhirResource';
 import { firstText, periodStart } from '../../shared/utils/fhirText';
+import { AllergyCheckNote } from '../medications/allergyCheck/AllergyCheckNote';
 import { ManualRecordActions } from '../manual-entry/ManualRecordActions';
 import { ManualRecordModal } from '../manual-entry/ManualRecordModal';
 import { ManualSourceDocumentLink } from '../manual-entry/ManualSourceDocumentLink';
 import { FactList } from '../../shared/components/FactList';
-import { SourceLine } from '../../shared/components/SourceLine';
 import { useListViewParams } from '../../shared/hooks/useListViewParams';
 
 interface AllergyItem {
@@ -42,6 +45,8 @@ interface AllergyItem {
    * list — they are real records — but below the allergens, not among them.
    */
   isNegation: boolean;
+  /** Set when the allergy was ruled out or recorded by mistake. */
+  withdrawal?: string;
 }
 
 function mapAllergyDocs(
@@ -76,6 +81,7 @@ function mapAllergyDocs(
       // Same codes/heuristic the wallet card uses, so the two screens agree on
       // what counts as an allergen.
       isNegation: isAllergyNegation(r, name),
+      withdrawal: allergyWithdrawal(r),
     };
   });
 }
@@ -95,7 +101,7 @@ export function AllergiesTab() {
   const { query, setQuery } = useListViewParams();
   const [addOpen, setAddOpen] = useState(false);
 
-  const { allergens, alsoRecorded } = useMemo(() => {
+  const { allergens, alsoRecorded, withdrawn } = useMemo(() => {
     const q = query.trim().toLowerCase();
     const matches = (item: AllergyItem) =>
       !q ||
@@ -105,7 +111,10 @@ export function AllergiesTab() {
 
     return {
       allergens: items.filter((item) => !item.isNegation && matches(item)),
-      alsoRecorded: items.filter((item) => item.isNegation && matches(item)),
+      alsoRecorded: items.filter(
+        (item) => item.isNegation && !item.withdrawal && matches(item),
+      ),
+      withdrawn: items.filter((item) => item.withdrawal && matches(item)),
     };
   }, [items, query]);
 
@@ -151,7 +160,9 @@ export function AllergiesTab() {
           label="Add allergy"
         />
       }
-      isNoMatch={allergens.length === 0 && alsoRecorded.length === 0}
+      isNoMatch={
+        allergens.length + alsoRecorded.length + withdrawn.length === 0
+      }
       noMatchText="No allergies match this search."
     >
       {/* Count the allergens, not the record rows: "No Known Allergies" and
@@ -161,6 +172,8 @@ export function AllergiesTab() {
           ? '1 allergen'
           : `${allergens.length} allergens`}
       </p>
+
+      <AllergyCheckNote />
 
       {allergens.map((item) => (
         <AllergyCard key={item.id} item={item} />
@@ -199,6 +212,16 @@ export function AllergiesTab() {
                   : ''
               }.`
             : `${alsoRecorded.length} sources recorded no known allergy.`}
+        </p>
+      )}
+
+      {withdrawn.length > 0 && (
+        <p className="mt-1 text-xs text-gray-500">
+          No longer considered allergies:{' '}
+          {withdrawn
+            .map((item) => `${item.name} (${item.withdrawal})`)
+            .join(', ')}
+          .
         </p>
       )}
     </RecordListPage>
@@ -241,9 +264,9 @@ function AllergyCard({ item }: { item: AllergyItem }) {
         </div>
         <div className="min-w-0 flex-1 basis-48">
           <h2 className="break-words text-sm font-semibold text-gray-900">
-            {item.name}
+            <bdi>{item.name}</bdi>
           </h2>
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gray-700">
             {item.clinicalStatus && (
               <Badge className="capitalize">{item.clinicalStatus}</Badge>
             )}
@@ -256,16 +279,15 @@ function AllergyCard({ item }: { item: AllergyItem }) {
               ]}
             />
           </div>
-          <SourceLine source={item.source} />
+          <p className="mt-1 flex flex-wrap gap-x-1 text-xs text-gray-600">
+            <FactList
+              facts={[
+                item.source,
+                item.date ? safeFormatDate(item.date, 'PP', '') : null,
+              ]}
+            />
+          </p>
         </div>
-        {item.date && (
-          <span className="shrink-0 text-xs text-gray-500 sm:text-end">
-            Recorded{' '}
-            <span className="text-sm sm:block">
-              {safeFormatDate(item.date, 'PP', '')}
-            </span>
-          </span>
-        )}
       </div>
     </article>
   );

@@ -1,11 +1,14 @@
 import { format, parseISO } from 'date-fns';
 
+/** What the portal mappers store for a record that came without a date. */
+const NO_DATE = new Date(0).toISOString();
+
 export function safeFormatDate(
   date: string | undefined,
   formatStr: string,
   fallback = '',
 ): string {
-  if (!date) return fallback;
+  if (!date || date === NO_DATE) return fallback;
   try {
     return format(parseISO(date), formatStr);
   } catch {

@@ -33,7 +33,7 @@ export function AuditLogTab() {
   return (
     <AppPage banner={<GenericBanner text={t('Audit log')} />}>
       <div className="h-full overflow-y-auto bg-gray-50">
-        <div className="mx-auto flex max-w-4xl flex-col gap-3 px-4 py-4 pb-24 sm:px-6 lg:px-8">
+        <div className="page-column flex flex-col gap-3 px-4 py-4 pb-24 sm:px-6 lg:px-8">
           {entries.length ? (
             entries.map((entry) => (
               <article

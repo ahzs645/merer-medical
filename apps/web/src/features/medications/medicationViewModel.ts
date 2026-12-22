@@ -76,9 +76,10 @@ export function sourceLabel(source: MedicationTimelineItem['source']) {
   // "·", the separator the rest of the app uses between facts on one line, and
   // a capital on the type so "Blessings Clinic · imported record" does not read
   // as a proper noun trailing off into lower case.
-  return [source.label, source.type && humanize(source.type)]
-    .filter(Boolean)
-    .join(' · ');
+  // "Imported record" is what is left when nobody is named; after a name it
+  // adds nothing, and beside "Manual entry" it was untrue.
+  const type = source.type === 'imported-record' ? undefined : source.type;
+  return [source.label, type && humanize(type)].filter(Boolean).join(' · ');
 }
 
 /**
@@ -140,6 +141,16 @@ export function needsReconciliationReview(item: MedicationTimelineItem) {
     item.reconciliationState === 'needs-review' ||
     item.reconciliationState === 'conflicting-sources'
   );
+}
+
+/** What there is to review, and where. The badge alone never said. */
+export function reviewReason(item: MedicationTimelineItem): string {
+  if (item.reconciliationState === 'conflicting-sources') {
+    return 'Check this: a note on this record mentions a conflict or a duplicate.';
+  }
+  return item.status === 'unknown'
+    ? 'Check this: the record does not say if this medication is current.'
+    : 'Check this: the record does not say if you are taking it.';
 }
 
 /**

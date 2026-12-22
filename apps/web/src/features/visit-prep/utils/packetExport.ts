@@ -36,16 +36,32 @@ export function buildPacketMarkdown({
       ? formatPacketSection('Allergies', packet.allergies)
       : undefined,
     options.includeLabs
-      ? formatPacketSection('Abnormal labs', packet.labs)
+      ? formatPacketSection(
+          'Abnormal labs',
+          packet.labs,
+          packet.shortenedFrom?.labs,
+        )
       : undefined,
     options.includeDocuments
-      ? formatPacketSection('Recent documents', packet.documents)
+      ? formatPacketSection(
+          'Recent documents',
+          packet.documents,
+          packet.shortenedFrom?.documents,
+        )
       : undefined,
     options.includeImaging
-      ? formatPacketSection('Recent imaging', packet.imaging)
+      ? formatPacketSection(
+          'Recent imaging',
+          packet.imaging,
+          packet.shortenedFrom?.imaging,
+        )
       : undefined,
     options.includeProcedures
-      ? formatPacketSection('Recent procedures', packet.procedures)
+      ? formatPacketSection(
+          'Recent procedures',
+          packet.procedures,
+          packet.shortenedFrom?.procedures,
+        )
       : undefined,
   ].filter(Boolean);
 
@@ -93,16 +109,32 @@ export function buildPacketHtml({
       ? formatPacketHtmlSection('Allergies', packet.allergies)
       : undefined,
     options.includeLabs
-      ? formatPacketHtmlSection('Abnormal labs', packet.labs)
+      ? formatPacketHtmlSection(
+          'Abnormal labs',
+          packet.labs,
+          packet.shortenedFrom?.labs,
+        )
       : undefined,
     options.includeDocuments
-      ? formatPacketHtmlSection('Recent documents', packet.documents)
+      ? formatPacketHtmlSection(
+          'Recent documents',
+          packet.documents,
+          packet.shortenedFrom?.documents,
+        )
       : undefined,
     options.includeImaging
-      ? formatPacketHtmlSection('Recent imaging', packet.imaging)
+      ? formatPacketHtmlSection(
+          'Recent imaging',
+          packet.imaging,
+          packet.shortenedFrom?.imaging,
+        )
       : undefined,
     options.includeProcedures
-      ? formatPacketHtmlSection('Recent procedures', packet.procedures)
+      ? formatPacketHtmlSection(
+          'Recent procedures',
+          packet.procedures,
+          packet.shortenedFrom?.procedures,
+        )
       : undefined,
   ]
     .filter(Boolean)
@@ -139,7 +171,20 @@ export function buildPacketHtml({
 </html>`;
 }
 
-function formatPacketHtmlSection(title: string, items: PacketItem[]) {
+/** What a shortened section says about itself, on screen and on paper. */
+export function shortenedNotice(shown: number, total: number | undefined) {
+  return total && total > shown
+    ? `Showing the ${shown} most recent of ${total}.`
+    : undefined;
+}
+
+function formatPacketHtmlSection(
+  title: string,
+  items: PacketItem[],
+  total?: number,
+) {
+  const notice = shortenedNotice(items.length, total);
+
   if (items.length === 0) {
     return `<section><h2>${escapeHtml(title)}</h2><p class="empty">No matching records found.</p></section>`;
   }
@@ -153,10 +198,17 @@ function formatPacketHtmlSection(title: string, items: PacketItem[]) {
           item.detail ? `<p class="detail">${escapeHtml(item.detail)}</p>` : ''
         }</li>`,
     )
-    .join('')}</ul></section>`;
+    .join(
+      '',
+    )}</ul>${notice ? `<p class="meta">${escapeHtml(notice)}</p>` : ''}</section>`;
 }
 
-function formatPacketSection(title: string, items: PacketItem[]) {
+function formatPacketSection(
+  title: string,
+  items: PacketItem[],
+  total?: number,
+) {
+  const notice = shortenedNotice(items.length, total);
   if (items.length === 0) {
     return [`## ${title}`, 'No matching records found.'].join('\n\n');
   }
@@ -173,6 +225,7 @@ function formatPacketSection(title: string, items: PacketItem[]) {
           .join('\n'),
       )
       .join('\n'),
+    ...(notice ? [notice] : []),
   ].join('\n\n');
 }
 

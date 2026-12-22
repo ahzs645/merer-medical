@@ -4,10 +4,14 @@ import DOMPurify from 'dompurify';
 import parse from 'html-react-parser';
 import { useMemo } from 'react';
 import { LOINC_CODE_SYSTEM } from '../ShowDocumentReferenceAttachmentExpandable';
-import { getMatchingSections, parseDateString } from './parseCCDA';
+import {
+  type CCDASections,
+  getMatchingSections,
+  parseDateString,
+} from './parseCCDA';
 
 export function parseCCDAAssesmentSection(
-  sections: HTMLCollectionOf<HTMLElement>,
+  sections: CCDASections,
   id: string[] | string,
 ): CCDAAssesmentData | null {
   const matchingSections = getMatchingSections(sections, id);

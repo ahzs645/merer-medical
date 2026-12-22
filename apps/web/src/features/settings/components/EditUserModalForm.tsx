@@ -7,12 +7,18 @@ import { useRxUserDocument } from '../../../app/providers/UserProvider';
 import { SubmitHandler, useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
-import { format } from 'date-fns';
 import { RxDocument } from 'rxdb';
 import { UserDocument } from '../../../models/user-document/UserDocument.type';
+import {
+  GENDER_OPTIONS,
+  normalizeGender,
+} from '../../../shared/utils/administrativeGender';
+import { birthDay } from '../../../shared/utils/birthday';
+import { localDateInputValue } from '../../../shared/utils/localDate';
 import { Modal } from '../../../shared/components/Modal';
 import { ModalHeader } from '../../../shared/components/ModalHeader';
 import { DependencyList } from 'react';
+import { useInterfaceLanguage } from '../../../app/providers/InterfaceLanguageProvider';
 import { useNotificationDispatch } from '../../../app/providers/NotificationProvider';
 import {
   getFileFromFileList,
@@ -20,7 +26,8 @@ import {
 } from '../../../shared/utils/FileUtils';
 
 export type NewUserFormFields = {
-  birthday?: string | Date;
+  /** The calendar day, yyyy-MM-dd. */
+  birthday?: string;
   email?: string;
   firstName?: string;
   gender?: string;
@@ -31,21 +38,26 @@ export type NewUserFormFields = {
 export const validSchema = yup.object({
   firstName: yup.string().required(),
   lastName: yup.string().required(),
-  email: yup.string().email().required(),
-  birthday: yup.date().required(),
+  email: yup.string().trim().email(),
+  birthday: yup
+    .string()
+    .required()
+    .test(
+      'is-past-day',
+      (value) =>
+        /^\d{4}-\d{2}-\d{2}$/.test(value ?? '') &&
+        String(value) <= localDateInputValue(),
+    ),
   gender: yup.string(),
 });
 
 export function parseDefaultValues(defaultValues?: NewUserFormFields) {
-  const bd =
-    defaultValues?.birthday &&
-    format(new Date(defaultValues?.birthday), 'yyyy-MM-dd');
   return {
     firstName: defaultValues?.firstName || '',
     lastName: defaultValues?.lastName || '',
     email: defaultValues?.email || '',
-    birthday: bd || '',
-    gender: defaultValues?.gender || '',
+    birthday: birthDay(defaultValues?.birthday) || '',
+    gender: normalizeGender(defaultValues?.gender) || '',
     profilePhoto: defaultValues?.profilePhoto || undefined,
   };
 }
@@ -61,7 +73,7 @@ const updateUserInDb = async (
 ) => {
   await rawUserDocument.update({
     $set: {
-      birthday: (data.birthday as Date)?.toISOString(),
+      birthday: data.birthday,
       email: data.email,
       first_name: data.firstName,
       gender: data.gender,
@@ -239,6 +251,7 @@ export function EditUserForm({
   defaultValues?: NewUserFormFields;
   toggleModal: () => void;
 }) {
+  const { t } = useInterfaceLanguage();
   const notificationDispatch = useNotificationDispatch();
   const rawUser = useRxUserDocument();
   const {
@@ -337,7 +350,7 @@ export function EditUserForm({
             </div>
             <div className="sm:grid sm:grid-cols-3 sm:items-start sm:gap-4 sm:border-t sm:border-gray-200 sm:pt-5">
               <label
-                htmlFor="lastName"
+                htmlFor="last-name"
                 className="block text-sm font-medium text-gray-800 sm:mt-px sm:pt-2"
               >
                 Last name
@@ -363,25 +376,22 @@ export function EditUserForm({
                 htmlFor="email"
                 className="block text-sm font-medium text-gray-800 sm:mt-px sm:pt-2"
               >
-                Email address
+                Email address{' '}
+                <span className="font-normal text-gray-500">(optional)</span>
               </label>
               <div className="mt-1 sm:col-span-2 sm:mt-0">
                 <input
                   id="email"
-                  type="text"
+                  type="email"
+                  inputMode="email"
                   autoComplete="email"
                   className="focus:border-primary-500 focus:ring-primary-500 block w-full max-w-lg rounded-md border-gray-300 shadow-sm sm:max-w-xs sm:text-sm"
                   {...register('email')}
                   aria-invalid={errors.email ? 'true' : 'false'}
                 />
-                {errors.email?.type === 'required' && (
+                {errors.email && (
                   <p className="text-sm text-red-500 sm:max-w-xs">
-                    Email is required
-                  </p>
-                )}
-                {errors.email && errors.email?.type !== 'required' && (
-                  <p className="text-sm text-red-500 sm:max-w-xs">
-                    Email must be valid
+                    Enter a full email address, or leave this blank
                   </p>
                 )}
               </div>
@@ -397,7 +407,7 @@ export function EditUserForm({
                 <input
                   id="date-of-birth"
                   type="date"
-                  autoComplete="date"
+                  autoComplete="bday"
                   className="focus:border-primary-500 focus:ring-primary-500 block w-full max-w-lg rounded-md border-gray-300 shadow-sm sm:max-w-xs sm:text-sm"
                   {...register('birthday')}
                   aria-invalid={errors.birthday ? 'true' : 'false'}
@@ -409,7 +419,7 @@ export function EditUserForm({
                 )}
                 {errors.birthday && errors.birthday?.type !== 'required' && (
                   <p className="text-sm text-red-500 sm:max-w-xs">
-                    Birthday is invalid
+                    Enter a day that is not in the future
                   </p>
                 )}
               </div>
@@ -422,19 +432,23 @@ export function EditUserForm({
                 Gender
               </label>
               <div className="mt-1 sm:col-span-2 sm:mt-0">
-                <input
-                  type="text"
+                <select
                   id="gender"
-                  autoComplete="gender"
+                  autoComplete="sex"
                   className="focus:border-primary-500 focus:ring-primary-500 block w-full max-w-lg rounded-md border-gray-300 shadow-sm sm:max-w-xs sm:text-sm"
                   {...register('gender')}
                   aria-invalid={errors.gender ? 'true' : 'false'}
-                />
-                {errors.birthday?.type === 'required' && (
-                  <p className="text-sm text-red-500 sm:max-w-xs">
-                    Gender is required
-                  </p>
-                )}
+                >
+                  <option value="">Select…</option>
+                  {GENDER_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {t(option.label)}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1 text-xs text-gray-500 sm:max-w-xs">
+                  Growth charts and lab reference ranges use this.
+                </p>
               </div>
             </div>
             <div className="sm:grid sm:grid-cols-3 sm:items-center sm:gap-4 sm:border-t sm:border-gray-200 sm:pt-5">

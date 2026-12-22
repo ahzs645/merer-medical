@@ -1,6 +1,8 @@
 import { ReactNode } from 'react';
 
-export const TIMELINE_PREVIEW_LIMIT = 5;
+import { useInterfaceLanguage } from '../../../../app/providers/InterfaceLanguageProvider';
+
+export const TIMELINE_PREVIEW_LIMIT = 3;
 
 type PreviewItem = {
   id: string;
@@ -21,12 +23,12 @@ export function TimelinePreviewList<T extends PreviewItem>({
 }) {
   return (
     <>
-      <ul aria-label={label} className="list-inside list-disc">
+      <ul aria-label={label}>
         {items.slice(0, TIMELINE_PREVIEW_LIMIT).map((item) => (
           <li
             key={item.id}
             id={getItemId?.(item)}
-            className="scroll-mt-24 break-words text-xs font-medium text-gray-900 md:text-sm"
+            className="scroll-mt-24 break-words text-sm font-medium text-gray-900"
           >
             {renderItem(item)}
           </li>
@@ -38,11 +40,15 @@ export function TimelinePreviewList<T extends PreviewItem>({
 }
 
 export function TimelinePreviewMore({ total }: { total: number }) {
+  const { t } = useInterfaceLanguage();
   if (total <= TIMELINE_PREVIEW_LIMIT) return null;
 
   return (
-    <p className="text-xs font-medium text-gray-900 md:text-sm">
-      {`... and ${total - TIMELINE_PREVIEW_LIMIT} more`}
+    <p className="text-sm text-gray-600">
+      {t('and {count} more').replace(
+        '{count}',
+        String(total - TIMELINE_PREVIEW_LIMIT),
+      )}
     </p>
   );
 }

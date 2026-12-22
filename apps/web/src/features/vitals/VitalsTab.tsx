@@ -280,15 +280,15 @@ function ReadingValue({ reading }: { reading: Reading }) {
   const { text, unit } = reading;
   if (unit && text.endsWith(` ${unit}`)) {
     return (
-      <>
+      <bdi dir="ltr">
         {text.slice(0, -unit.length - 1)}{' '}
         <span className="whitespace-nowrap text-sm font-semibold text-gray-600">
           {unit}
         </span>
-      </>
+      </bdi>
     );
   }
-  return <>{text}</>;
+  return <bdi dir="ltr">{text}</bdi>;
 }
 
 /**
@@ -449,7 +449,7 @@ export function VitalsTab() {
       }
     >
       <div className="h-full overflow-y-auto bg-gray-50">
-        <div className="mx-auto grid w-full max-w-3xl grid-cols-1 gap-3 px-4 py-4 pb-24 sm:px-6 lg:px-8">
+        <div className="page-column grid w-full grid-cols-1 gap-3 px-4 py-4 pb-24 sm:px-6 lg:px-8">
           {status === 'loading' ? (
             <Placeholder text="Loading vital signs…" />
           ) : status === 'error' ? (
@@ -545,7 +545,7 @@ export function VitalsTab() {
                                   : '—'}
                               </span>
                               <span className="font-medium text-gray-800">
-                                {reading.text}
+                                <bdi dir="ltr">{reading.text}</bdi>
                               </span>
                             </summary>
                             <ReadingDetail reading={reading} />

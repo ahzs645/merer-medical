@@ -46,7 +46,6 @@ type DocumentItem = {
 type DocumentSection = {
   key: string;
   title: string;
-  description: string;
   items: DocumentItem[];
 };
 
@@ -94,7 +93,7 @@ export function DocumentsTab() {
           search={{
             query,
             onChange: setQuery,
-            placeholder: t('Search documents, source files, reports'),
+            placeholder: t('Search documents'),
             label: t('Search documents'),
           }}
           action={
@@ -155,17 +154,11 @@ function DocumentSectionList({ section }: { section: DocumentSection }) {
   return (
     <section className="overflow-hidden rounded-md bg-white shadow-sm ring-1 ring-gray-200">
       <div className="border-b border-gray-200 px-4 py-3">
-        {/* On a phone: the heading and its count on one line. The section
-            blurb explains the grouping on a wide screen; on a phone it was two
-            more lines in front of every group. */}
         <div className="flex items-baseline justify-between gap-2 sm:items-end">
           <div className="min-w-0">
             <h2 className="text-base font-semibold text-gray-900">
               {t(section.title)}
             </h2>
-            <p className="hidden text-sm text-gray-600 sm:block">
-              {t(section.description)}
-            </p>
           </div>
           <span className="shrink-0 text-sm font-medium text-gray-500">
             {section.items.length}{' '}
@@ -331,7 +324,6 @@ function useDocumentsData() {
 
 function DocumentItemCard({ item }: { item: DocumentItem }) {
   const { t } = useInterfaceLanguage();
-  const attachment = item.attachment;
   const resource = getFhirResource<any>(item.document);
   const attachmentMetadata = resource?.content?.[0]?.attachment;
   const detailLink = `${AppRoutes.Documents}/detail/${encodeURIComponent(
@@ -359,16 +351,6 @@ function DocumentItemCard({ item }: { item: DocumentItem }) {
         </p>
       </div>
       <div className="hidden shrink-0 items-center gap-1.5 text-xs font-medium sm:flex">
-        <span className="rounded bg-gray-100 px-1.5 py-0.5 text-gray-600">
-          {(
-            attachment?.data_record.content_type ||
-            attachmentMetadata?.contentType ||
-            'meta'
-          )
-            .toString()
-            .replace('application/', '')
-            .replace('image/', '')}
-        </span>
         {item.linkedReports.length > 0 && (
           <span className="rounded bg-primary-50 px-1.5 py-0.5 text-primary-700">
             {item.linkedReports.length} {t('reports')}
@@ -421,25 +403,21 @@ function buildDocumentSections(items: DocumentItem[]): DocumentSection[] {
     {
       key: 'letters',
       title: 'Letters and referrals',
-      description: 'Inbox-style clinical correspondence separated from files.',
       items: letters,
     },
     {
       key: 'forms',
       title: 'Consents and forms',
-      description: 'Forms, signed documents, and authorization paperwork.',
       items: forms,
     },
     {
       key: 'reports',
       title: 'Reports and visit records',
-      description: 'Documents linked to reports, visits, or result summaries.',
       items: reports,
     },
     {
       key: 'other',
       title: 'Other documents',
-      description: 'General uploaded or imported files.',
       items: other,
     },
   ];

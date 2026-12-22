@@ -1,9 +1,16 @@
 /// <reference lib="webworker" />
 /* eslint-disable no-restricted-globals */
 // <reference lib="webworker" />
-import { precacheAndRoute, cleanupOutdatedCaches } from 'workbox-precaching';
+import {
+  cleanupOutdatedCaches,
+  precacheAndRoute,
+  PrecacheFallbackPlugin,
+} from 'workbox-precaching';
 import { clientsClaim, setCacheNameDetails } from 'workbox-core';
-import { pageCache, imageCache, staticResourceCache } from 'workbox-recipes';
+import { imageCache, staticResourceCache } from 'workbox-recipes';
+import { registerRoute } from 'workbox-routing';
+import { NetworkOnly } from 'workbox-strategies';
+import { isAppPage } from './shared/utils/appPage';
 import {
   SHARE_TARGET_ACTION,
   SHARE_TARGET_CACHE,
@@ -88,6 +95,27 @@ clientsClaim();
 /**
  * Setting up runtime caching - independent of the previous pre-cache step but uses it if it's available
  */
+
+/**
+ * Every page is the same index.html, so offline (or when the network takes too
+ * long) any of them opens from the stored copy. Workbox's `pageCache` kept one
+ * copy per address instead: a page opened only by a link had none, an old copy
+ * asked for scripts an update had removed, and sign-in callbacks were stored
+ * with the codes in their address.
+ */
+registerRoute(
+  ({ request, url }) =>
+    request.mode === 'navigate' && isAppPage(url, self.registration.scope),
+  new NetworkOnly({
+    networkTimeoutSeconds: 3,
+    plugins: [new PrecacheFallbackPlugin({ fallbackURL: 'index.html' })],
+  }),
+);
+self.addEventListener('activate', (event) => {
+  // What `pageCache` left behind.
+  (event as ExtendableEvent).waitUntil(caches.delete('pages'));
+});
+
 // The CBCT viewer in `cbcter/` is an app of its own with its own service
 // worker, so nothing it loads is kept here as well.
 const outsideViewer =
@@ -95,9 +123,6 @@ const outsideViewer =
   ({ request, url }: { request: Request; url: URL }) =>
     !url.href.startsWith(new URL('cbcter/', self.registration.scope).href) &&
     matches(request);
-pageCache({
-  matchCallback: outsideViewer((request) => request.mode === 'navigate'),
-});
 staticResourceCache({
   matchCallback: outsideViewer((request) =>
     ['style', 'script', 'worker'].includes(request.destination),

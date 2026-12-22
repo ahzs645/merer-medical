@@ -104,12 +104,6 @@ export function DentalWorkflowContextPanel({
           )}
         </>
       )}
-
-      {context.latestRecord && (
-        <p className="mt-3 text-sm text-gray-600">
-          {t('Latest')}: {context.latestRecord.title}
-        </p>
-      )}
     </section>
   );
 }

@@ -11,6 +11,10 @@ type ManualRawResource = {
       unit?: string;
       comparator?: string;
     };
+    component?: Array<{
+      code?: { coding?: Array<{ code?: string }> };
+      valueQuantity?: { value?: number; unit?: string };
+    }>;
     valueString?: string;
     valueCodeableConcept?: {
       text?: string;
@@ -92,6 +96,16 @@ export function getManualObservationValue(
   if (codedValue) return codedValue;
 
   if (resource?.valueString) return resource.valueString;
+
+  const component = (code: string) =>
+    resource?.component?.find((entry) =>
+      entry.code?.coding?.some((coding) => coding.code === code),
+    )?.valueQuantity;
+  const systolic = component('8480-6');
+  const diastolic = component('8462-4');
+  if (systolic?.value !== undefined && diastolic?.value !== undefined) {
+    return `${systolic.value}/${diastolic.value} ${systolic.unit || 'mmHg'}`;
+  }
 
   const value = resource?.valueQuantity?.value;
   if (value === undefined || value === '') return undefined;

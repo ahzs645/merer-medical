@@ -1,4 +1,8 @@
-import { formatRecordDate } from '../../../shared/utils/dateFormatters';
+import { birthDay } from '../../../shared/utils/birthday';
+import {
+  formatRecordDate,
+  safeFormatDate,
+} from '../../../shared/utils/dateFormatters';
 
 import { PacketOptions, PacketSections } from '../types';
 import { PacketSection } from './PacketSection';
@@ -11,7 +15,7 @@ export function ProviderPacketCard({
   questions,
   visitPurpose,
 }: {
-  user: { first_name?: string; last_name?: string };
+  user: { first_name?: string; last_name?: string; birthday?: string };
   status: 'loading' | 'success' | 'error';
   packet: PacketSections;
   packetOptions: PacketOptions;
@@ -25,8 +29,10 @@ export function ProviderPacketCard({
           Provider packet
         </h2>
         <p className="mt-1 text-sm text-gray-600">
-          {user.first_name} {user.last_name} | Generated{' '}
-          {formatRecordDate(new Date().toISOString())}
+          {user.first_name} {user.last_name}
+          {user.birthday &&
+            ` | Born ${safeFormatDate(birthDay(user.birthday), 'PP', '')}`}{' '}
+          | Generated {formatRecordDate(new Date().toISOString())}
         </p>
       </div>
 
@@ -73,18 +79,31 @@ export function ProviderPacketCard({
             <PacketSection title="Allergies" items={packet.allergies} />
           ) : null}
           {packetOptions.includeLabs ? (
-            <PacketSection title="Abnormal labs" items={packet.labs} />
+            <PacketSection
+              title="Abnormal labs"
+              items={packet.labs}
+              total={packet.shortenedFrom?.labs}
+            />
           ) : null}
           {packetOptions.includeDocuments ? (
-            <PacketSection title="Recent documents" items={packet.documents} />
+            <PacketSection
+              title="Recent documents"
+              items={packet.documents}
+              total={packet.shortenedFrom?.documents}
+            />
           ) : null}
           {packetOptions.includeImaging ? (
-            <PacketSection title="Recent imaging" items={packet.imaging} />
+            <PacketSection
+              title="Recent imaging"
+              items={packet.imaging}
+              total={packet.shortenedFrom?.imaging}
+            />
           ) : null}
           {packetOptions.includeProcedures ? (
             <PacketSection
               title="Recent procedures"
               items={packet.procedures}
+              total={packet.shortenedFrom?.procedures}
             />
           ) : null}
         </div>

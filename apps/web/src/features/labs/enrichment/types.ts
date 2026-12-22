@@ -4,7 +4,9 @@ export type LabFlag =
   | 'high'
   | 'abnormal'
   | 'borderline'
-  | 'identity';
+  | 'identity'
+  /** No flag from the lab and no range to measure against. */
+  | 'unknown';
 
 export type AuditStatus =
   | 'source-verified'

@@ -1,8 +1,11 @@
+import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvider';
+import { Reading } from '../../shared/components/Reading';
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 
 import { AppPage } from '../../shared/components/AppPage';
+import { Disclosure } from '../../shared/components/Disclosure';
 import { RecordPageHeader } from '../../shared/components/records/RecordPageHeader';
 import { safeFormatDate } from '../../shared/utils/dateFormatters';
 import { Routes } from '../../Routes';
@@ -27,6 +30,7 @@ import {
 import { StylizedSelect } from '../../shared/components/StylizedSelect';
 
 export function LabDetailTab() {
+  const { t } = useInterfaceLanguage();
   const { labKey } = useParams<{ labKey: string }>(),
     { labs, reportsByObservationId, referenceContext, status } = useLabsData();
   const { bundles: conditionBundles } = useConditionsData();
@@ -108,9 +112,12 @@ export function LabDetailTab() {
           count={
             group ? (
               <span className="flex flex-wrap gap-x-3 gap-y-0.5">
-                {group.code ? <span>LOINC {group.code}</span> : null}
                 <span>
-                  {group.labs.length} result{group.labs.length === 1 ? '' : 's'}
+                  {t(
+                    group.labs.length === 1
+                      ? '{count} result'
+                      : '{count} results',
+                  ).replace('{count}', `${group.labs.length}`)}
                 </span>
                 <span>
                   Latest{' '}
@@ -147,7 +154,7 @@ export function LabDetailTab() {
                         labInsight.latest.status,
                       )}`}
                     >
-                      {labInsight.latest.value}
+                      <Reading>{labInsight.latest.value}</Reading>
                     </span>
                     {labInsight.latest.statusLabel ? (
                       <span
@@ -175,14 +182,6 @@ export function LabDetailTab() {
                         valueClassName="text-green-700"
                       />
                     )}
-                    <LabSummaryFact
-                      label="Reported by"
-                      value={
-                        labInsight.distinctPerformers.slice(0, 2).join(', ') ||
-                        labInsight.latest.source ||
-                        'Unknown source'
-                      }
-                    />
                     {labInsight.commentedCount > 0 ? (
                       <LabSummaryFact
                         label="With comments"
@@ -190,33 +189,8 @@ export function LabDetailTab() {
                       />
                     ) : null}
                   </dl>
-                </section>
-              ) : null}
-              <RelatedConditionsCard conditions={relatedConditions} />
-              {labInsight &&
-              (labInsight.latest.comments.length > 0 ||
-                labInsight.latest.performer ||
-                labInsight.latest.accessionId) ? (
-                <section className="rounded-md bg-white p-4 shadow-sm ring-1 ring-gray-200 sm:p-5">
-                  <h2 className="text-base font-semibold text-gray-900">
-                    Latest result details
-                  </h2>
-                  <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
-                    <LabDetailField
-                      label="Reference"
-                      value={labInsight.latest.referenceRange}
-                    />
-                    <LabDetailField
-                      label="Performer"
-                      value={labInsight.latest.performer}
-                    />
-                    <LabDetailField
-                      label="Accession"
-                      value={labInsight.latest.accessionId}
-                    />
-                  </dl>
                   {labInsight.latest.comments.length > 0 ? (
-                    <div className="mt-4 rounded-md bg-blue-50 p-3 text-sm text-blue-950 ring-1 ring-blue-100">
+                    <div className="mt-3 rounded-md bg-blue-50 p-3 text-sm text-blue-950 ring-1 ring-blue-100">
                       <h3 className="font-semibold">Provider comments</h3>
                       <ul className="mt-2 space-y-1">
                         {labInsight.latest.comments.map((comment) => (
@@ -225,8 +199,30 @@ export function LabDetailTab() {
                       </ul>
                     </div>
                   ) : null}
+                  <Disclosure title={t('Details')} className="mt-2">
+                    <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+                      <LabDetailField
+                        label="Reported by"
+                        value={
+                          labInsight.distinctPerformers
+                            .slice(0, 2)
+                            .join(', ') || labInsight.latest.source
+                        }
+                      />
+                      <LabDetailField
+                        label="Reference"
+                        value={labInsight.latest.referenceRange}
+                      />
+                      <LabDetailField
+                        label="Accession"
+                        value={labInsight.latest.accessionId}
+                      />
+                      <LabDetailField label="LOINC" value={group.code} />
+                    </dl>
+                  </Disclosure>
                 </section>
               ) : null}
+              <RelatedConditionsCard conditions={relatedConditions} />
               <section className="rounded-md bg-white p-4 shadow-sm ring-1 ring-gray-200 sm:p-5">
                 <div className="flex flex-col gap-3">
                   <h2 className="text-base font-semibold text-gray-900">
@@ -234,7 +230,7 @@ export function LabDetailTab() {
                   </h2>
                   {graphUnitOptions.length > 1 ? (
                     <label className="flex w-full max-w-xs flex-col gap-1 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                      Normalize to
+                      {t('Unit')}
                       <StylizedSelect
                         value={activeGraphUnit || ''}
                         onChange={setSelectedGraphUnit}
@@ -264,14 +260,9 @@ export function LabDetailTab() {
                 </div>
               </section>
               <section className="rounded-md bg-white p-4 shadow-sm ring-1 ring-gray-200 sm:p-5">
-                <div className="mb-3">
-                  <h2 className="text-base font-semibold text-gray-900">
-                    Result history
-                  </h2>
-                  <p className="mt-1 text-sm text-gray-600">
-                    All recorded values for this lab, newest first.
-                  </p>
-                </div>
+                <h2 className="mb-3 text-base font-semibold text-gray-900">
+                  Result history
+                </h2>
                 <LabHistoryTable
                   group={group}
                   reportsByObservationId={reportsByObservationId}
@@ -317,7 +308,7 @@ function LabSummaryFact({
     <div className="min-w-0">
       <dt className="text-xs font-medium text-gray-500">{label}</dt>
       <dd className={`font-semibold ${valueClassName}`}>
-        {value}
+        <bdi>{value}</bdi>
         {detail ? (
           <span className="ms-1.5 font-normal text-gray-600">({detail})</span>
         ) : null}
@@ -327,12 +318,13 @@ function LabSummaryFact({
 }
 
 function LabDetailField({ label, value }: { label: string; value?: string }) {
+  if (!value) return null;
   return (
     <div>
       <dt className="text-xs font-semibold uppercase tracking-wide text-gray-500">
         {label}
       </dt>
-      <dd className="mt-1 text-gray-900">{value || 'Not recorded'}</dd>
+      <dd className="mt-1 text-gray-900">{value}</dd>
     </div>
   );
 }

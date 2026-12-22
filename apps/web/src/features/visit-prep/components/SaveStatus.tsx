@@ -3,9 +3,11 @@ import { formatDateAndTime } from '../../../shared/utils/dateFormatters';
 export function SaveStatus({
   savedAt,
   status,
+  hasNotes,
 }: {
   savedAt: string;
   status: 'idle' | 'saved' | 'error';
+  hasNotes: boolean;
 }) {
   if (status === 'error') {
     return (
@@ -20,6 +22,8 @@ export function SaveStatus({
   }
 
   if (!savedAt) {
+    // Nothing written yet, so nothing to be warned about.
+    if (!hasNotes) return null;
     return <span className="text-xs text-gray-500">Not saved yet</span>;
   }
 

@@ -4,7 +4,6 @@ import { PreviewFile } from '../types';
 import { getPreviewType } from '../utils/filePreview';
 
 export function useFilePreview() {
-  const [previewMode, setPreviewMode] = useState<'packet' | 'file'>('packet');
   const [previewFile, setPreviewFile] = useState<PreviewFile | null>(null);
 
   useEffect(() => {
@@ -25,8 +24,7 @@ export function useFilePreview() {
       previewType,
       text: previewType === 'text' ? await file.text() : undefined,
     });
-    setPreviewMode('file');
   }
 
-  return { previewMode, setPreviewMode, previewFile, handlePreviewFile };
+  return { previewFile, handlePreviewFile };
 }

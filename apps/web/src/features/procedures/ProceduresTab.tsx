@@ -12,6 +12,7 @@ import {
 import { safeFormatDate } from '../../shared/utils/dateFormatters';
 import { getFhirResource } from '../../shared/utils/fhirResource';
 import { firstText, periodStart } from '../../shared/utils/fhirText';
+import { RecordMoreDetails } from '../provenance/RecordMoreDetails';
 import { ManualRecordActions } from '../manual-entry/ManualRecordActions';
 import { SourceLine } from '../../shared/components/SourceLine';
 import { useListViewParams } from '../../shared/hooks/useListViewParams';
@@ -95,7 +96,7 @@ export function ProceduresTab() {
       {filtered.map((item) => (
         <article
           key={item.id}
-          className="rounded-md bg-white p-4 shadow-sm ring-1 ring-gray-200"
+          className="rounded-md bg-white px-4 pb-2 pt-3 shadow-sm ring-1 ring-gray-200"
         >
           <div className="relative flex flex-wrap items-start justify-between pe-8 gap-x-3 gap-y-1">
             {/* The card's actions — View source, Edit, History, Delete — sit
@@ -106,14 +107,8 @@ export function ProceduresTab() {
             </div>
             <div className="min-w-0 flex-1 basis-48">
               <h2 className="break-words text-sm font-semibold text-gray-900">
-                {item.name}
+                <bdi>{item.name}</bdi>
               </h2>
-              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
-                {item.status && (
-                  <Badge className="capitalize">{item.status}</Badge>
-                )}
-              </div>
-              <SourceLine source={item.source} />
             </div>
             {item.date && (
               <span className="shrink-0 text-sm text-gray-500">
@@ -121,6 +116,19 @@ export function ProceduresTab() {
               </span>
             )}
           </div>
+          <RecordMoreDetails
+            document={item.document}
+            title={item.name}
+            lead={
+              <>
+                {/* Done is what a reader assumes of a procedure with a date. */}
+                {item.status && !/^(completed|final)$/i.test(item.status) && (
+                  <Badge className="capitalize">{item.status}</Badge>
+                )}
+                <SourceLine source={item.source} className="!mt-0" />
+              </>
+            }
+          />
         </article>
       ))}
     </RecordListPage>

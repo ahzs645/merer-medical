@@ -1,4 +1,6 @@
+import { Disclosure } from '../../shared/components/Disclosure';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Reading } from '../../shared/components/Reading';
 import { useSearchParams } from 'react-router-dom';
 import {
   BeakerIcon,
@@ -16,10 +18,15 @@ import { LabReferenceOverlayControls } from '../labs/components/LabReferenceOver
 import { LabReferenceStandardControl } from '../labs/components/LabReferenceStandardControl';
 import { ReferenceRangeDisplay } from '../../shared/components/ReferenceRangeDisplay';
 import { referenceOverlayLabels } from '../labs/enrichment/labEnrichment';
-import { ReferenceOverlayMode } from '../labs/enrichment/types';
+import { LabFlag, ReferenceOverlayMode } from '../labs/enrichment/types';
 import { formatResultValue } from './utils/resultNormalization';
 import { notableResultStatus, resultStatusLabel } from './utils/resultStatus';
-import { resultTotals } from './utils/resultTotals';
+import {
+  filterResultGroups,
+  resultTotals,
+  type ResultFilter,
+} from './utils/resultTotals';
+import { useListViewParams } from '../../shared/hooks/useListViewParams';
 import { useResultsData } from './hooks/useResultsData';
 import { useLabReferenceStandard } from '../labs/hooks/useLabReferenceStandard';
 import { ResultDetail, ResultGroup, ResultSummary, ResultType } from './types';
@@ -31,6 +38,18 @@ export function ResultsTab() {
   const { t } = useInterfaceLanguage();
   const [searchParams] = useSearchParams();
   const selectedId = searchParams.get(RESULT_SELECTION_PARAM);
+  const listParams = new URLSearchParams(searchParams);
+  listParams.delete(RESULT_SELECTION_PARAM);
+  const listSearch = listParams.toString();
+  const [referenceMode, setReferenceMode] = useLabReferenceStandard();
+  const { groups, detailsById, status } = useResultsData(referenceMode);
+  const { query, setQuery, filterId, setFilterId } =
+    useListViewParams<ResultFilter>({ defaultFilter: 'all' });
+  const totals = useMemo(() => resultTotals(groups), [groups]);
+  const shownGroups = useMemo(
+    () => filterResultGroups(groups, query, filterId),
+    [groups, query, filterId],
+  );
   const showingResult = Boolean(selectedId);
   const contentRef = useRef<HTMLDivElement>(null);
   const desktopLayout = useMediaQuery('(min-width: 1024px)');
@@ -50,8 +69,43 @@ export function ResultsTab() {
           title={t(showingResult ? 'Result details' : 'Results')}
           backLink={
             showingResult
-              ? { to: AppRoutes.Results, label: 'All results' }
+              ? {
+                  to: `${AppRoutes.Results}${listSearch ? `?${listSearch}` : ''}`,
+                  label: 'All results',
+                }
               : undefined
+          }
+          search={
+            showingResult && !desktopLayout
+              ? undefined
+              : {
+                  query,
+                  onChange: setQuery,
+                  placeholder: t('Search results'),
+                }
+          }
+          filters={
+            showingResult && !desktopLayout
+              ? undefined
+              : {
+                  selectedId: filterId,
+                  onSelect: setFilterId,
+                  label: t('Filter results'),
+                  items: [
+                    { id: 'all', label: t('All'), count: totals.total },
+                    {
+                      id: 'attention',
+                      label: t('Needs attention'),
+                      count: totals.attention,
+                    },
+                    { id: 'labs', label: t('Labs'), count: totals.labs },
+                    {
+                      id: 'other',
+                      label: t('Reports, imaging and other'),
+                      count: totals.everythingElse,
+                    },
+                  ],
+                }
           }
           description={t(
             'Labs, imaging, reports, and linked result documents.',
@@ -64,24 +118,55 @@ export function ResultsTab() {
         id="results-scroll-container"
         className="h-full overflow-y-auto"
       >
-        <ResultsHubContent />
+        <ResultsHubContent
+          groups={shownGroups}
+          detailsById={detailsById}
+          status={status}
+          referenceMode={referenceMode}
+          setReferenceMode={setReferenceMode}
+          narrowed={groups.length > 0}
+        />
       </div>
     </AppPage>
   );
 }
 
-export function ResultsHubContent({ className = '' }: { className?: string }) {
+/** Groups the list shows at first, and adds each time more are asked for. */
+const RESULTS_SHOWN = 30;
+
+function ResultsHubContent({
+  groups,
+  detailsById,
+  status,
+  referenceMode,
+  setReferenceMode,
+  narrowed,
+}: {
+  groups: ResultGroup[];
+  detailsById: Map<string, ResultDetail>;
+  status: string;
+  referenceMode: ReferenceOverlayMode;
+  setReferenceMode: (mode: ReferenceOverlayMode) => void;
+  /** There are results, so an empty list is down to the search or filter. */
+  narrowed: boolean;
+}) {
   const { t } = useInterfaceLanguage();
-  const [referenceMode, setReferenceMode] = useLabReferenceStandard();
   // The overlay list starts from the saved standard too, so the comparison
   // bands match the table the moment the page opens.
   const [enabledOverlayModes, setEnabledOverlayModes] = useState<
     ReferenceOverlayMode[]
   >(() => [referenceMode]);
-  // Phones only: the picker is collapsed so records start near the top.
-  const [showReferencePicker, setShowReferencePicker] = useState(false);
-  const { groups, detailsById, status } = useResultsData(referenceMode);
   const [searchParams, setSearchParams] = useSearchParams();
+  // A long history is shown a stretch at a time. It starts again at the top
+  // when the search or the filter changes what the list holds.
+  const listKey = `${searchParams.get('q') ?? ''}|${searchParams.get('filter') ?? ''}`;
+  const [shownList, setShownList] = useState({
+    key: listKey,
+    count: RESULTS_SHOWN,
+  });
+  const shownCount =
+    shownList.key === listKey ? shownList.count : RESULTS_SHOWN;
+  const visibleGroups = groups.slice(0, shownCount);
   const selectedId = searchParams.get(RESULT_SELECTION_PARAM) || undefined;
   const selectResult = (id: string) => {
     setSearchParams((current) => {
@@ -99,72 +184,14 @@ export function ResultsHubContent({ className = '' }: { className?: string }) {
       : undefined;
   }, [detailsById, groups, selectedId]);
 
-  const totals = useMemo(() => resultTotals(groups), [groups]);
-
   return (
-    <section
-      className={`col-span-6 flex min-h-[42rem] flex-col gap-3 rounded-md bg-gray-50 p-3 shadow-sm ring-1 ring-gray-200 sm:gap-4 sm:p-4 ${className}`}
-    >
+    // On a desktop the page is exactly as tall as the window and each column
+    // scrolls by itself. With one tall page, clicking a result further down
+    // changed a detail pane 2,000px up and the click looked dead.
+    <section className="mx-auto flex min-h-full w-full max-w-7xl flex-col gap-3 bg-gray-50 p-3 sm:gap-4 sm:p-4 lg:h-full lg:min-h-[32rem] lg:px-8">
       {/* No page title or blurb here: the banner above carries both. */}
       <div className="flex min-h-0 flex-1 flex-col gap-3 sm:gap-4">
-        {/* Two compact columns on phones - four full-width tiles plus the
-            reference picker used to fill two screens before the first record. */}
-        {/* A phone gets the totals as one line, not four tiles: the tiles and
-            the reference picker filled the first screen before any result. */}
-        {!selectedId && (
-          <p className="text-sm text-gray-700 sm:hidden">
-            <span className="font-semibold text-gray-900">
-              {totals.total.toLocaleString()}
-            </span>{' '}
-            {t('results')}
-            {totals.attention > 0 && (
-              <>
-                {' · '}
-                <span className="font-semibold text-amber-800">
-                  {totals.attention.toLocaleString()}
-                </span>{' '}
-                {t('need attention')}
-              </>
-            )}
-          </p>
-        )}
-        <div
-          className={`${selectedId ? 'hidden lg:grid' : 'hidden sm:grid'} grid-cols-4 gap-3`}
-        >
-          <MetricCard label="Total results" value={totals.total} />
-          <MetricCard label="Labs" value={totals.labs} />
-          <MetricCard
-            label="Reports, imaging and other"
-            value={totals.everythingElse}
-          />
-          <MetricCard label="Needs attention" value={totals.attention} />
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setShowReferencePicker((shown) => !shown)}
-          aria-expanded={showReferencePicker}
-          className={`${selectedId ? 'hidden' : 'flex'} min-h-9 items-center justify-between gap-2 rounded-md border border-gray-200 bg-white px-3 text-sm text-gray-700 shadow-sm sm:hidden`}
-        >
-          <span>{t('Reference ranges')}</span>
-          <span className="font-semibold text-gray-900">
-            {referenceOverlayLabels[referenceMode]}
-          </span>
-        </button>
-        <div
-          className={
-            selectedId
-              ? 'hidden lg:block'
-              : `${showReferencePicker ? '' : 'hidden'} sm:block`
-          }
-        >
-          <LabReferenceStandardControl
-            selectedMode={referenceMode}
-            setSelectedMode={setReferenceMode}
-          />
-        </div>
-
-        <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(20rem,0.9fr)_minmax(0,1.4fr)]">
+        <div className="grid min-h-0 flex-1 gap-4 lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(20rem,0.9fr)_minmax(0,1.4fr)]">
           <section
             aria-label={t('Result list')}
             className={`${selectedId ? 'hidden lg:block' : ''} min-h-0 overflow-y-auto rounded-md border border-gray-200 bg-white shadow-sm`}
@@ -175,23 +202,55 @@ export function ResultsHubContent({ className = '' }: { className?: string }) {
               </div>
             ) : groups.length === 0 ? (
               <div className="p-4 text-sm text-gray-600">
-                {t('No results found.')}
+                {t(
+                  narrowed
+                    ? 'No results match. Clear the search or choose All.'
+                    : 'No results found.',
+                )}
               </div>
             ) : (
-              groups.map((group, index) => (
-                <ResultGroupSection
-                  key={group.id}
-                  group={group}
-                  // Most groups are one result, so a busy day printed the
-                  // same "OCT 22, 2026" header over every row. Name the day
-                  // once and let the rows that follow sit under it.
-                  showDate={
-                    index === 0 || !sameDay(groups[index - 1].date, group.date)
-                  }
-                  selectedId={selectedDetail?.detailId}
-                  onSelect={selectResult}
-                />
-              ))
+              <>
+                {visibleGroups.map((group, index) => (
+                  <ResultGroupSection
+                    key={group.id}
+                    group={group}
+                    // Most groups are one result, so a busy day printed the
+                    // same "OCT 22, 2026" header over every row. Name the day
+                    // once and let the rows that follow sit under it.
+                    showDate={
+                      index === 0 ||
+                      !sameDay(groups[index - 1].date, group.date)
+                    }
+                    selectedId={selectedDetail?.detailId}
+                    onSelect={selectResult}
+                  />
+                ))}
+                {groups.length > shownCount && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setShownList({
+                        key: listKey,
+                        count: shownCount + RESULTS_SHOWN,
+                      })
+                    }
+                    className="text-primary-700 min-h-11 w-full border-t border-gray-100 px-3 text-sm font-semibold hover:bg-gray-50"
+                  >
+                    {t('Show earlier results')}
+                  </button>
+                )}
+                <div className="border-t border-gray-100 px-3 py-1">
+                  <Disclosure
+                    title={t('Reference ranges')}
+                    note={referenceOverlayLabels[referenceMode]}
+                  >
+                    <LabReferenceStandardControl
+                      selectedMode={referenceMode}
+                      setSelectedMode={setReferenceMode}
+                    />
+                  </Disclosure>
+                </div>
+              </>
             )}
           </section>
 
@@ -222,19 +281,6 @@ export function ResultsHubContent({ className = '' }: { className?: string }) {
         </div>
       </div>
     </section>
-  );
-}
-
-function MetricCard({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-md border border-gray-200 bg-white px-3 py-2 shadow-sm sm:px-4 sm:py-3">
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 sm:text-xs">
-        {label}
-      </p>
-      <p className="mt-0.5 text-lg font-semibold text-gray-900 sm:mt-1 sm:text-2xl">
-        {value}
-      </p>
-    </div>
   );
 }
 
@@ -319,12 +365,21 @@ function ResultRow({
           {/* Two lines rather than one: "Operative note — examination
               under anesthesia …" lost the part that said what it was. */}
           <p className="line-clamp-2 break-words text-sm font-semibold text-gray-900">
-            {result.title}
+            <bdi>{result.title}</bdi>
           </p>
-          <StatusBadge abnormal={result.abnormal} status={result.status} />
+          <StatusBadge
+            abnormal={result.abnormal}
+            flag={result.flag}
+            status={result.status}
+          />
         </div>
+        {result.value && (
+          <p className="mt-0.5 line-clamp-2 break-words text-sm text-gray-900">
+            <Reading>{result.value}</Reading>
+          </p>
+        )}
         <p className="mt-1 text-xs text-gray-600">
-          {result.source || resultTypeLabel(result.type)}
+          <bdi>{result.source || resultTypeLabel(result.type)}</bdi>
         </p>
         {result.metadataOnly ? (
           // "Report metadata only" was jargon for: the source sent the
@@ -361,7 +416,7 @@ function ResultDetailPanel({
             </p>
             {/* h2: the banner already owns the page's only h1. */}
             <h2 className="mt-1 text-xl font-semibold text-gray-900">
-              {detail.title}
+              <bdi>{detail.title}</bdi>
             </h2>
             <p className="mt-1 text-sm text-gray-600">
               {safeFormatDate(
@@ -375,27 +430,13 @@ function ResultDetailPanel({
         </div>
       </header>
 
-      <MetadataGrid detail={detail} />
-
       {detail.type === 'lab' && detail.group && detail.lab ? (
         <div className="space-y-4">
           <section className="rounded-md border border-gray-200 p-3">
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-              <InfoBlock
-                label="Latest value"
-                value={formatResultValue(detail.lab)}
-              />
-              <InfoBlock
-                label="Selected range"
-                value={detail.labEvaluation?.referenceRange || 'Not mapped'}
-              />
-              <InfoBlock
-                label="Source range"
-                value={
-                  detail.labEvaluation?.sourceReferenceRange || 'Not provided'
-                }
-              />
-            </div>
+            <InfoBlock
+              label="Latest value"
+              value={formatResultValue(detail.lab)}
+            />
             {detail.labEvaluation ? (
               <div className="mt-3">
                 <ReferenceRangeDisplay
@@ -405,7 +446,7 @@ function ResultDetailPanel({
                 />
                 {detail.labEvaluation.referenceNote ? (
                   <p className="mt-1 text-xs text-gray-600">
-                    {detail.labEvaluation.referenceNote}
+                    <bdi>{detail.labEvaluation.referenceNote}</bdi>
                   </p>
                 ) : null}
               </div>
@@ -431,26 +472,35 @@ function ResultDetailPanel({
       ) : (
         <ReportDetailBody detail={detail} />
       )}
+      <MetadataFold detail={detail} />
     </div>
   );
 }
 
-function MetadataGrid({ detail }: { detail: ResultDetail }) {
+/** Where a result came from: for a call to the lab, not for reading it. */
+function MetadataFold({ detail }: { detail: ResultDetail }) {
+  const { t } = useInterfaceLanguage();
+  const facts: [string, string | undefined][] = [
+    ['Status', resultStatusLabel(detail.status)],
+    ['Collected', formatMaybeDate(detail.collectionDate)],
+    ['Updated', formatMaybeDate(detail.updatedDate)],
+    ['Performer', detail.performer || detail.provider],
+    ['Source range', detail.labEvaluation?.sourceReferenceRange],
+    ['Accession', detail.accessionId],
+    ['Report ID', detail.reportId || detail.studyId],
+  ];
   return (
-    <section className="grid gap-3 rounded-md border border-gray-200 bg-gray-50 p-3 sm:grid-cols-2 xl:grid-cols-3">
-      <InfoBlock label="Status" value={resultStatusLabel(detail.status)} />
-      <InfoBlock
-        label="Collected"
-        value={formatMaybeDate(detail.collectionDate)}
-      />
-      <InfoBlock label="Updated" value={formatMaybeDate(detail.updatedDate)} />
-      <InfoBlock
-        label="Performer"
-        value={detail.performer || detail.provider}
-      />
-      <InfoBlock label="Accession" value={detail.accessionId} />
-      <InfoBlock label="Report ID" value={detail.reportId || detail.studyId} />
-    </section>
+    <Disclosure
+      title={t('Details')}
+      className="rounded-md border border-gray-200 px-3 py-1"
+    >
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {facts.map(
+          ([label, value]) =>
+            value && <InfoBlock key={label} label={label} value={value} />,
+        )}
+      </div>
+    </Disclosure>
   );
 }
 
@@ -459,8 +509,7 @@ function ReportDetailBody({ detail }: { detail: ResultDetail }) {
     <div className="space-y-4">
       {detail.metadataOnly ? (
         <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-          Report metadata only. No lab components, narrative, impression, scans,
-          or attachments were available in the connected record.
+          The source sent only a name and date, with no values or report text.
         </div>
       ) : null}
       <TextSection title="Impression" value={detail.impression} />
@@ -478,13 +527,11 @@ function ReportDetailBody({ detail }: { detail: ResultDetail }) {
           </ul>
         </section>
       ) : null}
-      <section>
-        <h2 className="text-sm font-semibold text-gray-900">
-          Linked documents and reports
-        </h2>
-        {detail.linkedDocuments.length === 0 ? (
-          <p className="mt-2 text-sm text-gray-600">None linked.</p>
-        ) : (
+      {detail.linkedDocuments.length > 0 && (
+        <section>
+          <h2 className="text-sm font-semibold text-gray-900">
+            Linked documents and reports
+          </h2>
           <div className="mt-2 divide-y divide-gray-100 rounded-md border border-gray-200">
             {detail.linkedDocuments.map((document) => (
               <div key={document.id} className="px-3 py-2">
@@ -500,8 +547,8 @@ function ReportDetailBody({ detail }: { detail: ResultDetail }) {
               </div>
             ))}
           </div>
-        )}
-      </section>
+        </section>
+      )}
     </div>
   );
 }
@@ -512,7 +559,7 @@ function TextSection({ title, value }: { title: string; value?: string }) {
     <section>
       <h2 className="text-sm font-semibold text-gray-900">{title}</h2>
       <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-gray-700">
-        {value}
+        <bdi>{value}</bdi>
       </p>
     </section>
   );
@@ -525,7 +572,7 @@ function InfoBlock({ label, value }: { label: string; value?: string }) {
         {label}
       </p>
       <p className="mt-1 break-words text-sm font-medium text-gray-900">
-        {value || 'Not available'}
+        <bdi>{value || 'Not available'}</bdi>
       </p>
     </div>
   );
@@ -539,10 +586,13 @@ function InfoBlock({ label, value }: { label: string; value?: string }) {
 function StatusBadge({
   status,
   abnormal,
+  flag,
 }: {
   status: string;
   abnormal: boolean;
+  flag?: LabFlag;
 }) {
+  const { t } = useInterfaceLanguage();
   const notable = notableResultStatus(status);
   if (!abnormal && !notable) return null;
 
@@ -554,10 +604,17 @@ function StatusBadge({
     <span
       className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${tone}`}
     >
-      {abnormal ? 'Attention' : notable}
+      {t(abnormal ? (flag && FLAG_LABEL[flag]) || 'Attention' : notable || '')}
     </span>
   );
 }
+
+const FLAG_LABEL: Partial<Record<LabFlag, string>> = {
+  high: 'High',
+  low: 'Low',
+  borderline: 'Borderline',
+  abnormal: 'Abnormal',
+};
 
 function resultTypeIcon(type: ResultType) {
   if (type === 'lab') return BeakerIcon;

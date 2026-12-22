@@ -2,6 +2,7 @@ import { ReactNode, RefObject, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
 import { useInterfaceLanguage } from '../../../app/providers/InterfaceLanguageProvider';
+import { jumpTo } from '../../../shared/hooks/useHideChromeOnScroll';
 
 const advancedAnchors = new Set([
   'advanced-tools',
@@ -39,7 +40,6 @@ function activeLevel(hash: string, search: string): 'basic' | 'advanced' {
 export function scrollSettingsSectionIntoView(
   container: HTMLElement,
   section: HTMLElement,
-  behavior: ScrollBehavior,
 ) {
   if (!container.contains(section)) return;
   const margin = parseFloat(getComputedStyle(section).scrollMarginTop) || 0;
@@ -48,7 +48,7 @@ export function scrollSettingsSectionIntoView(
     section.getBoundingClientRect().top -
     container.getBoundingClientRect().top -
     margin;
-  container.scrollTo({ top: Math.max(0, top), behavior });
+  jumpTo(container, Math.max(0, top));
 }
 
 export function SettingsPanels({
@@ -111,9 +111,6 @@ export function SettingsPanels({
         hidden={level !== 'basic'}
         className="space-y-4"
       >
-        <p className="hidden text-sm text-gray-600 sm:block">
-          {t('Manage your profile, language, and privacy preferences.')}
-        </p>
         {basic}
       </div>
       <div
@@ -122,11 +119,6 @@ export function SettingsPanels({
         hidden={level !== 'advanced'}
         className="space-y-4"
       >
-        <p className="text-sm text-gray-600">
-          {t(
-            'Manage terminology, medication plugins, storage, and optional tools.',
-          )}
-        </p>
         {(advancedVisited || level === 'advanced') && advanced}
       </div>
     </>

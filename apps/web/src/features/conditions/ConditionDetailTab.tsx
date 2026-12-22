@@ -1,8 +1,8 @@
-import { useMemo } from 'react';
+import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvider';
+import { useMemo, useState } from 'react';
 import {
   BeakerIcon,
   ArrowTopRightOnSquareIcon,
-  CalendarDaysIcon,
   ChatBubbleLeftEllipsisIcon,
   ClipboardDocumentCheckIcon,
   ClipboardDocumentListIcon,
@@ -14,6 +14,7 @@ import { useParams } from 'react-router-dom';
 
 import { Routes as AppRoutes } from '../../Routes';
 import { AppPage } from '../../shared/components/AppPage';
+import { Disclosure } from '../../shared/components/Disclosure';
 import { RecordPageHeader } from '../../shared/components/records/RecordPageHeader';
 import { safeFormatDate } from '../../shared/utils/dateFormatters';
 import { ManualRecordActions } from '../manual-entry/ManualRecordActions';
@@ -78,6 +79,7 @@ export function ConditionDetailTab() {
 }
 
 function DetailHeader({ bundle }: { bundle?: ConditionBundle }) {
+  const { t } = useInterfaceLanguage();
   return (
     <RecordPageHeader
       title={bundle?.name ?? 'Condition'}
@@ -86,8 +88,11 @@ function DetailHeader({ bundle }: { bundle?: ConditionBundle }) {
       count={
         bundle && (
           <>
-            {bundle.related.length} related record
-            {bundle.related.length === 1 ? '' : 's'}
+            {t(
+              bundle.related.length === 1
+                ? '{count} related record'
+                : '{count} related records',
+            ).replace('{count}', `${bundle.related.length}`)}
             {bundle.source ? ` · ${bundle.source}` : ''}
           </>
         )
@@ -97,6 +102,7 @@ function DetailHeader({ bundle }: { bundle?: ConditionBundle }) {
 }
 
 function ConditionDetail({ bundle }: { bundle: ConditionBundle }) {
+  const { t } = useInterfaceLanguage();
   const timeline = useMemo(() => buildTimeline(bundle), [bundle]);
 
   return (
@@ -115,20 +121,27 @@ function ConditionDetail({ bundle }: { bundle: ConditionBundle }) {
             </span>
           ))}
         </div>
-        <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Detail label="Onset" value={formatDate(bundle.onsetDate)} />
-          <Detail label="Recorded" value={formatDate(bundle.recordedDate)} />
-          <Detail label="Source" value={bundle.source || 'Unknown'} />
-          <Detail
-            label="Codes"
-            value={bundle.codes.slice(0, 3).join(', ') || 'None'}
-          />
-        </dl>
-        {bundle.aliases.length > 0 && (
-          <p className="mt-3 text-xs text-gray-500">
-            <span>Also recorded as:</span> {bundle.aliases.join(' · ')}
-          </p>
-        )}
+        <p className="mt-3 text-sm text-gray-900">
+          {bundle.onsetDate
+            ? `${t('Since')} ${formatDate(bundle.onsetDate)}`
+            : `${t('Recorded')} ${formatDate(bundle.recordedDate)}`}
+        </p>
+        <Disclosure title={t('Details')} className="mt-1">
+          <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <Detail label="Onset" value={formatDate(bundle.onsetDate)} />
+            <Detail label="Recorded" value={formatDate(bundle.recordedDate)} />
+            <Detail label="Source" value={bundle.source || 'Unknown'} />
+            <Detail
+              label="Codes"
+              value={bundle.codes.slice(0, 3).join(', ') || 'None'}
+            />
+          </dl>
+          {bundle.aliases.length > 0 && (
+            <p className="mt-3 text-xs text-gray-600">
+              <span>Also recorded as:</span> {bundle.aliases.join(' · ')}
+            </p>
+          )}
+        </Disclosure>
         {/* The list rows carry no actions; this page is where a condition's
             source is read and the record is corrected. */}
         <ManualRecordActions
@@ -159,13 +172,15 @@ function ConditionDetail({ bundle }: { bundle: ConditionBundle }) {
         })
       )}
 
-      {timeline.length > 0 && (
-        <section>
-          <SectionHeading icon={CalendarDaysIcon} title="Timeline" />
+      {timeline.length > 1 && (
+        <Disclosure
+          title={t('Everything in date order')}
+          className="rounded-md bg-white px-4 py-1 shadow-sm ring-1 ring-gray-200"
+        >
           <ol className="relative ms-3 border-s border-gray-200">
             {timeline.map((event) => (
               <li key={event.id} className="mb-4 ms-4">
-                <div className="absolute -left-1.5 mt-1.5 h-3 w-3 rounded-full bg-primary-400 ring-4 ring-gray-50" />
+                <div className="absolute -start-1.5 mt-1.5 h-3 w-3 rounded-full bg-primary-400 ring-4 ring-white" />
                 <time className="text-xs font-medium uppercase tracking-wide text-gray-500">
                   {formatDate(event.date)}
                 </time>
@@ -174,11 +189,14 @@ function ConditionDetail({ bundle }: { bundle: ConditionBundle }) {
               </li>
             ))}
           </ol>
-        </section>
+        </Disclosure>
       )}
     </>
   );
 }
+
+/** Rows a section shows before the rest is asked for. */
+const RELATED_SHOWN = 4;
 
 function RelatedSection({
   title,
@@ -189,31 +207,56 @@ function RelatedSection({
   icon: typeof BeakerIcon;
   items: RelatedRecord[];
 }) {
+  const { t } = useInterfaceLanguage();
+  const [showAll, setShowAll] = useState(false);
+  // Said once for the section when it holds for every row in it.
+  const allGuessed = items.every((item) => item.confidence === 'related');
+  const mixed =
+    !allGuessed && items.some((item) => item.confidence === 'related');
+  const reasonsDiffer = new Set(items.map((item) => item.reason)).size > 1;
+  const shown = showAll ? items : items.slice(0, RELATED_SHOWN);
   return (
     <section>
       <SectionHeading icon={icon} title={title} count={items.length} />
-      <div className="grid gap-2">
-        {items.map((item) => (
+      {allGuessed && (
+        <p className="-mt-1 mb-2 text-xs text-gray-600">
+          {t('Matched by topic. Your record does not link them.')}
+        </p>
+      )}
+      <div className="divide-y divide-gray-100 rounded-md bg-white shadow-sm ring-1 ring-gray-200">
+        {shown.map((item) => (
           <article
             key={item.id}
-            className="rounded-md bg-white p-3 shadow-sm ring-1 ring-gray-200"
+            className="flex items-baseline justify-between gap-3 px-4 py-2.5"
           >
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h4 className="break-words text-sm font-semibold text-gray-900">
-                  {item.name}
-                </h4>
-                <p className="mt-0.5 text-xs text-gray-500">{item.reason}</p>
-              </div>
-              <div className="flex shrink-0 flex-col items-end gap-1">
-                <span className="text-xs text-gray-500">
-                  {formatDate(item.date)}
-                </span>
-                <ConfidenceBadge confidence={item.confidence} />
-              </div>
+            <div className="min-w-0">
+              <h3 className="break-words text-sm font-medium text-gray-900">
+                <bdi>{item.name}</bdi>
+              </h3>
+              {reasonsDiffer && (
+                <p className="mt-0.5 text-xs text-gray-600">{item.reason}</p>
+              )}
+            </div>
+            <div className="flex shrink-0 flex-col items-end gap-1">
+              <span className="text-xs text-gray-600">
+                {formatDate(item.date)}
+              </span>
+              {mixed && <ConfidenceBadge confidence={item.confidence} />}
             </div>
           </article>
         ))}
+        {items.length > RELATED_SHOWN && (
+          <button
+            type="button"
+            onClick={() => setShowAll(!showAll)}
+            aria-expanded={showAll}
+            className="text-primary-700 min-h-11 w-full px-4 text-start text-sm font-semibold hover:bg-gray-50"
+          >
+            {showAll
+              ? t('Show fewer')
+              : t('Show all {count}').replace('{count}', String(items.length))}
+          </button>
+        )}
       </div>
     </section>
   );
@@ -339,7 +382,7 @@ function Detail({ label, value }: { label: string; value?: string }) {
         {label}
       </dt>
       <dd className="mt-1 break-words text-sm text-gray-900">
-        {value || 'Unknown'}
+        <bdi>{value || 'Unknown'}</bdi>
       </dd>
     </div>
   );

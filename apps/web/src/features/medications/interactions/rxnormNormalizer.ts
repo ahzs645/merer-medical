@@ -21,6 +21,12 @@ export type NormalizedMedication = {
   rxcui?: string;
   canonicalName?: string;
   terms: string[];
+  /** The names on the record itself. */
+  names: string[];
+  /** What RxNorm says is in it. */
+  ingredients: string[];
+  /** RxNorm's answer is its closest match, not this exact name. */
+  isGuess: boolean;
   provenance: {
     strategy:
       | 'fhir-rxcui'
@@ -39,6 +45,11 @@ type RxNormCacheAdapter = {
 };
 
 type RxNormNormalizerOptions = {
+  /**
+   * Whether medication names may be sent to RxNav. Off unless the person
+   * turned it on; earlier answers kept on this device are used either way.
+   */
+  allowOnlineLookup?: boolean;
   cache?: RxNormCacheAdapter;
   fetchJson?: (url: string) => Promise<any>;
   forceRefreshStale?: boolean;
@@ -57,6 +68,7 @@ export async function normalizeMedicationsWithRxNorm(
   const cache = options.cache ?? defaultCache;
   const fetchJson = options.fetchJson ?? defaultFetchJson;
   const forceRefreshStale = options.forceRefreshStale ?? false;
+  const allowOnlineLookup = options.allowOnlineLookup ?? false;
   const now = options.now ?? (() => new Date());
 
   return Promise.all(
@@ -70,7 +82,24 @@ export async function normalizeMedicationsWithRxNorm(
       const cached = await cache.get(cacheKey);
 
       if (cached && (!forceRefreshStale || !isRxNormCacheStale(cached))) {
-        return normalizedMedicationFromCache(sourceName, localTerms, cached);
+        return normalizedMedicationFromCache(
+          sourceName,
+          localTerms,
+          cached,
+          Boolean(rxcui),
+        );
+      }
+
+      if (!allowOnlineLookup) {
+        return {
+          sourceName,
+          rxcui,
+          terms: localTerms,
+          names: localTerms,
+          ingredients: [],
+          isGuess: false,
+          provenance: { strategy: 'local-only' as const, cacheHit: false },
+        };
       }
 
       const lookup = await lookupRxNormTerms(sourceName, medication, fetchJson);
@@ -94,6 +123,9 @@ export async function normalizeMedicationsWithRxNorm(
         rxcui: lookup.rxcui || rxcui,
         canonicalName: lookup.canonicalName,
         terms: mergeTerms(localTerms, lookup.terms),
+        names: localTerms,
+        ingredients: ingredientNames(lookup),
+        isGuess: Boolean(lookup.approximate),
         provenance: {
           strategy:
             rxcui && lookup.status === 'resolved'
@@ -135,6 +167,7 @@ async function lookupRxNormTerms(
     if (!resolvedRxcui && !approximateCandidate?.name) {
       return {
         status: 'not-found' as const,
+        approximate: true,
         strategy: 'local-only' as const,
         terms: [] as string[],
       };
@@ -142,6 +175,7 @@ async function lookupRxNormTerms(
 
     return {
       status: 'resolved' as const,
+      approximate: !rxcui,
       strategy: rxcui
         ? ('rxnav-name' as const)
         : ('rxnav-approximate' as const),
@@ -164,6 +198,7 @@ async function lookupRxNormTerms(
   } catch {
     return {
       status: 'error' as const,
+      approximate: true,
       strategy: 'local-only' as const,
       terms: [] as string[],
     };
@@ -214,7 +249,7 @@ async function getRelatedTerms(
 ) {
   const url = `${RXNAV_BASE_URL}/rxcui/${encodeURIComponent(
     rxcui,
-  )}/related.json?tty=IN+MIN+PIN+BN+SCD+SBD`;
+  )}/related.json?tty=IN+PIN+BN`;
   const json = await fetchJson(url);
   const groups = json?.relatedGroup?.conceptGroup ?? [];
   const ingredients: string[] = [];
@@ -226,7 +261,7 @@ async function getRelatedTerms(
     const concepts = group.conceptProperties ?? [];
     concepts.forEach((concept: any) => {
       if (!concept.name) return;
-      if (['IN', 'MIN', 'PIN'].includes(tty)) {
+      if (['IN', 'PIN'].includes(tty)) {
         ingredients.push(concept.name);
       } else if (tty === 'BN') {
         brands.push(concept.name);
@@ -241,6 +276,21 @@ async function getRelatedTerms(
     brands,
     relatedTerms,
   };
+}
+
+/**
+ * Names of what is in the medication. A list of combination products that
+ * happen to share an ingredient ("aspirin / omeprazole") is not that.
+ */
+function ingredientNames(lookup: {
+  canonicalName?: string;
+  ingredients?: string[];
+}): string[] {
+  const single = (lookup.ingredients ?? []).filter(
+    (name) => !name.includes(' / '),
+  );
+  if (single.length > 0) return single;
+  return lookup.canonicalName ? [lookup.canonicalName] : [];
 }
 
 function getLocalMedicationTerms(medication: MedicationViewItem) {
@@ -258,6 +308,7 @@ function normalizedMedicationFromCache(
   sourceName: string,
   localTerms: string[],
   cached: CachedRxNormLookup,
+  hasOwnCode: boolean,
 ): NormalizedMedication {
   return {
     sourceName,
@@ -271,6 +322,9 @@ function normalizedMedicationFromCache(
       ...cached.brands,
       ...cached.relatedTerms,
     ]),
+    names: localTerms,
+    ingredients: ingredientNames(cached),
+    isGuess: !hasOwnCode && cached.approximate !== false,
     provenance: {
       strategy: 'cache',
       cacheHit: true,
@@ -299,6 +353,7 @@ function lookupToCacheEntry({
     ingredients: lookup.ingredients ?? [],
     brands: lookup.brands ?? [],
     relatedTerms: lookup.relatedTerms ?? lookup.terms ?? [],
+    approximate: lookup.approximate,
     fetchedAt: now().toISOString(),
     source: 'RxNav',
     status: lookup.status,
@@ -322,8 +377,4 @@ async function defaultFetchJson(url: string) {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`RxNav request failed: ${response.status}`);
   return response.json();
-}
-
-function isLikelyRxcui(value: string) {
-  return /^\d+$/.test(value);
 }

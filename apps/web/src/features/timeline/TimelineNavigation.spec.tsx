@@ -110,7 +110,7 @@ it('applies a record hit while Timeline is already mounted and opens its Cards c
   expect(
     (screen.getByLabelText('Timeline query') as HTMLInputElement).value,
   ).toBe('old');
-  fireEvent.click(screen.getByRole('button', { name: 'Clinical timeline' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Charts' }));
   expect(screen.getByText('Trend view')).toBeTruthy();
 
   fireEvent.click(screen.getByRole('link', { name: 'Open medication hit' }));
@@ -125,7 +125,7 @@ it('applies a record hit while Timeline is already mounted and opens its Cards c
     (screen.getByLabelText('Timeline query') as HTMLInputElement).value,
   ).toBe('Synthetic medication');
   expect(
-    screen.getByRole('button', { name: 'Cards' }).getAttribute('aria-pressed'),
+    screen.getByRole('button', { name: 'List' }).getAttribute('aria-pressed'),
   ).toBe('true');
   expect(screen.getByTestId('timeline-location').textContent).toBe(
     '/timeline?q=Synthetic%20medication#timeline-record-synthetic-record',

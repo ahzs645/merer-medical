@@ -1,3 +1,4 @@
+import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvider';
 import { useMemo } from 'react';
 import {
   BuildingOffice2Icon,
@@ -17,6 +18,7 @@ import { safeFormatDate } from '../../shared/utils/dateFormatters';
 import { getEncounterLocation } from '../../shared/utils/fhirAccessHelpers';
 import { getFhirResource } from '../../shared/utils/fhirResource';
 import { firstText, periodStart } from '../../shared/utils/fhirText';
+import { stripHtmlTags } from '../../services/fhir/R4';
 import { ManualRecordActions } from '../manual-entry/ManualRecordActions';
 import { SourceLine } from '../../shared/components/SourceLine';
 import { timelineDatePath } from '../timeline/timelineQueryParam';
@@ -138,19 +140,32 @@ function mapEncounterDocs(
     .filter((d) => d.data_record?.resource_type === 'encounter')
     .map((d) => {
       const r = getFhirResource<Record<string, unknown>>(d);
-      const classDisplay = firstText(
-        (r['class'] as Record<string, unknown>)?.['display'],
-      );
+      // R4 has a coding here, DSTU2 one word, and visits typed into this app
+      // carry the placeholder "manual".
+      const visitClass = r['class'];
+      const classDisplay =
+        typeof visitClass === 'string'
+          ? visitClass === 'manual'
+            ? undefined
+            : visitClass.charAt(0).toUpperCase() + visitClass.slice(1)
+          : firstText((visitClass as Record<string, unknown>)?.['display']);
       const date = periodStart(r['period']) || d.metadata?.date;
       const day = (date || '').slice(0, 10);
       return {
         id: d.id,
         document: d,
-        title: d.metadata?.display_name || classDisplay || 'Encounter',
+        title:
+          // Visits synced earlier hold the portal's HTML as their name.
+          stripHtmlTags(d.metadata?.display_name) ||
+          firstText((r['type'] as unknown[] | undefined)?.[0]) ||
+          classDisplay ||
+          'Encounter',
         date,
         classDisplay,
         location: getEncounterLocation(d),
-        reason: firstText((r['reasonCode'] as unknown[] | undefined)?.[0]),
+        reason: firstText(
+          ((r['reasonCode'] ?? r['reason']) as unknown[] | undefined)?.[0],
+        ),
         // Same-day count of OTHER records (encounters aren't counted above).
         sameDayCount: day ? recordsByDay.get(day) || 0 : 0,
         source:
@@ -171,6 +186,7 @@ function useEncounters() {
 }
 
 export function EncountersTab() {
+  const { t } = useInterfaceLanguage();
   const { items, status, error } = useEncounters();
   // Search lives in the URL, so the view survives Back, can be linked, and
   // comes back the same length it left — see useListViewParams.
@@ -221,7 +237,7 @@ export function EncountersTab() {
               </div>
               <div className="min-w-0 flex-1 basis-48">
                 <h2 className="break-words text-sm font-semibold text-gray-900">
-                  {item.title}
+                  <bdi>{item.title}</bdi>
                 </h2>
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
                   {item.classDisplay && (
@@ -253,7 +269,7 @@ export function EncountersTab() {
 
             {item.reason && (
               <p className="mt-2 break-words text-xs text-gray-600">
-                {item.reason}
+                <bdi>{item.reason}</bdi>
               </p>
             )}
 
@@ -265,8 +281,11 @@ export function EncountersTab() {
                 to={timelineDatePath(timelineDateKey(item.date))}
                 className="text-primary-700 hover:text-primary-900 mt-2 inline-flex min-h-9 items-center gap-1 text-sm font-medium"
               >
-                {item.sameDayCount} other record
-                {item.sameDayCount === 1 ? '' : 's'} this day
+                {t(
+                  item.sameDayCount === 1
+                    ? '{count} other record this day'
+                    : '{count} other records this day',
+                ).replace('{count}', `${item.sameDayCount}`)}
                 <ChevronRightIcon
                   className="h-4 w-4 rtl:rotate-180"
                   aria-hidden="true"

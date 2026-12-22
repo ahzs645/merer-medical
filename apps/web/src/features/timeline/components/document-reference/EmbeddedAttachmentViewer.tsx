@@ -6,6 +6,7 @@ import {
 import DOMPurify from 'dompurify';
 import parse from 'html-react-parser';
 
+import { ReadableTables } from '../../../../shared/components/ReadableTables';
 import {
   AttachmentContent,
   attachmentMimeType,
@@ -155,9 +156,9 @@ export function EmbeddedAttachmentViewer({
 
   if (preview.kind === 'html') {
     return (
-      <div className="prose prose-sm min-w-0 max-w-full overflow-x-auto break-words p-4 [overflow-wrap:anywhere]">
+      <ReadableTables className="prose prose-sm break-words p-4 [overflow-wrap:anywhere]">
         {preview.html}
-      </div>
+      </ReadableTables>
     );
   }
 
@@ -216,7 +217,7 @@ function EmbeddedPdf({ url, title }: { url: string; title: string }) {
         <DocumentTextIcon className="h-8 w-8 shrink-0 text-gray-500" />
         <span className="min-w-0 flex-1">
           <span className="block whitespace-normal break-words text-sm font-semibold text-gray-900 [overflow-wrap:anywhere]">
-            {title}
+            <bdi>{title}</bdi>
           </span>
           <span className="block text-xs text-gray-600">
             PDF · opens in a new tab

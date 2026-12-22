@@ -116,7 +116,7 @@ it('opens each Summary highlight in its own lab, document or selected-result vie
     screen.getByRole('link', { name: /Third document/ }).getAttribute('href'),
   ).toBe('/records/documents/detail/metadata%2Fdocument%2Fthird');
   expect(
-    screen.getByRole('link', { name: /Open all results/ }).getAttribute('href'),
+    screen.getByRole('link', { name: /See all 3/ }).getAttribute('href'),
   ).toBe('/records/results');
 });
 

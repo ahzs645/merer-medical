@@ -71,7 +71,7 @@ function DetailRow({
     <div className="flex items-start justify-between gap-4 py-2">
       <span className="text-sm font-medium text-gray-500">{label}</span>
       <span className="text-end text-sm font-medium text-gray-900">
-        {value}
+        <bdi>{value}</bdi>
       </span>
     </div>
   );

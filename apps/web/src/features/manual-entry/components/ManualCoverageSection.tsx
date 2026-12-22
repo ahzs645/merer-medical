@@ -35,9 +35,6 @@ export function ManualCoverageSection({
         <h2 className="text-sm font-semibold text-gray-900">
           {t('Coverage details')}
         </h2>
-        <p className="mt-1 text-sm text-gray-600">
-          {t('Use the Name field above for the payer or insurer.')}
-        </p>
       </div>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <SpecialtyTextInput
@@ -86,6 +83,7 @@ export function ManualCoverageSection({
         </div>
         <SpecialtyTextInput
           label={t('Payer phone')}
+          type="tel"
           value={coveragePhone}
           onChange={setCoveragePhone}
         />

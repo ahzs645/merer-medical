@@ -11,7 +11,7 @@ export function TimelineCardCategoryTitle({
     <div
       className={`pb-1 text-sm font-bold sm:pb-2 flex flex-row items-center align-middle md:text-base ${color}`}
     >
-      {title}
+      <bdi>{title}</bdi>
     </div>
   );
 }

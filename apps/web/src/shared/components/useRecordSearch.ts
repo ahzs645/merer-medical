@@ -6,7 +6,7 @@ import { ClinicalDocument } from '../../models/clinical-document/ClinicalDocumen
 import { safeFormatDate } from '../utils/dateFormatters';
 import { recordSearchPath } from '../utils/recordSearchPath';
 import { useRecordChangeTick } from '../utils/recordChangeSignal';
-import { escapeRegExp } from '../utils/escapeRegExp';
+import { nameMatches, recordName } from '../utils/recordName';
 
 export interface RecordSearchHit {
   id: string;
@@ -30,8 +30,7 @@ const DEBOUNCE_MS = 200;
  * "records, pages, and actions". Typing "blood" returned the Labs page and the
  * Trackers page and nothing you own. This is the missing half.
  *
- * It matches `metadata.display_name` the same way the timeline's own search
- * does, so the two agree about what "matching" means.
+ * It matches names the same way the timeline's own search does (`nameMatches`), so the two agree about what "matching" means.
  */
 export function useRecordSearch(query: string): {
   hits: RecordSearchHit[];
@@ -71,10 +70,7 @@ export function useRecordSearch(query: string): {
             .find({
               selector: {
                 user_id: user.id,
-                'metadata.display_name': {
-                  $regex: `.*${escapeRegExp(trimmed)}.*`,
-                  $options: 'si',
-                },
+                ...nameMatches(trimmed),
               },
               sort: [{ 'metadata.date': 'desc' }],
             })
@@ -84,14 +80,13 @@ export function useRecordSearch(query: string): {
 
           if (cancelled) return;
           for (const doc of docs) {
-            const path = recordSearchPath(
-              doc.toMutableJSON() as ClinicalDocument,
-            );
+            const record = doc.toMutableJSON() as ClinicalDocument;
+            const path = recordSearchPath(record);
             if (!path) continue;
             const date = doc.get('metadata')?.date as string | undefined;
             nextHits.push({
               id: doc.get('id'),
-              name: String(doc.get('metadata')?.display_name || 'Untitled'),
+              name: recordName(record) || 'Untitled',
               resourceType: String(
                 doc.get('data_record.resource_type') || 'record',
               ),

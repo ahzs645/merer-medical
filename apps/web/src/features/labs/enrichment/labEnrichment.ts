@@ -1,5 +1,4 @@
 import {
-  getObservationInterpretationFlag,
   getReferenceRangeDisplay,
   getReferenceRangeHigh,
   getReferenceRangeLow,
@@ -16,18 +15,22 @@ import {
   nameLabAliases,
   nameQualifierRejectsAlias,
 } from './labEnrichmentCatalog';
+import {
+  evaluateFlag,
+  labResultFlag,
+  parseNumericReferenceRange,
+} from '../utils/labFlag';
 import { labCitations } from './labCitations';
+import { birthDay } from '../../../shared/utils/birthday';
 import { parseDateAsUtc } from '../../../shared/utils/parseDateAsUtc';
 import {
   LabAuditSummary,
   LabEnrichment,
   LabReferenceOverlay,
-  LabFlag,
   LabReferenceEvaluation,
   LabStatusSummary,
   NormalizedLabValue,
   ReferenceContext,
-  ReferenceKind,
   ReferenceOverlayMode,
   ReferenceStandardId,
 } from './types';
@@ -89,7 +92,7 @@ export function buildLabEnrichment({
       ? getSelectedReferenceBand(standardId, labId, context, getValueUnit(lab))
       : undefined,
     value = getValueQuantity(lab),
-    sourceFlag = getSourceFlag(lab),
+    sourceFlag = labResultFlag(lab),
     recomputedFlag =
       band && value !== undefined
         ? evaluateFlag(band.kind, value, band.low, band.high, sourceFlag)
@@ -223,7 +226,7 @@ export function buildLabReferenceEvaluation({
   }
 
   const labId = getLabEnrichmentId(group, lab),
-    sourceFlag = getSourceFlag(lab);
+    sourceFlag = labResultFlag(lab);
 
   if (!labId) {
     return {
@@ -300,7 +303,8 @@ export function summarizeLabGroupStatus(
     highCount = flags.filter((flag) => flag === 'high').length,
     lowCount = flags.filter((flag) => flag === 'low').length,
     borderlineCount = flags.filter((flag) => flag === 'borderline').length,
-    abnormalCount = highCount + lowCount + borderlineCount;
+    otherCount = flags.filter((flag) => flag === 'abnormal').length,
+    abnormalCount = highCount + lowCount + borderlineCount + otherCount;
 
   const totalCount = flags.length;
   const parts = [
@@ -309,6 +313,7 @@ export function summarizeLabGroupStatus(
     borderlineCount > 0
       ? { count: borderlineCount, kind: 'borderline' }
       : undefined,
+    otherCount > 0 ? { count: otherCount, kind: 'abnormal' } : undefined,
   ].filter(Boolean) as { count: number; kind: string }[];
 
   return {
@@ -358,7 +363,7 @@ function calculateAgeYearsAtDate(
   birthDate?: string,
   collectionDate?: string,
 ): number | undefined {
-  const birth = parseDateAsUtc(birthDate);
+  const birth = parseDateAsUtc(birthDay(birthDate));
   const collected = parseDateAsUtc(collectionDate);
   if (!birth || !collected) return undefined;
 
@@ -403,25 +408,14 @@ function buildOriginalReferenceEvaluation(
   lab: LabDocument,
 ): LabReferenceEvaluation {
   const originalOverlay = buildOriginalReferenceOverlay(lab),
-    sourceFlag = getSourceFlag(lab),
-    value = getValueQuantity(lab),
-    flag =
-      originalOverlay && value !== undefined
-        ? evaluateFlag(
-            originalOverlay.kind,
-            value,
-            originalOverlay.low,
-            originalOverlay.high,
-            sourceFlag,
-          )
-        : sourceFlag;
+    value = getValueQuantity(lab);
 
   return {
     mode: 'original',
     label: referenceOverlayLabels.original,
     referenceRange: originalOverlay?.display || getReferenceRangeString(lab),
     sourceReferenceRange: getReferenceRangeDisplay(lab),
-    flag,
+    flag: labResultFlag(lab),
     normalizedValue:
       value !== undefined
         ? {
@@ -458,70 +452,6 @@ function buildOriginalReferenceOverlay(
     low: parsed?.low ?? low,
     high: parsed?.high ?? high,
   };
-}
-
-function parseNumericReferenceRange(
-  display: string,
-): Pick<LabReferenceOverlay, 'kind' | 'low' | 'high'> | undefined {
-  const normalized = display
-    .replace(/[≤]/g, '<=')
-    .replace(/[≥]/g, '>=')
-    .replace(/[–—]/g, '-')
-    .replace(/,/g, '');
-  const lteMatch = normalized.match(/^(<=|<)\s*(-?\d+(?:\.\d+)?)/);
-  if (lteMatch?.[1] && lteMatch[2]) {
-    return {
-      kind: lteMatch[1] === '<=' ? 'lte' : 'lt',
-      high: Number(lteMatch[2]),
-    };
-  }
-  const gteMatch = normalized.match(/^(>=|>)\s*(-?\d+(?:\.\d+)?)/);
-  if (gteMatch?.[1] && gteMatch[2]) {
-    return { kind: 'gte', low: Number(gteMatch[2]) };
-  }
-  const rangeMatch = normalized.match(
-    /(-?\d+(?:\.\d+)?)\s*(?:-|to)\s*(-?\d+(?:\.\d+)?)/i,
-  );
-  if (rangeMatch?.[1] && rangeMatch[2]) {
-    return {
-      kind: 'range',
-      low: Number(rangeMatch[1]),
-      high: Number(rangeMatch[2]),
-    };
-  }
-  return undefined;
-}
-
-function evaluateFlag(
-  kind: ReferenceKind,
-  value: number,
-  low: number | undefined,
-  high: number | undefined,
-  fallback: LabFlag,
-): LabFlag {
-  if (kind === 'note' || kind === 'text') return fallback;
-  if (
-    (kind === 'range' || kind === 'gte') &&
-    low !== undefined &&
-    value < low
-  ) {
-    return 'low';
-  }
-  if (
-    (kind === 'range' || kind === 'lt' || kind === 'lte') &&
-    high !== undefined
-  ) {
-    if (kind === 'lt' && value >= high) return 'high';
-    if (kind === 'lte' && value > high) return 'high';
-    if (kind === 'range' && value > high) return 'high';
-  }
-  return 'normal';
-}
-
-function getSourceFlag(lab: LabDocument): LabFlag {
-  const flag = getObservationInterpretationFlag(lab);
-  if (flag === 'abnormal') return 'borderline';
-  return flag;
 }
 
 function buildAuditSummary(

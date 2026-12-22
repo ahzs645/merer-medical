@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Reading } from '../../../shared/components/Reading';
 import { Link } from 'react-router-dom';
 
 import { ChevronDownIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
@@ -23,14 +24,12 @@ export function LabsTable({
   groups,
   reportsByObservationId,
   title,
-  description,
   referenceMode,
   referenceContext,
 }: {
   groups: LabGroup[];
   reportsByObservationId: Map<string, ReportLink[]>;
   title?: string;
-  description?: string;
   referenceMode: ReferenceOverlayMode;
   referenceContext?: ReferenceContext;
 }) {
@@ -58,11 +57,6 @@ export function LabsTable({
               <h2 className="text-base font-semibold text-gray-900">
                 {t(title)}
               </h2>
-              {description ? (
-                <p className="mt-1 hidden text-sm text-gray-600 sm:block">
-                  {t(description)}
-                </p>
-              ) : null}
             </div>
           </div>
         </div>
@@ -175,27 +169,26 @@ function LabMobileRow({
             <div className="flex flex-wrap items-start justify-between gap-x-2">
               <div className="min-w-0 flex-1 basis-32">
                 <h2 className="break-words text-sm font-semibold leading-5 text-gray-900">
-                  {group.name}
+                  <bdi>{group.name}</bdi>
                 </h2>
-                <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-600">
-                  {group.code ? <span>LOINC {group.code}</span> : null}
-                  <span>
-                    {group.labs.length}{' '}
-                    {t(group.labs.length === 1 ? 'result' : 'results')}
-                  </span>
-                </div>
               </div>
               <div
                 className={`ms-auto min-w-0 max-w-full break-words text-end text-sm font-semibold ${getFlagTextClass(
                   latestReference.flag,
                 )}`}
               >
-                {formatLabValue(latest) || t('No value')}
+                {formatLabValue(latest) ? (
+                  <Reading>{formatLabValue(latest)}</Reading>
+                ) : (
+                  t('No value')
+                )}
               </div>
             </div>
             <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
               <span className="text-gray-600">
                 {safeFormatDate(latest.metadata?.date, 'PP', t('Unknown'))}
+                {group.labs.length > 1 &&
+                  ` · ${group.labs.length} ${t('results')}`}
               </span>
               <span className="flex flex-wrap items-center gap-x-2">
                 {/* Same flag that colours the value above, so the two agree. */}
@@ -208,7 +201,7 @@ function LabMobileRow({
                 </span>
                 {statusSummary.abnormalCount > 0 ? (
                   <span className="font-medium text-gray-600">
-                    ({statusSummary.label})
+                    <Reading>({statusSummary.label})</Reading>
                   </span>
                 ) : null}
               </span>
@@ -310,16 +303,14 @@ function LabTableRow({
                 to={getLabDetailLink(group.key)}
                 className="rounded after:absolute after:inset-0 after:content-[''] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-600"
               >
-                {group.name}
+                <bdi>{group.name}</bdi>
               </Link>
             </h2>
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-600">
-              {group.code ? <span>LOINC {group.code}</span> : null}
-              <span>
-                {group.labs.length}{' '}
-                {t(group.labs.length === 1 ? 'result' : 'results')}
-              </span>
-            </div>
+            {group.labs.length > 1 && (
+              <p className="mt-1 text-xs text-gray-600">
+                {group.labs.length} {t('results')}
+              </p>
+            )}
           </div>
         </div>
         <div
@@ -332,10 +323,16 @@ function LabTableRow({
               title={referenceTooltip}
               className="cursor-help border-b border-dotted border-gray-300"
             >
-              {formatLabValue(latest) || t('No value')}
+              {formatLabValue(latest) ? (
+                <Reading>{formatLabValue(latest)}</Reading>
+              ) : (
+                t('No value')
+              )}
             </span>
+          ) : formatLabValue(latest) ? (
+            <Reading>{formatLabValue(latest)}</Reading>
           ) : (
-            formatLabValue(latest) || t('No value')
+            t('No value')
           )}
           {latestReference.normalizedValue?.note ? (
             <div className="mt-1 text-xs font-medium leading-4 text-gray-500">
@@ -397,8 +394,9 @@ const latestStatusLabels: Record<LabFlag, string> = {
   abnormal: 'Abnormal',
   normal: 'In range',
   identity: 'In range',
+  unknown: 'No range',
 };
 
 function getLatestStatusLabel(flag: LabFlag): string {
-  return latestStatusLabels[flag] || 'In range';
+  return latestStatusLabels[flag];
 }
