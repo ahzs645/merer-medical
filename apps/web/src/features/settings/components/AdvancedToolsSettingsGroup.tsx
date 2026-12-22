@@ -11,13 +11,7 @@ export function AdvancedToolsSettingsGroup() {
   const { t } = useInterfaceLanguage();
 
   return (
-    <SettingsSection
-      id="advanced-tools"
-      title={t('Optional tools')}
-      description={t(
-        'Show additional configuration for experimental features and troubleshooting.',
-      )}
-    >
+    <SettingsSection id="advanced-tools" title={t('Optional tools')} folded>
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         <button
           type="button"

@@ -6,39 +6,30 @@ export function AboutMereSettingsGroup() {
 
   return (
     <SettingsSection id="about-mere" title={t('About Mere')}>
-      <div className="flex flex-col gap-2">
-        {/* App version of MERE_APP_VERSION */}
+      <div className="flex flex-col gap-1">
         <div className="text-sm text-gray-800">
           {t('Version')} {MERE_APP_VERSION}
         </div>
-        {/* Link to github */}
-        <div className="text-sm text-gray-800">
-          {t('Find the source code on')}{' '}
-          <a
-            className="text-primary-500  hover:underline"
-            href="https://github.com/cfu288/mere-medical"
-          >
-            GitHub
-          </a>
+        <div className="flex flex-wrap gap-x-4 text-sm">
+          {(
+            [
+              ['https://github.com/cfu288/mere-medical', 'Source code'],
+              ['mailto:cfu288@meremedical.co', 'Send an email'],
+              [
+                'https://github.com/cfu288/mere-medical/issues/new',
+                'Report a problem',
+              ],
+            ] as const
+          ).map(([href, label]) => (
+            <a
+              key={href}
+              className="text-primary-600 hover:text-primary-900 inline-flex min-h-9 items-center hover:underline"
+              href={href}
+            >
+              {t(label)}
+            </a>
+          ))}
         </div>
-        {/* bug report email at cfu288@meremedical.co */}
-        <div className="text-sm text-gray-800">
-          {t('Feature requests or bug reports')}:{' '}
-          <a
-            className="text-primary-500 hover:text-primary-900 hover:underline"
-            href="mailto:cfu288@meremedical.co"
-          >
-            {t('Send an email')}
-          </a>{' '}
-          {t('or')}{' '}
-          <a
-            className="text-primary-500 hover:text-primary-900 hover:underline"
-            href="https://github.com/cfu288/mere-medical/issues/new"
-          >
-            {t('Create an issue')}
-          </a>
-        </div>
-        {/* Made with love by Chris Fu */}
         <div className="text-sm text-gray-800">
           {t('Made with')}
           <span className="px-1 text-red-600" role="img" aria-label="love">

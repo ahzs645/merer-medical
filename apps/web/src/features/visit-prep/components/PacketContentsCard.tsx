@@ -1,4 +1,5 @@
 import { PacketOptions } from '../types';
+import { Disclosure } from '../../../shared/components/Disclosure';
 import { CheckboxChip } from './CheckboxChip';
 import { useInterfaceLanguage } from '../../../app/providers/InterfaceLanguageProvider';
 
@@ -27,38 +28,32 @@ export function PacketContentsCard({
   ).length;
   const allSelected = selected === SECTIONS.length;
 
+  const leftOut = SECTIONS.filter((section) => !packetOptions[section.key]);
+
   return (
-    <div className="rounded-md bg-white p-4 shadow-sm ring-1 ring-gray-200">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <h2 className="text-base font-semibold text-gray-900">
-          {t('Included records')}
-        </h2>
-        {/* Eight chips carry their state in the fill, which is quick to read
-            but slow to count. The tally says how many are in without the
-            reader tallying chips, and doubles as the label for the toggle. */}
-        <div className="flex items-center gap-3">
-          <p className="text-xs text-gray-500">
-            {selected} of {SECTIONS.length} included
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              for (const section of SECTIONS) {
-                updatePacketOption(section.key, !allSelected);
-              }
-            }}
-            className="-me-1 inline-flex min-h-9 items-center rounded-md px-1 text-sm font-medium text-primary-700 hover:text-primary-800"
-          >
-            {allSelected ? 'Clear all' : 'Select all'}
-          </button>
-        </div>
-      </div>
-      <p className="mt-1 text-sm text-gray-600">
-        {t(
-          'Choose the sections for the printable summary. Visit questions includes your visit purpose and questions.',
-        )}
-      </p>
-      <div className="mt-2 flex flex-wrap gap-2">
+    <Disclosure
+      title={t('Included records')}
+      note={
+        <>
+          <span>
+            {t('{selected} of {total} included')
+              .replace('{selected}', String(selected))
+              .replace('{total}', String(SECTIONS.length))}
+          </span>
+          {/* What a provider will not see is said without opening anything. */}
+          {leftOut.length > 0 && selected > 0 ? (
+            <span className="block">
+              {t('Left out: {list}').replace(
+                '{list}',
+                leftOut.map((section) => t(section.label)).join(', '),
+              )}
+            </span>
+          ) : null}
+        </>
+      }
+      className="rounded-md bg-white px-4 py-2 shadow-sm ring-1 ring-gray-200"
+    >
+      <div className="flex flex-wrap gap-2">
         {SECTIONS.map((section) => (
           <CheckboxChip
             key={section.key}
@@ -68,6 +63,17 @@ export function PacketContentsCard({
           />
         ))}
       </div>
-    </div>
+      <button
+        type="button"
+        onClick={() => {
+          for (const section of SECTIONS) {
+            updatePacketOption(section.key, !allSelected);
+          }
+        }}
+        className="mt-1 inline-flex min-h-9 items-center rounded-md text-sm font-medium text-primary-700 hover:text-primary-800"
+      >
+        {allSelected ? 'Clear all' : 'Select all'}
+      </button>
+    </Disclosure>
   );
 }

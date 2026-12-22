@@ -64,7 +64,6 @@ import { ObservationCard } from '../cards/ObservationCard';
 import { ProcedureCard } from '../cards/ProcedureCard';
 import { SpecimenCard } from '../cards/SpecimenCard';
 import { ServiceRequestCard } from '../cards/ServiceRequestCard';
-import { TimelineCardCategoryTitle } from '../TimelineCardCategoryTitle';
 import { TimelineCardTitle } from '../TimelineCardTitle';
 import { useClinicalDoc } from '../../../../shared/hooks/useClinicalDoc';
 import { CCDAStructureDefinitionKeys2_1 } from '../document-reference/CCDAStructureDefinitionKeys2_1';
@@ -79,7 +78,6 @@ import {
   getObservationGroup,
   getTimelineCategories,
   OBSERVATION_GROUPS,
-  type ObservationGroup,
 } from '../../utils/timelineCategories';
 import { useInterfaceLanguage } from '../../../../app/providers/InterfaceLanguageProvider';
 import {
@@ -151,7 +149,7 @@ function DocumentListItem({
     <>
       <li
         id={getTimelineRecordElementId(item.id)}
-        className="scroll-mt-24 text-xs font-medium md:text-sm text-gray-900"
+        className="scroll-mt-24 break-words text-sm font-medium text-gray-900"
         ref={ref}
       >
         <bdi>{item.metadata?.display_name}</bdi>
@@ -173,10 +171,11 @@ function DispayDocumentReferencesOrAttachmentTimelineItem(props: {
     ...props.documentReferences,
     ...props.documentReferenceAttachments,
   ];
+  const { t } = useInterfaceLanguage();
   return (
-    <div className="mb-2 ms-2">
-      <TimelineCardCategoryTitle title={'Documents'} color="text-teal-700" />
-      <ul aria-label="Documents" className="list-disc list-inside">
+    <div className="mb-3">
+      <PreviewLabel title={t('Documents')} />
+      <ul aria-label="Documents">
         {docsToDisplay.slice(0, TIMELINE_PREVIEW_LIMIT).map((item, index) => (
           <DocumentListItem
             key={`${item.id ?? item.metadata?.id ?? 'doc'}-${index}`}
@@ -189,13 +188,14 @@ function DispayDocumentReferencesOrAttachmentTimelineItem(props: {
   );
 }
 
-const OBSERVATION_GROUP_COLORS: Record<ObservationGroup, string> = {
-  Labs: 'text-sky-700',
-  Vitals: 'text-rose-700',
-  'Exam findings': 'text-amber-800',
-  Assessments: 'text-indigo-700',
-  'Social history': 'text-stone-700',
-};
+/** Small and grey: what happened is the record's name, not its category. */
+function PreviewLabel({ title }: { title: string }) {
+  return (
+    <p className="text-xs font-semibold text-gray-500">
+      <bdi>{title}</bdi>
+    </p>
+  );
+}
 
 export const ElementsByDateListCard = memo(function ElementsByDateListCard({
   itemList,
@@ -569,56 +569,12 @@ export const ElementsByDateListCard = memo(function ElementsByDateListCard({
   return (
     <CardBase>
       <div className="min-w-0 flex-1 flex-col">
-        <h2
-          className={`text-base font-bold flex flex-row items-center align-middle sm:text-2xl sm:mb-1 text-primary-600`}
-        >
-          <bdi>{title}</bdi>
-        </h2>
-        <div className="flex sm:flex-row flex-col sm:justify-between">
-          <div className="flex min-w-0 flex-col">
-            {connectionDocs.map((conn, index) =>
-              conn?.get('name') ? (
-                // One line, cut with an ellipsis: a merged package's source
-                // name ("Consolidated medical record (Mayo 2026, Johns Hopkins
-                // 2024, …)") otherwise ran four lines under every card title.
-                <p
-                  key={conn?.get('id') ?? index}
-                  title={conn?.get('name')}
-                  className="me-1 flex min-w-0 flex-row align-center items-center text-gray-600 text-sm md:text-base"
-                >
-                  <MapPinIcon className="me-1 h-4 sm:h-5 w-auto shrink-0 inline-block text-primary-700" />
-                  <span className="min-w-0 truncate">{conn?.get('name')}</span>
-                </p>
-              ) : null,
-            )}
-          </div>
-          <div className="flex flex-col">
-            {uniqueAuthors.length > 0 &&
-              uniqueAuthors.map((author, index) => (
-                <p
-                  key={`${author ?? 'author'}-${index}`}
-                  className="me-1 flex flex-row align-center items-center text-gray-900 text-sm md:text-base"
-                >
-                  <UserIcon className="me-1 h-4 sm:h-5 w-auto inline-block text-primary-700" />
-                  {author}
-                </p>
-              ))}
-          </div>
-        </div>
-        <div className="relative h-4">
-          <div
-            className="absolute inset-0 flex items-center"
-            aria-hidden="true"
-          >
-            <div className="w-full border-t border-gray-300" />
-          </div>
-        </div>
+        {/* The sections below say the same thing, so this is only for someone
+            moving through the page by its headings. */}
+        <h2 className="sr-only">{title}</h2>
         {encounters.length > 0 && (
-          <div className="mb-2 ms-2">
-            <TimelineCardCategoryTitle
-              title={'Encounters'}
-              color="text-red-700"
-            />
+          <div className="mb-3">
+            <PreviewLabel title={t('Encounters')} />
             <TimelinePreviewList
               label="Encounters"
               items={encounters}
@@ -655,29 +611,20 @@ export const ElementsByDateListCard = memo(function ElementsByDateListCard({
           />
         )}
         {procedures.length > 0 && (
-          <div className="mb-2 ms-2">
-            <TimelineCardCategoryTitle
-              title={'Procedures'}
-              color="text-blue-700"
-            />
+          <div className="mb-3">
+            <PreviewLabel title={t('Procedures')} />
             <TimelinePreviewList label="Procedures" items={procedures} />
           </div>
         )}
         {consents.length > 0 && (
-          <div className="mb-2 ms-2">
-            <TimelineCardCategoryTitle
-              title={'Consents'}
-              color="text-rose-700"
-            />
+          <div className="mb-3">
+            <PreviewLabel title={t('Consents')} />
             <TimelinePreviewList label="Consents" items={consents} />
           </div>
         )}
         {diagnosticReports.length > 0 && (
-          <div className="mb-2 ms-2">
-            <TimelineCardCategoryTitle
-              title={'Lab Panels'}
-              color="text-blue-700"
-            />
+          <div className="mb-3">
+            <PreviewLabel title={t('Lab Panels')} />
             <TimelinePreviewList
               label="Lab Panels"
               items={diagnosticReports}
@@ -696,11 +643,8 @@ export const ElementsByDateListCard = memo(function ElementsByDateListCard({
           );
           if (items.length === 0) return null;
           return (
-            <div key={group} className="mb-2 ms-2">
-              <TimelineCardCategoryTitle
-                title={group}
-                color={OBSERVATION_GROUP_COLORS[group]}
-              />
+            <div key={group} className="mb-3">
+              <PreviewLabel title={t(group)} />
               <TimelinePreviewList
                 label={group}
                 items={items}
@@ -714,29 +658,20 @@ export const ElementsByDateListCard = memo(function ElementsByDateListCard({
           );
         })}
         {immunizations.length > 0 && (
-          <div className="mb-2 ms-2">
-            <TimelineCardCategoryTitle
-              title={'Immunizations'}
-              color="text-purple-700"
-            />
+          <div className="mb-3">
+            <PreviewLabel title={t('Immunizations')} />
             <TimelinePreviewList label="Immunizations" items={immunizations} />
           </div>
         )}
         {conditions.length > 0 && (
-          <div className="mb-2 ms-2">
-            <TimelineCardCategoryTitle
-              title={'Conditions'}
-              color="text-green-700"
-            />
+          <div className="mb-3">
+            <PreviewLabel title={t('Conditions')} />
             <TimelinePreviewList label="Conditions" items={conditions} />
           </div>
         )}
         {medications.length > 0 && (
-          <div className="mb-2 ms-2">
-            <TimelineCardCategoryTitle
-              title={'Medications'}
-              color="text-fuchsia-600"
-            />
+          <div className="mb-3">
+            <PreviewLabel title={t('Medications')} />
             <TimelinePreviewList
               label="Medications"
               items={medications}
@@ -749,74 +684,50 @@ export const ElementsByDateListCard = memo(function ElementsByDateListCard({
           </div>
         )}
         {coverages.length > 0 && (
-          <div className="mb-2 ms-2">
-            <TimelineCardCategoryTitle
-              title={'Coverage'}
-              color="text-amber-700"
-            />
+          <div className="mb-3">
+            <PreviewLabel title={t('Coverage')} />
             <TimelinePreviewList label="Coverage" items={coverages} />
           </div>
         )}
         {carePlans.length > 0 && (
-          <div className="mb-2 ms-2">
-            <TimelineCardCategoryTitle
-              title={'Care Plans'}
-              color="text-indigo-600"
-            />
+          <div className="mb-3">
+            <PreviewLabel title={t('Care Plans')} />
             <TimelinePreviewList label="Care Plans" items={carePlans} />
           </div>
         )}
         {careTeams.length > 0 && (
-          <div className="mb-2 ms-2">
-            <TimelineCardCategoryTitle
-              title={'Care Teams'}
-              color="text-cyan-600"
-            />
+          <div className="mb-3">
+            <PreviewLabel title={t('Care Teams')} />
             <TimelinePreviewList label="Care Teams" items={careTeams} />
           </div>
         )}
         {referrals.length > 0 && (
-          <div className="mb-2 ms-2">
-            <TimelineCardCategoryTitle
-              title={'Referrals'}
-              color="text-sky-700"
-            />
+          <div className="mb-3">
+            <PreviewLabel title={t('Referrals')} />
             <TimelinePreviewList label="Referrals" items={referrals} />
           </div>
         )}
         {goals.length > 0 && (
-          <div className="mb-2 ms-2">
-            <TimelineCardCategoryTitle
-              title={'Goals'}
-              color="text-emerald-700"
-            />
+          <div className="mb-3">
+            <PreviewLabel title={t('Goals')} />
             <TimelinePreviewList label="Goals" items={goals} />
           </div>
         )}
         {appointments.length > 0 && (
-          <div className="mb-2 ms-2">
-            <TimelineCardCategoryTitle
-              title={'Appointments'}
-              color="text-violet-600"
-            />
+          <div className="mb-3">
+            <PreviewLabel title={t('Appointments')} />
             <TimelinePreviewList label="Appointments" items={appointments} />
           </div>
         )}
         {specimens.length > 0 && (
-          <div className="mb-2 ms-2">
-            <TimelineCardCategoryTitle
-              title={'Specimens'}
-              color="text-orange-600"
-            />
+          <div className="mb-3">
+            <PreviewLabel title={t('Specimens')} />
             <TimelinePreviewList label="Specimens" items={specimens} />
           </div>
         )}
         {allergyIntolerances.length > 0 && (
-          <div className="mb-2 ms-2">
-            <TimelineCardCategoryTitle
-              title={'Allergies'}
-              color="text-red-600"
-            />
+          <div className="mb-3">
+            <PreviewLabel title={t('Allergies')} />
             <TimelinePreviewList
               label="Allergies"
               items={allergyIntolerances}
@@ -825,43 +736,60 @@ export const ElementsByDateListCard = memo(function ElementsByDateListCard({
           </div>
         )}
         {familyMemberHistories.length > 0 && (
-          <div className="mb-2 ms-2">
-            <TimelineCardCategoryTitle
-              title={'Family History'}
-              color="text-amber-700"
-            />
+          <div className="mb-3">
+            <PreviewLabel title={t('Family History')} />
             <TimelinePreviewList
               label="Family History"
               items={familyMemberHistories}
             />
           </div>
         )}
-        <div className="relative">
-          <div
-            className="absolute inset-0 flex items-center"
-            aria-hidden="true"
+        <div className="flex items-end justify-between gap-3">
+          <div className="min-w-0 pb-1.5 text-xs text-gray-600 md:text-sm">
+            {connectionDocs.map((conn, index) =>
+              conn?.get('name') ? (
+                // One line, cut with an ellipsis: a merged package's source
+                // name ("Consolidated medical record (Mayo 2026, Johns Hopkins
+                // 2024, …)") otherwise runs to four.
+                <p
+                  key={conn?.get('id') ?? index}
+                  title={conn?.get('name')}
+                  className="flex min-w-0 items-center"
+                >
+                  <MapPinIcon
+                    className="me-1 h-4 w-4 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span className="min-w-0 truncate">{conn?.get('name')}</span>
+                </p>
+              ) : null,
+            )}
+            {uniqueAuthors.map((author, index) => (
+              <p
+                key={`${author ?? 'author'}-${index}`}
+                className="flex min-w-0 items-center"
+              >
+                <UserIcon
+                  className="me-1 h-4 w-4 shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="min-w-0 truncate">{author}</span>
+              </p>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="-me-2 inline-flex min-h-9 shrink-0 items-center gap-x-1 rounded-md px-2 text-sm font-semibold text-primary-700 hover:bg-gray-50"
+            onClick={() => setExpanded(!expanded)}
+            aria-expanded={expanded}
+            aria-controls={detailsId}
           >
-            <div className="w-full border-t border-gray-300" />
-          </div>
-          <div className="relative flex justify-center">
-            {/* Sentence case like every other button, and drawn at 32px with
-                the invisible 44px tap area the card actions use — at a full
-                44px this pill was the tallest control on every timeline card. */}
-            <button
-              type="button"
-              className="relative inline-flex min-h-8 items-center gap-x-1 rounded-full bg-white px-3 py-1 text-xs font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] hover:bg-gray-50"
-              onClick={() => setExpanded(!expanded)}
-              aria-expanded={expanded}
-              aria-controls={detailsId}
-            >
-              {expanded ? 'View less' : 'View more'}
-
-              <ChevronDownIcon
-                className={`-me-0.5 h-4 w-4 text-gray-400 duration-150 active:scale-95 active:bg-slate-50 ${expanded ? 'rotate-180 transform' : ''}`}
-                aria-hidden="true"
-              />
-            </button>
-          </div>
+            {expanded ? t('Hide details') : t('Details')}
+            <ChevronDownIcon
+              className={`h-4 w-4 duration-150 ${expanded ? 'rotate-180 transform' : ''}`}
+              aria-hidden="true"
+            />
+          </button>
         </div>
         <Transition
           show={expanded}

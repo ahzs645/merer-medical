@@ -86,9 +86,7 @@ export function UserCard() {
       {user !== undefined && !user.is_default_user && (
         <div>
           <div className="flex items-center gap-3 sm:gap-4">
-            {/* Avatar stays small on phones so a setting is visible without
-                scrolling; it only grows once there is room for it. */}
-            <div className="h-16 w-16 flex-shrink-0 overflow-hidden rounded-full border border-gray-300 sm:h-24 sm:w-24">
+            <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-full border border-gray-300 ">
               {user?.profile_picture?.data ? (
                 <img
                   className="h-full w-full object-cover"
@@ -120,7 +118,7 @@ export function UserCard() {
               Edit profile
             </button>
           </div>
-          <dl className="mt-3 divide-y divide-gray-100 border-t border-gray-100 text-sm sm:mt-4">
+          <dl className="mt-3 divide-y divide-gray-100 border-t border-gray-100 text-sm">
             <ProfileField label="Birthday" value={birthdayLabel} />
             <ProfileField label="Email" value={user.email || 'Not added'} />
           </dl>

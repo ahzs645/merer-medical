@@ -9,7 +9,6 @@ import {
 } from 'react';
 import {
   DocumentArrowDownIcon,
-  PlusIcon,
   ShieldCheckIcon,
   TrashIcon,
   UserGroupIcon,
@@ -27,6 +26,7 @@ import {
   upsertWorkflowRecord,
 } from '../../repositories/WorkflowRecordRepository';
 import { AppPage } from '../../shared/components/AppPage';
+import { Disclosure } from '../../shared/components/Disclosure';
 import { OtherDownloadDoors } from '../../shared/components/OtherDownloadDoors';
 import { RecordPageHeader } from '../../shared/components/records/RecordPageHeader';
 import { exportEmrpkgFromRxDb } from '../../services/emrpkg';
@@ -128,6 +128,8 @@ export function SharingTab() {
   const [downloadUrl, setDownloadUrl] = useState('');
   const [downloadName, setDownloadName] = useState('');
   const downloadRef = useRef<HTMLAnchorElement | null>(null);
+  const proxyFormRef = useRef<HTMLDetailsElement>(null);
+  const grantFormRef = useRef<HTMLDetailsElement>(null);
   const exportGenerationRef = useRef(0);
   const exportOwnerRef = useRef({ db, userId: user.id });
   // Compare the current owner synchronously, before passive load/reset effects.
@@ -228,6 +230,7 @@ export function SharingTab() {
       proxies: [...current.proxies, { ...proxyDraft, id: crypto.randomUUID() }],
     }));
     setProxyDraft(EMPTY_PROXY);
+    if (proxyFormRef.current) proxyFormRef.current.open = false;
   }
 
   function addGrant(event: FormEvent) {
@@ -238,6 +241,7 @@ export function SharingTab() {
       grants: [...current.grants, { ...grantDraft, id: crypto.randomUUID() }],
     }));
     setGrantDraft(EMPTY_GRANT);
+    if (grantFormRef.current) grantFormRef.current.open = false;
   }
 
   async function exportRecordPackage() {
@@ -309,11 +313,6 @@ export function SharingTab() {
     >
       <div className="h-full overflow-y-auto bg-gray-50">
         <div className="page-column grid w-full grid-cols-1 gap-3 px-4 py-4 pb-24 sm:px-6 lg:px-8">
-          <p className="hidden text-sm text-gray-600 sm:block">
-            {t(
-              'Choose a task. Information stays on this device unless you download and share a copy yourself.',
-            )}
-          </p>
           {!sharingReady ? (
             <p
               role="status"
@@ -405,58 +404,8 @@ export function SharingTab() {
                 description={t(
                   'Names and contact details only. This gives nobody access.',
                 )}
-                note={t(
-                  'Keep names, relationships, and contact details. Adding a caregiver does not grant account or remote access.',
-                )}
                 icon={UserGroupIcon}
               >
-                <form className="grid gap-3" onSubmit={addProxy}>
-                  <TextField
-                    label="Name"
-                    value={proxyDraft.name}
-                    onChange={(value) =>
-                      setProxyDraft((draft) => ({ ...draft, name: value }))
-                    }
-                  />
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <TextField
-                      label="Relationship"
-                      value={proxyDraft.relationship}
-                      onChange={(value) =>
-                        setProxyDraft((draft) => ({
-                          ...draft,
-                          relationship: value,
-                        }))
-                      }
-                    />
-                    <TextField
-                      label="Phone"
-                      value={proxyDraft.phone}
-                      onChange={(value) =>
-                        setProxyDraft((draft) => ({ ...draft, phone: value }))
-                      }
-                    />
-                  </div>
-                  <TextField
-                    label="Email"
-                    type="email"
-                    value={proxyDraft.email}
-                    onChange={(value) =>
-                      setProxyDraft((draft) => ({ ...draft, email: value }))
-                    }
-                  />
-                  <TextField
-                    label="Notes"
-                    value={proxyDraft.notes}
-                    onChange={(value) =>
-                      setProxyDraft((draft) => ({ ...draft, notes: value }))
-                    }
-                  />
-                  <button className="inline-flex min-h-9 w-fit items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white hover:bg-primary-700">
-                    <PlusIcon className="h-4 w-4" />
-                    {t('Add caregiver')}
-                  </button>
-                </form>
                 <ItemList
                   items={state.proxies}
                   emptyLabel={t('No caregivers saved yet.')}
@@ -484,6 +433,58 @@ export function SharingTab() {
                     </>
                   )}
                 />
+                <Disclosure
+                  ref={proxyFormRef}
+                  title={t('Add caregiver')}
+                  className="mt-2"
+                >
+                  <form className="grid gap-3" onSubmit={addProxy}>
+                    <TextField
+                      label="Name"
+                      value={proxyDraft.name}
+                      onChange={(value) =>
+                        setProxyDraft((draft) => ({ ...draft, name: value }))
+                      }
+                    />
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <TextField
+                        label="Relationship"
+                        value={proxyDraft.relationship}
+                        onChange={(value) =>
+                          setProxyDraft((draft) => ({
+                            ...draft,
+                            relationship: value,
+                          }))
+                        }
+                      />
+                      <TextField
+                        label="Phone"
+                        value={proxyDraft.phone}
+                        onChange={(value) =>
+                          setProxyDraft((draft) => ({ ...draft, phone: value }))
+                        }
+                      />
+                    </div>
+                    <TextField
+                      label="Email"
+                      type="email"
+                      value={proxyDraft.email}
+                      onChange={(value) =>
+                        setProxyDraft((draft) => ({ ...draft, email: value }))
+                      }
+                    />
+                    <TextField
+                      label="Notes"
+                      value={proxyDraft.notes}
+                      onChange={(value) =>
+                        setProxyDraft((draft) => ({ ...draft, notes: value }))
+                      }
+                    />
+                    <button className="inline-flex min-h-9 w-fit items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white hover:bg-primary-700">
+                      {t('Save caregiver')}
+                    </button>
+                  </form>
+                </Disclosure>
               </SharingSection>
 
               <SharingSection
@@ -492,100 +493,82 @@ export function SharingTab() {
                 description={t(
                   'A file to give to someone yourself. Nothing is sent.',
                 )}
-                note={t(
-                  'Create a file to give to someone yourself. Downloading does not send records or create a share link.',
-                )}
                 icon={DocumentArrowDownIcon}
               >
-                <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.75fr)]">
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <fieldset className="sm:col-span-2">
-                      <legend className="text-sm font-medium text-gray-700">
-                        Export scope
-                      </legend>
-                      <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                        <RadioCard
-                          checked={exportScope === 'full'}
-                          title={t('All profiles on this device')}
-                          description={t(
-                            'All profiles, connections, records, and stored workflow data in this app.',
-                          )}
-                          onChange={() => setExportScope('full')}
-                        />
-                        <RadioCard
-                          checked={exportScope === 'visit'}
-                          title={t('Selected profile only')}
-                          description={t(
-                            'This profile’s records and stored workflow notes. This is not limited to a single visit.',
-                          )}
-                          onChange={() => setExportScope('visit')}
-                        />
-                      </div>
-                    </fieldset>
-                    <CheckboxField
-                      checked={includeProvenance}
-                      label="Include provenance"
-                      onChange={setIncludeProvenance}
-                    />
-                    <CheckboxField
-                      checked={includeAttachments}
-                      label="Include attachments"
-                      onChange={setIncludeAttachments}
-                    />
-                    <CheckboxField
-                      checked={includeAuditTrail}
-                      label="Include audit trail"
-                      onChange={setIncludeAuditTrail}
-                    />
+                <div className="grid gap-3">
+                  <fieldset>
+                    <legend className="text-sm font-medium text-gray-700">
+                      {t('Whose records')}
+                    </legend>
+                    <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                      <RadioCard
+                        checked={exportScope === 'full'}
+                        title={t('All profiles on this device')}
+                        description={t(
+                          'Everyone’s records, notes and connections in this app.',
+                        )}
+                        onChange={() => setExportScope('full')}
+                      />
+                      <RadioCard
+                        checked={exportScope === 'visit'}
+                        title={t('Selected profile only')}
+                        description={t(
+                          'All of this person’s records and notes, not only one visit.',
+                        )}
+                        onChange={() => setExportScope('visit')}
+                      />
+                    </div>
+                  </fieldset>
+                  <div>
                     <CheckboxField
                       checked={passwordProtect}
-                      label="Password-protect package"
+                      label={t('Protect with a password')}
                       onChange={setPasswordProtect}
                     />
                     {passwordProtect ? (
-                      <TextField
-                        label="Export password"
-                        type="password"
-                        value={exportPassphrase}
-                        onChange={setExportPassphrase}
-                      />
-                    ) : null}
+                      <div className="mt-2 max-w-xs">
+                        <TextField
+                          label={t('Password')}
+                          type="password"
+                          value={exportPassphrase}
+                          onChange={setExportPassphrase}
+                        />
+                      </div>
+                    ) : (
+                      <p className="mt-1 text-sm text-amber-900">
+                        {t(
+                          'Without a password, anyone who gets this file can read it.',
+                        )}
+                      </p>
+                    )}
                   </div>
-                  <div className="rounded-md bg-gray-50 p-4 text-sm text-gray-700 ring-1 ring-gray-200">
-                    <h3 className="font-semibold text-gray-900">
-                      Package summary
-                    </h3>
-                    <ul className="mt-2 space-y-1">
-                      <li>
-                        Scope:{' '}
-                        {exportScope === 'full'
-                          ? t('All profiles on this device')
-                          : t('Selected profile only')}
-                      </li>
-                      <li>
-                        {includeProvenance ? 'Includes' : 'Omits'} provenance
-                        metadata
-                      </li>
-                      <li>
-                        {includeAttachments ? 'Includes' : 'Omits'} embedded
-                        attachments
-                      </li>
-                      <li>
-                        {includeAuditTrail ? 'Includes' : 'Omits'} audit trail
-                        metadata
-                      </li>
-                      <li>
-                        {passwordProtect
-                          ? 'Encrypted with password'
-                          : 'Not password protected'}
-                      </li>
-                    </ul>
-                    <p className="mt-3 text-xs text-gray-600">
-                      {t(
-                        'After downloading, choose how to give the file to its recipient. You can record that action in the sharing log.',
-                      )}
-                    </p>
-                    <OtherDownloadDoors from="sharing" />
+                  <Disclosure
+                    title={t('What goes in the file')}
+                    note={
+                      includeAttachments
+                        ? t('Records and their attachments')
+                        : t('Records without their attachments')
+                    }
+                  >
+                    <div className="flex flex-wrap gap-2">
+                      <CheckboxField
+                        checked={includeAttachments}
+                        label={t('Attachments')}
+                        onChange={setIncludeAttachments}
+                      />
+                      <CheckboxField
+                        checked={includeProvenance}
+                        label={t('Where each record came from')}
+                        onChange={setIncludeProvenance}
+                      />
+                      <CheckboxField
+                        checked={includeAuditTrail}
+                        label={t('Activity history')}
+                        onChange={setIncludeAuditTrail}
+                      />
+                    </div>
+                  </Disclosure>
+                  <div>
                     <button
                       type="button"
                       onClick={exportRecordPackage}
@@ -593,10 +576,10 @@ export function SharingTab() {
                         exportBusy ||
                         (passwordProtect && !exportPassphrase.trim())
                       }
-                      className="mt-4 inline-flex min-h-9 items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:cursor-not-allowed disabled:bg-gray-300"
+                      className="inline-flex min-h-9 items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:cursor-not-allowed disabled:bg-gray-300"
                     >
                       <DocumentArrowDownIcon className="h-4 w-4" />
-                      {exportBusy ? 'Preparing...' : 'Download package'}
+                      {exportBusy ? t('Preparing...') : t('Download package')}
                     </button>
                     {exportError && (
                       <p role="alert" className="mt-3 text-sm text-red-700">
@@ -616,94 +599,18 @@ export function SharingTab() {
                       </a>
                     ) : null}
                   </div>
+                  <OtherDownloadDoors from="sharing" />
                 </div>
               </SharingSection>
 
               <SharingSection
                 id="log"
                 title={t('Sharing log')}
-                description={t('Note who received a copy and what you sent.')}
-                note={t(
-                  'Record who received a copy and what you sent. Log entries do not grant access, create links, or revoke downloaded copies.',
+                description={t(
+                  'Your own note of who got a copy. It gives no access and cannot take a file back.',
                 )}
                 icon={ClipboardDocumentListIcon}
               >
-                <p className="text-sm text-gray-600">
-                  {t(
-                    'A review date is a reminder for you. It does not expire a file that someone already has.',
-                  )}
-                </p>
-                <form
-                  className="mt-4 grid gap-3 lg:grid-cols-3"
-                  onSubmit={addGrant}
-                >
-                  <TextField
-                    label="Recipient"
-                    value={grantDraft.recipient}
-                    onChange={(value) =>
-                      setGrantDraft((draft) => ({ ...draft, recipient: value }))
-                    }
-                  />
-                  <TextField
-                    label="Purpose"
-                    value={grantDraft.purpose}
-                    onChange={(value) =>
-                      setGrantDraft((draft) => ({ ...draft, purpose: value }))
-                    }
-                  />
-                  <TextField
-                    label={t('Review date (optional)')}
-                    type="date"
-                    value={grantDraft.expiresOn}
-                    onChange={(value) =>
-                      setGrantDraft((draft) => ({ ...draft, expiresOn: value }))
-                    }
-                  />
-                  <fieldset className="lg:col-span-3">
-                    <legend className="text-sm font-medium text-gray-700">
-                      Categories
-                    </legend>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {CATEGORY_OPTIONS.map((category) => (
-                        <label
-                          key={category}
-                          // min-h keeps the whole row a 36px touch target.
-                          className="inline-flex min-h-9 items-center gap-2 rounded-md border border-gray-200 px-3 py-2 text-sm"
-                        >
-                          <input
-                            type="checkbox"
-                            className="rounded border-gray-300 text-primary focus:ring-primary"
-                            checked={grantDraft.categories.includes(category)}
-                            onChange={(event) =>
-                              setGrantDraft((draft) => ({
-                                ...draft,
-                                categories: event.target.checked
-                                  ? [...draft.categories, category]
-                                  : draft.categories.filter(
-                                      (item) => item !== category,
-                                    ),
-                              }))
-                            }
-                          />
-                          {category}
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-                  <TextField
-                    label="Notes"
-                    value={grantDraft.notes}
-                    onChange={(value) =>
-                      setGrantDraft((draft) => ({ ...draft, notes: value }))
-                    }
-                  />
-                  <div className="flex items-end">
-                    <button className="inline-flex min-h-9 items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white hover:bg-primary-700">
-                      <PlusIcon className="h-4 w-4" />
-                      {t('Record a share')}
-                    </button>
-                  </div>
-                </form>
                 <ItemList
                   items={state.grants}
                   emptyLabel={t('No shares recorded yet.')}
@@ -737,6 +644,93 @@ export function SharingTab() {
                     </>
                   )}
                 />
+                <Disclosure
+                  ref={grantFormRef}
+                  title={t('Record a share')}
+                  className="mt-2"
+                >
+                  <form
+                    className="grid gap-3 lg:grid-cols-3"
+                    onSubmit={addGrant}
+                  >
+                    <TextField
+                      label="Recipient"
+                      value={grantDraft.recipient}
+                      onChange={(value) =>
+                        setGrantDraft((draft) => ({
+                          ...draft,
+                          recipient: value,
+                        }))
+                      }
+                    />
+                    <TextField
+                      label="Purpose"
+                      value={grantDraft.purpose}
+                      onChange={(value) =>
+                        setGrantDraft((draft) => ({ ...draft, purpose: value }))
+                      }
+                    />
+                    <div>
+                      <TextField
+                        label={t('Review date (optional)')}
+                        type="date"
+                        value={grantDraft.expiresOn}
+                        onChange={(value) =>
+                          setGrantDraft((draft) => ({
+                            ...draft,
+                            expiresOn: value,
+                          }))
+                        }
+                      />
+                      <p className="mt-1 text-xs text-gray-600">
+                        {t('A reminder for you. The file does not expire.')}
+                      </p>
+                    </div>
+                    <fieldset className="lg:col-span-3">
+                      <legend className="text-sm font-medium text-gray-700">
+                        Categories
+                      </legend>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {CATEGORY_OPTIONS.map((category) => (
+                          <label
+                            key={category}
+                            // min-h keeps the whole row a 36px touch target.
+                            className="inline-flex min-h-9 items-center gap-2 rounded-md border border-gray-200 px-3 py-2 text-sm"
+                          >
+                            <input
+                              type="checkbox"
+                              className="rounded border-gray-300 text-primary focus:ring-primary"
+                              checked={grantDraft.categories.includes(category)}
+                              onChange={(event) =>
+                                setGrantDraft((draft) => ({
+                                  ...draft,
+                                  categories: event.target.checked
+                                    ? [...draft.categories, category]
+                                    : draft.categories.filter(
+                                        (item) => item !== category,
+                                      ),
+                                }))
+                              }
+                            />
+                            {category}
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                    <TextField
+                      label="Notes"
+                      value={grantDraft.notes}
+                      onChange={(value) =>
+                        setGrantDraft((draft) => ({ ...draft, notes: value }))
+                      }
+                    />
+                    <div className="flex items-end">
+                      <button className="inline-flex min-h-9 items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white hover:bg-primary-700">
+                        {t('Save to log')}
+                      </button>
+                    </div>
+                  </form>
+                </Disclosure>
               </SharingSection>
               <p
                 role="status"
@@ -763,15 +757,12 @@ function SharingSection({
   id,
   title,
   description,
-  note,
   icon: Icon,
   children,
 }: {
   id: string;
   title: string;
   description: string;
-  /** The full terms, once the section is open. */
-  note?: string;
   icon: ComponentType<{ className?: string }>;
   children: ReactNode;
 }) {
@@ -805,7 +796,7 @@ function SharingSection({
           </span>
           <span
             id={`sharing-${id}-description`}
-            className="mt-1 block text-sm text-gray-600"
+            className="mt-0.5 block text-sm text-gray-600"
           >
             {description}
           </span>
@@ -815,10 +806,7 @@ function SharingSection({
           aria-hidden="true"
         />
       </summary>
-      <div className="border-t border-gray-100 p-4">
-        {note && <p className="mb-4 text-sm text-gray-600">{note}</p>}
-        {children}
-      </div>
+      <div className="border-t border-gray-100 p-4">{children}</div>
     </details>
   );
 }
@@ -921,11 +909,11 @@ function ItemList<T extends { id: string }>({
   render: (item: T) => JSX.Element;
 }) {
   if (items.length === 0) {
-    return <p className="mt-4 text-sm text-gray-500">{emptyLabel}</p>;
+    return <p className="text-sm text-gray-600">{emptyLabel}</p>;
   }
 
   return (
-    <div className="mt-4 grid gap-2">
+    <div className="grid gap-2">
       {items.map((item) => (
         <div
           key={item.id}

@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom';
 import { ChevronRightIcon } from '@heroicons/react/24/outline';
 
 import { Routes as AppRoutes } from '../../Routes';
+import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvider';
+import { Disclosure } from './Disclosure';
 
 /**
  * Three pages produce a file of your records, and none of them mentioned the
@@ -39,12 +41,15 @@ const DOORS: Record<Door, { to: string; label: string; what: string }> = {
 };
 
 export function OtherDownloadDoors({ from }: { from: Door }) {
+  const { t } = useInterfaceLanguage();
   const others = (Object.keys(DOORS) as Door[]).filter((key) => key !== from);
 
   return (
-    <div className="mt-3 text-sm text-gray-700">
-      <p>Other ways to take your records with you:</p>
-      <ul className="mt-2 space-y-2">
+    <Disclosure
+      title={t('Other ways to take your records')}
+      className="mt-2 text-sm text-gray-700"
+    >
+      <ul className="space-y-2">
         {others.map((key) => (
           <li key={key}>
             <Link
@@ -65,6 +70,6 @@ export function OtherDownloadDoors({ from }: { from: Door }) {
           </li>
         ))}
       </ul>
-    </div>
+    </Disclosure>
   );
 }

@@ -12,6 +12,18 @@ const SHOW_AFTER_PX = 16;
  */
 const SETTLE_MS = 300;
 
+/** Scrollers the app itself is about to move. */
+const movedByApp = new WeakSet<Element>();
+
+/**
+ * Scroll straight to a place someone asked for, by a link rather than by hand.
+ * That is not reading down a list, so the page header stays where it is.
+ */
+export function jumpTo(scroller: Element, top: number) {
+  movedByApp.add(scroller);
+  scroller.scrollTo({ top, behavior: 'auto' });
+}
+
 /**
  * Whether the phone should hide its page header (the top bar and the page's
  * banner) because the reader is scrolling down a list.
@@ -56,6 +68,7 @@ export function useHideChromeOnScroll(
       const top = target.scrollTop;
       const previous = lastTop.get(target);
       lastTop.set(target, top);
+      if (movedByApp.delete(target)) return;
       if (previous === undefined || previous === top) return; // sideways
       if (performance.now() < settleUntil) return;
 

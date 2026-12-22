@@ -36,8 +36,13 @@ export function TerminologySettingsGroup() {
   }, []);
 
   return (
-    <SettingsSection id="terminology" title={t('Terminology')}>
-      <div className="grid gap-4 rounded border border-gray-200 bg-gray-50 p-4 text-sm">
+    <SettingsSection
+      id="terminology"
+      title={t('Terminology')}
+      description={t('The word lists used to look up names and codes.')}
+      folded
+    >
+      <div className="grid gap-4 text-sm">
         <label className="grid gap-1">
           <span className="font-semibold text-gray-900">{t('Profile')}</span>
           <StylizedSelect

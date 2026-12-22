@@ -24,6 +24,7 @@ import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvi
 import { useRxDb } from '../../app/providers/RxDbProvider';
 import { useNotificationDispatch } from '../../app/providers/NotificationProvider';
 import { importEmrpkgToRxDb, inspectEmrpkg } from '../../services/emrpkg';
+import { openDisclosuresAround } from '../../shared/components/Disclosure';
 import { useIsDesktop } from '../../shared/hooks/useIsDesktop';
 import {
   SettingsPanels,
@@ -179,13 +180,8 @@ const SettingsTab: React.FC = () => {
           : null);
       const container = settingsScrollRef.current;
       if (element && container) {
-        scrollSettingsSectionIntoView(
-          container,
-          element,
-          window.matchMedia('(prefers-reduced-motion: reduce)').matches
-            ? 'auto'
-            : 'smooth',
-        );
+        openDisclosuresAround(element);
+        scrollSettingsSectionIntoView(container, element);
       }
     }, 100);
     return () => clearTimeout(timer);

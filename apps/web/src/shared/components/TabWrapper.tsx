@@ -38,6 +38,7 @@ import { isDemoMode } from '../utils/demoMode';
 import { useRouteAnnouncement } from '../hooks/useRouteAnnouncement';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import { SharedPackagePanel } from '../../features/sources/components/SharedPackagePanel';
+import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvider';
 import { useCloseOnBack } from '../hooks/useCloseOnBack';
 import { useSoftKeyboardOpen } from '../hooks/useSoftKeyboardOpen';
 import { useHideChromeOnScroll } from '../hooks/useHideChromeOnScroll';
@@ -384,6 +385,7 @@ function PhoneTopBar({
   onOpenSearch: () => void;
 }) {
   const back = useTopBarBackLink();
+  const { t } = useInterfaceLanguage();
 
   return (
     <div className="hide-when-typing hide-on-scroll flex shrink-0 items-center gap-2 border-b border-gray-200 bg-white px-3 py-1 print:hidden md:hidden">
@@ -421,7 +423,9 @@ function PhoneTopBar({
               aria-hidden="true"
             />
             <span className="min-w-0 flex-1">
-              <span className="block text-xs text-gray-600">Records for</span>
+              <span className="block text-xs text-gray-600">
+                {t('Records for')}
+              </span>
               <span
                 title={userName}
                 className="line-clamp-2 break-words text-sm font-semibold leading-tight"

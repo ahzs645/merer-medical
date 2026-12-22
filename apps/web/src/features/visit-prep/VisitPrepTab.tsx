@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useUser } from '../../app/providers/UserProvider';
 import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvider';
+import { Disclosure } from '../../shared/components/Disclosure';
 import { AppPage } from '../../shared/components/AppPage';
 import { RecordHeaderButton } from '../../shared/components/records/RecordPageHeader';
 import {
@@ -10,12 +11,12 @@ import {
   PrinterIcon,
 } from '@heroicons/react/24/outline';
 import { PacketContentsCard } from './components/PacketContentsCard';
-import { PreviewCard } from './components/PreviewCard';
+import { SummaryPreview } from './components/SummaryPreview';
+import { LocalFileViewer } from './components/LocalFileViewer';
 import { ProviderPacketCard } from './components/ProviderPacketCard';
 import { RecordPackageCard } from './components/RecordPackageCard';
 import { VisitPrepBanner } from './components/VisitPrepBanner';
 import { VisitQuestionsCard } from './components/VisitQuestionsCard';
-import { useFilePreview } from './hooks/useFilePreview';
 import { usePacketOptions } from './hooks/usePacketOptions';
 import { useRecordPackageExport } from './hooks/useRecordPackageExport';
 import { useVisitPrepPacket } from './hooks/useVisitPrepPacket';
@@ -42,8 +43,7 @@ export function VisitPrepTab() {
     updateQuestions,
   } = useVisitQuestions();
   const recordPackageExport = useRecordPackageExport();
-  const { previewMode, setPreviewMode, previewFile, handlePreviewFile } =
-    useFilePreview();
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   useEffect(() => {
     // Printing must not inherit the app shell's fixed height or nested scroll
@@ -111,31 +111,6 @@ export function VisitPrepTab() {
             />
           </section>
 
-          {status === 'success' ? (
-            <PreviewCard
-              previewMode={previewMode}
-              setPreviewMode={setPreviewMode}
-              previewFile={previewFile}
-              handlePreviewFile={handlePreviewFile}
-              packet={packet}
-              questions={questions}
-              visitPurpose={visitPurpose}
-              patientName={patientName}
-              packetOptions={packetOptions}
-            />
-          ) : (
-            <p
-              role={status === 'error' ? 'alert' : 'status'}
-              className="rounded-md bg-white p-4 text-sm text-gray-700 print:hidden"
-            >
-              {status === 'error'
-                ? t(
-                    'Unable to load records for this profile. Reload the page to try again.',
-                  )
-                : t('Loading records for this profile…')}
-            </p>
-          )}
-
           <section
             className="rounded-md bg-white p-4 shadow-sm ring-1 ring-gray-200 print:hidden"
             aria-labelledby="visit-download-heading"
@@ -144,44 +119,79 @@ export function VisitPrepTab() {
               id="visit-download-heading"
               className="text-base font-semibold text-gray-900"
             >
-              {t('Download or print your summary')}
+              {t('Your summary')}
             </h2>
-            <p className="mt-1 text-sm text-gray-600">
-              {t(
-                'The summary uses your current notes and selected sections. Downloading does not send it to anyone.',
-              )}
+            <p
+              role={status === 'error' ? 'alert' : 'status'}
+              className="text-sm text-gray-600"
+            >
+              {status === 'success'
+                ? t('Nothing is sent to anyone.')
+                : status === 'error'
+                  ? t(
+                      'Unable to load records for this profile. Reload the page to try again.',
+                    )
+                  : t('Loading records for this profile…')}
             </p>
             <fieldset
               className="mt-3 flex flex-wrap gap-2 disabled:opacity-50"
               disabled={status !== 'success'}
             >
-              <legend className="sr-only">{t('Summary format')}</legend>
-              <RecordHeaderButton
-                onClick={downloadHtmlPacket}
-                label={t('Download HTML')}
-                icon={DocumentTextIcon}
-              />
-              <RecordHeaderButton
-                onClick={downloadMarkdownPacket}
-                label={t('Download Markdown')}
-                icon={DocumentArrowDownIcon}
-              />
-              <RecordHeaderButton
+              <legend className="sr-only">{t('Your summary')}</legend>
+              <button
+                type="button"
                 onClick={() => window.print()}
-                label={t('Print / PDF')}
-                icon={PrinterIcon}
-              />
+                className="inline-flex min-h-9 items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary-700"
+              >
+                <PrinterIcon className="h-4 w-4" aria-hidden="true" />
+                {t('Print / PDF')}
+              </button>
+              <button
+                type="button"
+                aria-expanded={previewOpen}
+                onClick={() => setPreviewOpen((open) => !open)}
+                className="inline-flex min-h-9 items-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-primary-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50"
+              >
+                {previewOpen ? t('Hide preview') : t('Show preview')}
+              </button>
             </fieldset>
+            {previewOpen && status === 'success' ? (
+              <SummaryPreview
+                packet={packet}
+                questions={questions}
+                visitPurpose={visitPurpose}
+                patientName={patientName}
+                packetOptions={packetOptions}
+              />
+            ) : null}
+            <Disclosure title={t('Other formats')} className="mt-2">
+              <fieldset
+                className="flex flex-wrap gap-2 disabled:opacity-50"
+                disabled={status !== 'success'}
+              >
+                <legend className="sr-only">{t('Summary format')}</legend>
+                <RecordHeaderButton
+                  onClick={downloadHtmlPacket}
+                  label={t('Download HTML')}
+                  icon={DocumentTextIcon}
+                />
+                <RecordHeaderButton
+                  onClick={downloadMarkdownPacket}
+                  label={t('Download Markdown')}
+                  icon={DocumentArrowDownIcon}
+                />
+              </fieldset>
+            </Disclosure>
           </section>
 
-          <details className="rounded-md bg-white p-4 shadow-sm ring-1 ring-gray-200 print:hidden">
-            <summary className="min-h-9 cursor-pointer py-2 text-sm font-semibold text-primary-700">
-              {t('Download a record package instead')}
-            </summary>
-            <div className="mt-2">
+          <div className="divide-y divide-gray-100 rounded-md bg-white px-4 py-1 shadow-sm ring-1 ring-gray-200 print:hidden">
+            <Disclosure title={t('Download a record package instead')}>
               <RecordPackageCard {...recordPackageExport} />
-            </div>
-          </details>
+            </Disclosure>
+            <Disclosure title={t('Look at a file from this device')}>
+              <LocalFileViewer />
+            </Disclosure>
+          </div>
 
           {createPortal(
             <div className="visit-prep-print-packet hidden print:block">

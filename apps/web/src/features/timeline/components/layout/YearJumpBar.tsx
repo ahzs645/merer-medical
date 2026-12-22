@@ -49,9 +49,6 @@ function YearJumpBarUnmemo({
       aria-label="Jump to year"
       className="scrollbar-hide flex flex-shrink-0 items-center gap-1 overflow-x-auto border-b border-gray-200 bg-white px-3 lg:hidden"
     >
-      <span className="me-1 flex-shrink-0 text-xs font-semibold uppercase tracking-wide text-gray-500">
-        Jump to
-      </span>
       {[...years.entries()].map(([year, dateKey]) => {
         const loading = seekingDateKey === dateKey;
         return (

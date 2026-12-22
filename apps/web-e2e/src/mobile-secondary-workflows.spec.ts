@@ -214,13 +214,18 @@ test('Visit prep starts with saved notes, has one optional preview, and exports 
     'Synthetic question: which records should I bring?',
   );
 
+  const included = page.locator('summary', { hasText: 'Included records' });
+  await included.click();
   // The actual exported file must reflect the selection, while the editor
   // retains its saved notes even when they are excluded from the summary.
   await page.getByText('Visit questions', { exact: true }).click();
   await expect(
     page.getByRole('checkbox', { name: 'Visit questions', exact: true }),
   ).not.toBeChecked();
+  // What a provider will not see is said even with the choices folded away.
+  await expect(included).toContainText('Left out: Visit questions');
   await expect(purpose).toHaveValue('Synthetic follow-up visit');
+  await page.getByText('Other formats', { exact: true }).click();
   const downloadPromise = page.waitForEvent('download');
   await page
     .getByRole('button', { name: 'Download HTML', exact: true })
@@ -249,56 +254,53 @@ test('Sharing tasks preserve drafts and distinguish a local log from remote acce
   await capture(page, 'sharing-task-choices');
 
   const caregivers = page.locator('#sharing-caregivers');
-  await caregivers.locator('summary').click();
+  await caregivers.locator('summary').first().click();
+  await caregivers.getByText('Add caregiver', { exact: true }).click();
   const name = caregivers.getByRole('textbox', { name: 'Name', exact: true });
   await name.fill('Synthetic caregiver');
-  await caregivers.locator('summary').click();
+  await caregivers.locator('summary').first().click();
   await expect(name).toBeHidden();
-  await caregivers.locator('summary').click();
+  await caregivers.locator('summary').first().click();
   await expect(name).toHaveValue('Synthetic caregiver');
   await caregivers
-    .getByRole('button', { name: 'Add caregiver', exact: true })
+    .getByRole('button', { name: 'Save caregiver', exact: true })
     .click();
   await expect(
     caregivers.getByText('Synthetic caregiver', { exact: true }),
   ).toBeVisible();
-  await caregivers.locator('summary').click();
+  await caregivers.locator('summary').first().click();
 
   const log = page.locator('#sharing-log');
-  await log.locator('summary').click();
+  await log.locator('summary').first().click();
   await expect(
-    log.getByText(
-      /Log entries do not grant access, create links, or revoke downloaded copies/,
-    ),
+    log.getByText(/It gives no access and cannot take a file back/),
   ).toBeVisible();
+  await log.getByText('Record a share', { exact: true }).click();
   await log
     .getByRole('textbox', { name: 'Recipient', exact: true })
     .fill('Synthetic recipient');
   await log
     .getByRole('textbox', { name: 'Purpose', exact: true })
     .fill('Demo workflow review');
-  await log.locator('summary').click();
-  await log.locator('summary').click();
+  await log.locator('summary').first().click();
+  await log.locator('summary').first().click();
   await expect(
     log.getByRole('textbox', { name: 'Recipient', exact: true }),
   ).toHaveValue('Synthetic recipient');
-  await log
-    .getByRole('button', { name: 'Record a share', exact: true })
-    .click();
+  await log.getByRole('button', { name: 'Save to log', exact: true }).click();
   await expect(
     log.getByText('Synthetic recipient', { exact: true }),
   ).toBeVisible();
-  await log.locator('summary').click();
+  await log.locator('summary').first().click();
 
   const download = page.locator('#sharing-download');
-  await download.locator('summary').click();
+  await download.locator('summary').first().click();
   await expect(
     download.getByRole('radio', { name: /^Selected profile only/ }),
   ).toBeChecked();
+  await expect(download.getByText(/Nothing is sent/)).toBeVisible();
   await expect(
-    download.getByText(
-      /Downloading does not send records or create a share link/,
-    ),
+    download.getByText(/Without a password, anyone who gets this file/),
   ).toBeVisible();
   await fits(page);
 });
@@ -349,6 +351,9 @@ test('Settings separates everyday preferences and preserves advanced navigation 
     nav.getByRole('link', { name: 'Advanced', exact: true }),
   ).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('#data')).toBeInViewport();
+  // A link to a folded section opens it; the others stay one line each.
+  await expect(page.locator('#data')).toHaveAttribute('open', '');
+  await expect(page.locator('#terminology')).not.toHaveAttribute('open', '');
   await expect(
     page.getByRole('heading', { name: 'Settings', exact: true }),
   ).toBeInViewport();

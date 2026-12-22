@@ -272,7 +272,6 @@ export function TimelineTab() {
               ? t('Welcome back {name}!').replace('{name}', user.first_name)
               : t('Hello!')
           }
-          subtext={t('Your recent medical updates')}
         />
       }
     >
@@ -403,6 +402,7 @@ function ViewToggle({
   view: 'cards' | 'trends';
   setView: (view: 'cards' | 'trends') => void;
 }) {
+  const { t } = useInterfaceLanguage();
   return (
     // Same shape as the year rail directly beneath it: the 36px target is the
     // button, the paint is a 28px pill inside it. The toggle used to wear a
@@ -424,7 +424,7 @@ function ViewToggle({
                 : 'text-gray-500 hover:text-gray-700'
             }`}
           >
-            {value === 'cards' ? 'Cards' : 'Clinical timeline'}
+            {value === 'cards' ? t('List') : t('Charts')}
           </span>
         </button>
       ))}

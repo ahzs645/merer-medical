@@ -34,6 +34,8 @@ import {
   dayKeyFromMs,
   useTimelineComments,
 } from './useTimelineComments';
+import { Disclosure } from '../../../shared/components/Disclosure';
+import { FormSheet } from '../../../shared/components/FormSheet';
 
 /** Opens the comment modal for a specific data point. */
 type CommentClick = (
@@ -207,6 +209,7 @@ interface TooltipSection {
 }
 
 export function ClinicalTimeline() {
+  const { t } = useInterfaceLanguage();
   const { lanes, allTimestamps, extent, status } = useClinicalTimelineData();
   const comments = useTimelineComments();
   const [selected, setSelected] = useState<{
@@ -503,26 +506,45 @@ export function ClinicalTimeline() {
     }));
   }, [lanes]);
 
+  const isShown = (lane: TimelineLane) =>
+    !hiddenCategories.has(lane.category) && !hiddenLanes.has(lane.id);
+
+  // Rows are hidden one by one here and a whole category at a time by the
+  // buttons above the chart. Choosing a row in a category that is off turns
+  // the category on for that row alone, so a tick always means "shown".
   const setSectionVisible = (
     sectionLanes: TimelineLane[],
     visible: boolean,
   ) => {
+    const ids = new Set(sectionLanes.map((lane) => lane.id));
+    const reopened = new Set(
+      visible
+        ? sectionLanes
+            .map((lane) => lane.category)
+            .filter((category) => hiddenCategories.has(category))
+        : [],
+    );
     setHiddenLanes((prev) => {
       const next = new Set(prev);
-      for (const lane of sectionLanes) {
-        if (visible) next.delete(lane.id);
-        else next.add(lane.id);
+      for (const lane of lanes) {
+        if (ids.has(lane.id)) {
+          if (visible) next.delete(lane.id);
+          else next.add(lane.id);
+        } else if (reopened.has(lane.category)) {
+          next.add(lane.id);
+        }
       }
       return next;
     });
+    if (reopened.size > 0) {
+      setHiddenCategories(
+        (prev) => new Set([...prev].filter((c) => !reopened.has(c))),
+      );
+    }
   };
 
   const saveCurrentAsGroup = () => {
-    const visibleIds = lanes
-      .filter(
-        (l) => !hiddenCategories.has(l.category) && !hiddenLanes.has(l.id),
-      )
-      .map((l) => l.id);
+    const visibleIds = lanes.filter(isShown).map((l) => l.id);
     saveGroup(groupName, visibleIds);
     setGroupName('');
   };
@@ -626,6 +648,10 @@ export function ClinicalTimeline() {
   })).filter((c) => c.count > 0);
 
   const spanMs = span;
+  const zoomed =
+    !!domain &&
+    !!fullExtent &&
+    (domain[0] !== fullExtent[0] || domain[1] !== fullExtent[1]);
   const ticks = domain
     ? calendarTicks(domain, Math.max(3, Math.floor(contentW / 70)))
     : [];
@@ -633,76 +659,98 @@ export function ClinicalTimeline() {
   return (
     <div className="flex h-full w-full select-none flex-col bg-white">
       {/* Filter / control bar */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-gray-200 px-3 py-2">
-        {categoryCounts.map(({ category, count }) => {
-          const on = !hiddenCategories.has(category);
-          return (
+      <div className="flex items-center gap-2 border-b border-gray-200 px-3">
+        <div className="scrollbar-hide flex min-w-0 flex-1 items-center gap-2 overflow-x-auto">
+          {categoryCounts.map(({ category, count }) => {
+            const on = !hiddenCategories.has(category);
+            return (
+              <button
+                key={category}
+                type="button"
+                onClick={() =>
+                  setHiddenCategories((prev) => {
+                    const next = new Set(prev);
+                    if (next.has(category)) next.delete(category);
+                    else next.add(category);
+                    return next;
+                  })
+                }
+                aria-pressed={on}
+                // The tap target is the row; the colour is only the pill in it.
+                className="flex min-h-10 shrink-0 items-center"
+              >
+                <span
+                  className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition ${
+                    on
+                      ? 'border-transparent text-white'
+                      : 'border-gray-300 bg-gray-50 text-gray-400 line-through'
+                  }`}
+                  style={
+                    on
+                      ? { backgroundColor: CATEGORY_COLOR[category] }
+                      : undefined
+                  }
+                >
+                  {CATEGORY_LABEL[category]}
+                  <span className={on ? 'opacity-80' : 'opacity-60'}>
+                    {count}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          {zoomed ? (
             <button
-              key={category}
               type="button"
-              onClick={() =>
-                setHiddenCategories((prev) => {
-                  const next = new Set(prev);
-                  if (next.has(category)) next.delete(category);
-                  else next.add(category);
-                  return next;
-                })
-              }
-              className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition ${
-                on
-                  ? 'border-transparent text-white'
-                  : 'border-gray-300 bg-gray-50 text-gray-400 line-through'
-              }`}
-              style={
-                on ? { backgroundColor: CATEGORY_COLOR[category] } : undefined
-              }
+              onClick={() => setDomain(fullExtent)}
+              className="min-h-10 rounded-md px-2 text-sm font-medium text-primary-700 hover:bg-gray-50"
             >
-              {CATEGORY_LABEL[category]}
-              <span className={on ? 'opacity-80' : 'opacity-60'}>{count}</span>
+              {t('Show all dates')}
             </button>
-          );
-        })}
-        <div className="ms-auto flex items-center gap-2">
+          ) : null}
           <button
             type="button"
-            onClick={() => setShowLanePicker((v) => !v)}
-            className="rounded-md border border-gray-300 px-2.5 py-1 text-xs font-medium text-gray-600 hover:border-gray-400"
+            onClick={() => setShowLanePicker(true)}
+            className="min-h-10 rounded-md px-2 text-sm font-semibold text-primary-700 hover:bg-gray-50"
           >
-            Lanes
-          </button>
-          <button
-            type="button"
-            onClick={() => setDomain(fullExtent)}
-            className="rounded-md border border-gray-300 px-2.5 py-1 text-xs font-medium text-gray-600 hover:border-gray-400"
-          >
-            Reset zoom
+            {t('Choose')}
           </button>
         </div>
       </div>
 
-      {showLanePicker && (
-        <div className="max-h-60 overflow-y-auto border-b border-gray-200 bg-gray-50 px-3 py-2">
+      <FormSheet
+        open={showLanePicker}
+        title={t('Choose what to show')}
+        closeLabel={t('Close')}
+        onRequestClose={() => setShowLanePicker(false)}
+      >
+        <div className="px-4 py-3 sm:px-6">
           {/* Saved custom groups */}
           {groups.length > 0 && (
             <div className="mb-2 flex flex-wrap items-center gap-1.5">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                Groups
+              <span className="text-sm font-semibold text-gray-700">
+                {t('Saved views')}
               </span>
               {groups.map((group) => (
                 <span
                   key={group.name}
-                  className="inline-flex items-center gap-1 rounded-full border border-gray-300 bg-white py-0.5 ps-2 pe-1 text-xs text-gray-700"
+                  className="inline-flex items-center gap-1 rounded-full border border-gray-300 bg-white py-0.5 ps-3 pe-1 text-sm text-gray-700"
                 >
                   <button
                     type="button"
-                    className="hover:text-primary-600 font-medium"
-                    onClick={() => applyLaneGroup(group)}
+                    className="min-h-8 font-medium hover:text-primary-600"
+                    onClick={() => {
+                      applyLaneGroup(group);
+                      setShowLanePicker(false);
+                    }}
                   >
                     {group.name}
                   </button>
                   <button
                     type="button"
-                    className="text-gray-300 hover:text-red-500"
+                    className="min-h-8 px-1.5 text-gray-500 hover:text-red-600"
                     aria-label={`Delete ${group.name}`}
                     onClick={() => deleteGroup(group.name)}
                   >
@@ -713,83 +761,77 @@ export function ClinicalTimeline() {
             </div>
           )}
 
-          {/* Save current view as a named group */}
-          <div className="mb-2 flex items-center gap-1.5">
-            <input
-              value={groupName}
-              onChange={(e) => setGroupName(e.target.value)}
-              placeholder="Name this view…"
-              className="focus:border-primary-500 h-7 flex-1 rounded-md border border-gray-300 bg-white px-2 text-xs focus:outline-none"
-            />
-            <button
-              type="button"
-              disabled={!groupName.trim()}
-              onClick={saveCurrentAsGroup}
-              className="bg-primary rounded-md px-2.5 py-1 text-xs font-medium text-white disabled:bg-gray-300"
-            >
-              Save view
-            </button>
-          </div>
-
           {/* Lanes grouped by sub-category */}
           {pickerSections.map((section) => (
             <div key={section.label} className="mb-2 last:mb-0">
               <div className="mb-1 flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
+                <span className="text-sm font-semibold text-gray-900">
                   {section.label}{' '}
                   <span className="text-gray-400">
                     ({section.lanes.length})
                   </span>
                 </span>
-                <span className="flex items-center gap-1 text-[10px]">
+                <span className="flex items-center gap-1 text-sm">
                   <button
                     type="button"
-                    className="hover:text-primary-600 text-gray-400"
+                    className="min-h-9 px-2 font-medium text-primary-700"
                     onClick={() => setSectionVisible(section.lanes, true)}
                   >
-                    All
+                    {t('All')}
                   </button>
                   <span className="text-gray-300">·</span>
                   <button
                     type="button"
-                    className="hover:text-primary-600 text-gray-400"
+                    className="min-h-9 px-2 font-medium text-primary-700"
                     onClick={() => setSectionVisible(section.lanes, false)}
                   >
-                    None
+                    {t('None')}
                   </button>
                 </span>
               </div>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3">
+              <div className="grid gap-x-4 sm:grid-cols-2">
                 {section.lanes.map((lane) => (
                   <label
                     key={lane.id}
-                    className="flex cursor-pointer items-center gap-2 text-xs text-gray-700"
+                    className="flex min-h-9 cursor-pointer items-center gap-2 text-sm text-gray-700"
                   >
                     <input
                       type="checkbox"
-                      checked={!hiddenLanes.has(lane.id)}
-                      onChange={() =>
-                        setHiddenLanes((prev) => {
-                          const next = new Set(prev);
-                          if (next.has(lane.id)) next.delete(lane.id);
-                          else next.add(lane.id);
-                          return next;
-                        })
-                      }
-                      className="h-3.5 w-3.5"
+                      checked={isShown(lane)}
+                      onChange={() => setSectionVisible([lane], !isShown(lane))}
+                      className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
                     />
                     <span
                       className="inline-block h-2 w-2 flex-shrink-0 rounded-sm"
                       style={{ backgroundColor: CATEGORY_COLOR[lane.category] }}
                     />
-                    <span className="truncate">{lane.title}</span>
+                    <span className="min-w-0 break-words">{lane.title}</span>
                   </label>
                 ))}
               </div>
             </div>
           ))}
+          <Disclosure title={t('Save this choice as a view')}>
+            <div className="flex items-center gap-2">
+              <input
+                value={groupName}
+                onChange={(e) => setGroupName(e.target.value)}
+                aria-label={t('Name this view')}
+                placeholder={t('Name this view')}
+                className="focus:border-primary-500 min-h-9 min-w-0 flex-1 rounded-md border border-gray-300 bg-white px-3 text-base focus:outline-none sm:text-sm"
+              />
+              <button
+                type="button"
+                disabled={!groupName.trim()}
+                onClick={saveCurrentAsGroup}
+                className="bg-primary rounded-md min-h-9 px-3 text-sm font-medium text-white disabled:bg-gray-300"
+              >
+                {t('Save')}
+              </button>
+            </div>
+          </Disclosure>
         </div>
-      )}
+      </FormSheet>
 
       {/* Lanes (vertically scrollable) with synchronized cursor */}
       <div ref={wrapRef} className="relative min-h-0 flex-1">
@@ -806,7 +848,7 @@ export function ClinicalTimeline() {
         >
           {orderedLanes.length === 0 ? (
             <div className="p-8 text-center text-sm text-gray-500">
-              All lanes are hidden. Re-enable a category or lane above.
+              {t('Nothing is chosen to show. Press Choose to pick something.')}
             </div>
           ) : (
             orderedLanes.map((lane, index) => {

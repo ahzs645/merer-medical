@@ -38,10 +38,13 @@ async function expectNoHorizontalOverflow(page: Page) {
 async function expectReachableTouchTarget(control: Locator) {
   await expect(control).toBeVisible();
   await expect(control).toBeInViewport();
-  const box = await control.boundingBox();
-  if (!box) throw new Error('The visible control must have a touch target');
-  expect(box.width).toBeGreaterThanOrEqual(36);
-  expect(box.height).toBeGreaterThanOrEqual(36);
+  // A dialog grows into place, and is a little smaller until it has.
+  await expect(async () => {
+    const box = await control.boundingBox();
+    if (!box) throw new Error('The visible control must have a touch target');
+    expect(box.width).toBeGreaterThanOrEqual(36);
+    expect(box.height).toBeGreaterThanOrEqual(36);
+  }).toPass({ timeout: 2_000 });
 }
 
 async function dismissDemoNotification(page: Page) {
