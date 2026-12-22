@@ -799,12 +799,18 @@ export const RELATED = [
   {
     from: 'phenytoin',
     to: 'lamotrigine',
-    label: ['lamotrigine', /history of allergy or rash to other (AEDs|antiepileptic drugs[ ,.)])(?! The risk)/i],
+    label: [
+      'lamotrigine',
+      /patients with a history of allergy or rash to other (AEDs|antiepileptic)/,
+    ],
   },
   {
     from: 'carbamazepine',
     to: 'lamotrigine',
-    label: ['lamotrigine', /history of allergy or rash to other (AEDs|antiepileptic drugs[ ,.)])(?! The risk)/i],
+    label: [
+      'lamotrigine',
+      /patients with a history of allergy or rash to other (AEDs|antiepileptic)/,
+    ],
   },
   {
     from: 'ace-inhibitors',
