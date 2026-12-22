@@ -17,6 +17,7 @@ import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvi
 import { useNotifications } from './useNotifications';
 import { NavTooltip } from '../../shared/components/TabButton';
 import { useCloseOnBack } from '../../shared/hooks/useCloseOnBack';
+import { OverlayTransitionChild } from '../../shared/components/OverlayTransitionChild';
 
 const MaintenanceAlert = lazy(
   () => import('../health-maintenance/MaintenanceAlert'),
@@ -122,7 +123,7 @@ export function NotificationCenter({
           className="relative z-dialog"
           onClose={() => setOpen(false)}
         >
-          <Transition.Child
+          <OverlayTransitionChild
             as={Fragment}
             enter="ease-out duration-200"
             enterFrom="opacity-0"
@@ -135,9 +136,9 @@ export function NotificationCenter({
               className="fixed inset-0 z-dialog bg-black/30"
               aria-hidden="true"
             />
-          </Transition.Child>
+          </OverlayTransitionChild>
 
-          <Transition.Child
+          <OverlayTransitionChild
             as={Fragment}
             enter="ease-out duration-200"
             enterFrom="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
@@ -237,7 +238,7 @@ export function NotificationCenter({
                 )}
               </div>
             </Dialog.Panel>
-          </Transition.Child>
+          </OverlayTransitionChild>
         </Dialog>
       </Transition>
     </>

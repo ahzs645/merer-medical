@@ -259,29 +259,18 @@ function RecordsOverview() {
 
   return (
     <section className="hidden gap-6 lg:grid">
-      <div className="rounded-md bg-white p-6 shadow-sm ring-1 ring-gray-200">
-        <h2 className="text-base font-semibold text-gray-900">
-          What is in Records
-        </h2>
-        <p className="mt-1 text-sm text-gray-600">
-          Everything imported from your connected providers: results, your
-          health profile, visits and care, documents, and the dental and
-          optometry workspaces. Pick a category from the list on the left, or
-          search above to jump straight to one.
+      {status === 'success' && recent.length === 0 && (
+        <p className="rounded-md bg-white p-6 text-sm text-gray-600 shadow-sm ring-1 ring-gray-200">
+          Nothing has been imported yet.{' '}
+          <Link
+            to={AppRoutes.AddConnection}
+            className="text-primary-700 hover:text-primary-900 font-medium underline"
+          >
+            Add a patient portal
+          </Link>{' '}
+          to start pulling in your history.
         </p>
-        {status === 'success' && recent.length === 0 && (
-          <p className="mt-3 text-sm text-gray-600">
-            Nothing has been imported yet.{' '}
-            <Link
-              to={AppRoutes.AddConnection}
-              className="text-primary-700 hover:text-primary-900 font-medium underline"
-            >
-              Add a patient portal
-            </Link>{' '}
-            to start pulling in your history.
-          </p>
-        )}
-      </div>
+      )}
 
       {recent.length > 0 && (
         <div>
@@ -320,11 +309,6 @@ function RecordsOverview() {
               );
             })}
           </ul>
-          <p className="mt-2 text-xs text-gray-500">
-            Combined views such as Labs, Vitals, Imaging and All results are not
-            tallied, so they never appear here — open them from the list on the
-            left.
-          </p>
         </div>
       )}
     </section>

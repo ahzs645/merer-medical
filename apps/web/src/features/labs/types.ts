@@ -26,7 +26,6 @@ export type LabGroup = {
 export type LabSection = {
   key: string;
   title: string;
-  description: string;
   groups: LabGroup[];
 };
 

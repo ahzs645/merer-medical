@@ -17,7 +17,7 @@ export function ImmunizationHeader({ recordCount }: { recordCount: number }) {
       icon={ShieldCheckIcon}
       count={
         <>
-          {recordCount} {t('vaccine records with booster tracking')}
+          {recordCount} {t('vaccine records')}
         </>
       }
       action={

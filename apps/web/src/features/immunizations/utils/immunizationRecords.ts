@@ -65,18 +65,6 @@ export function wasGiven(record: Pick<ImmunizationRecord, 'status'>): boolean {
   return !['not-done', 'entered-in-error'].includes(record.status ?? '');
 }
 
-export function buildImmunizationCounts(records: ImmunizationRecord[]) {
-  return {
-    total: records.length,
-    vaccineTypes: new Set(records.flatMap((record) => record.vaccineKeys)).size,
-    boostersTracked: records.filter((record) =>
-      record.vaccineKeys.some((key) =>
-        ['covid-19', 'influenza', 'tdap-td'].includes(key),
-      ),
-    ).length,
-  };
-}
-
 function getVaccineName(document: ClinicalDocument<unknown>) {
   const resource = getFhirResource<ImmunizationResource>(document);
   return (

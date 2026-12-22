@@ -11,7 +11,6 @@ import { ImmunizationByTypePanel } from './components/ImmunizationByTypePanel';
 import { ImmunizationDoseModal } from './components/ImmunizationDoseModal';
 import { ImmunizationHeader } from './components/ImmunizationHeader';
 import { ImmunizationRecommendationsPanel } from './components/ImmunizationRecommendationsPanel';
-import { ImmunizationSummaryPanel } from './components/ImmunizationSummaryPanel';
 import { ImmunizationTimelinePanel } from './components/ImmunizationTimelinePanel';
 import { useImmunizationData } from './hooks/useImmunizationData';
 import { wasGiven } from './utils/immunizationRecords';
@@ -20,7 +19,7 @@ import { forecastVaccineNames } from './utils/vaccineClassification';
 export function ImmunizationsTab() {
   const { t } = useInterfaceLanguage();
   const user = useUser();
-  const { records, counts, status, error } = useImmunizationData();
+  const { records, status, error } = useImmunizationData();
   const [country, setCountry] = useState<ImmunizationCountry>('CA');
   const [selectedDose, setSelectedDose] = useState<ImmunizationRecord | null>(
     null,
@@ -62,7 +61,6 @@ export function ImmunizationsTab() {
 
           {status === 'success' && (
             <>
-              <ImmunizationSummaryPanel counts={counts} />
               <ImmunizationRecommendationsPanel
                 country={country}
                 onCountryChange={setCountry}

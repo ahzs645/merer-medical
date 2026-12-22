@@ -24,15 +24,6 @@ import {
   recommendationStatusOf,
 } from '../utils/recommendationStatus';
 
-/**
- * The exact day, not the month it falls in. "Oct 2025" here with "Estimated
- * next dose date is Oct 22, 2025." printed underneath was the same fact twice,
- * and the less useful copy was the one in the scannable position.
- */
-function formatDue(value: string | undefined, fallback: string) {
-  return safeFormatDate(value, 'PP', fallback);
-}
-
 /** True when the forecast's reason only repeats the Next due field. */
 function restatesNextDueDate(recommendation: ImmunizationRecommendation) {
   return Boolean(
@@ -182,9 +173,14 @@ export function ImmunizationRecommendationsPanel({
                     <h3 className="text-sm font-semibold text-gray-900">
                       {t(recommendation.rule.seriesLabel)}
                     </h3>
-                    <p className="text-xs text-gray-500">
-                      {t(recommendation.rule.vaccineName)}
-                    </p>
+                    {/* "HPV series", then "HPV". */}
+                    {!recommendation.rule.seriesLabel.includes(
+                      recommendation.rule.vaccineName,
+                    ) && (
+                      <p className="text-xs text-gray-600">
+                        {t(recommendation.rule.vaccineName)}
+                      </p>
+                    )}
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
                     <span
@@ -260,34 +256,31 @@ export function ImmunizationRecommendationsPanel({
                   </div>
                 </div>
 
-                <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
-                  <div className="rounded-md bg-gray-50 px-2 py-1.5">
-                    <dt className="font-medium text-gray-500">
-                      {t('Last dose')}
-                    </dt>
-                    <dd className="mt-0.5 font-medium text-gray-900">
-                      {safeFormatDate(
-                        recommendation.lastDoseDate,
-                        'MMM yyyy',
-                        t('None'),
-                      )}
-                    </dd>
-                  </div>
-                  <div className="rounded-md bg-gray-50 px-2 py-1.5">
-                    <dt className="font-medium text-gray-500">
-                      {t('Next due')}
-                    </dt>
-                    <dd className="mt-0.5 font-medium text-gray-900">
-                      {formatDue(recommendation.nextDueDate, t('Depends'))}
-                    </dd>
-                  </div>
-                  <div className="rounded-md bg-gray-50 px-2 py-1.5">
-                    <dt className="font-medium text-gray-500">{t('Doses')}</dt>
-                    <dd className="mt-0.5 font-medium text-gray-900">
-                      {recommendation.doseCount}
-                    </dd>
-                  </div>
-                </dl>
+                {(recommendation.lastDoseDate ||
+                  recommendation.nextDueDate) && (
+                  <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                    {recommendation.lastDoseDate && (
+                      <div className="flex gap-1.5">
+                        <dt className="text-gray-600">{t('Last dose')}</dt>
+                        <dd className="font-medium text-gray-900">
+                          {safeFormatDate(
+                            recommendation.lastDoseDate,
+                            'MMM yyyy',
+                            '',
+                          )}
+                        </dd>
+                      </div>
+                    )}
+                    {recommendation.nextDueDate && (
+                      <div className="flex gap-1.5">
+                        <dt className="text-gray-600">{t('Next due')}</dt>
+                        <dd className="font-medium text-gray-900">
+                          {safeFormatDate(recommendation.nextDueDate, 'PP', '')}
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
+                )}
 
                 {/* Only when it says something the field above did not. Where
                     a next due date exists the forecast's whole reason is

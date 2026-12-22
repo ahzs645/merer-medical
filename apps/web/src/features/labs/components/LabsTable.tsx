@@ -24,14 +24,12 @@ export function LabsTable({
   groups,
   reportsByObservationId,
   title,
-  description,
   referenceMode,
   referenceContext,
 }: {
   groups: LabGroup[];
   reportsByObservationId: Map<string, ReportLink[]>;
   title?: string;
-  description?: string;
   referenceMode: ReferenceOverlayMode;
   referenceContext?: ReferenceContext;
 }) {
@@ -59,11 +57,6 @@ export function LabsTable({
               <h2 className="text-base font-semibold text-gray-900">
                 {t(title)}
               </h2>
-              {description ? (
-                <p className="mt-1 hidden text-sm text-gray-600 sm:block">
-                  {t(description)}
-                </p>
-              ) : null}
             </div>
           </div>
         </div>
@@ -178,13 +171,6 @@ function LabMobileRow({
                 <h2 className="break-words text-sm font-semibold leading-5 text-gray-900">
                   <bdi>{group.name}</bdi>
                 </h2>
-                <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-600">
-                  {group.code ? <Reading>LOINC {group.code}</Reading> : null}
-                  <span>
-                    {group.labs.length}{' '}
-                    {t(group.labs.length === 1 ? 'result' : 'results')}
-                  </span>
-                </div>
               </div>
               <div
                 className={`ms-auto min-w-0 max-w-full break-words text-end text-sm font-semibold ${getFlagTextClass(
@@ -201,6 +187,8 @@ function LabMobileRow({
             <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
               <span className="text-gray-600">
                 {safeFormatDate(latest.metadata?.date, 'PP', t('Unknown'))}
+                {group.labs.length > 1 &&
+                  ` · ${group.labs.length} ${t('results')}`}
               </span>
               <span className="flex flex-wrap items-center gap-x-2">
                 {/* Same flag that colours the value above, so the two agree. */}
@@ -318,13 +306,11 @@ function LabTableRow({
                 <bdi>{group.name}</bdi>
               </Link>
             </h2>
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-600">
-              {group.code ? <Reading>LOINC {group.code}</Reading> : null}
-              <span>
-                {group.labs.length}{' '}
-                {t(group.labs.length === 1 ? 'result' : 'results')}
-              </span>
-            </div>
+            {group.labs.length > 1 && (
+              <p className="mt-1 text-xs text-gray-600">
+                {group.labs.length} {t('results')}
+              </p>
+            )}
           </div>
         </div>
         <div

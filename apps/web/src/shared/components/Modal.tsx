@@ -2,6 +2,7 @@ import { PropsWithChildren } from 'react';
 import { Fragment } from 'react';
 import { Dialog, Transition } from '@headlessui/react';
 import { useCloseOnBack } from '../hooks/useCloseOnBack';
+import { OverlayTransitionChild } from './OverlayTransitionChild';
 
 export function Modal({
   open,
@@ -24,7 +25,7 @@ export function Modal({
     <Transition.Root show={open} as={Fragment} afterLeave={afterLeave} appear>
       <Dialog as="div" className="relative z-dialog" onClose={setOpen}>
         {/* Background opacity */}
-        <Transition.Child
+        <OverlayTransitionChild
           as={Fragment}
           enter="ease-out duration-300"
           enterFrom="opacity-0"
@@ -34,7 +35,7 @@ export function Modal({
           leaveTo="opacity-0"
         >
           <div className="fixed inset-0 bg-gray-500 bg-opacity-50 transition-opacity" />
-        </Transition.Child>
+        </OverlayTransitionChild>
         {/* Modal. On a phone it is a sheet on the bottom edge — the shape
             FormSheet gives the edit form — rather than a card floating
             between the status bar and the tab bar with page showing above
@@ -45,7 +46,7 @@ export function Modal({
             {/* Named transition properties, as in FormSheet: the phone slides
                 the sheet up off the bottom edge, the desktop fades and
                 scales, reduced motion gets the end state. */}
-            <Transition.Child
+            <OverlayTransitionChild
               as={Fragment}
               enter="transition-[transform,opacity] duration-[280ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none motion-reduce:!duration-0 sm:duration-300 sm:ease-out"
               enterFrom="translate-y-full sm:translate-y-4 sm:scale-95 sm:opacity-0"
@@ -76,7 +77,7 @@ export function Modal({
                 />
                 {children}
               </Dialog.Panel>
-            </Transition.Child>
+            </OverlayTransitionChild>
           </div>
         </div>
       </Dialog>

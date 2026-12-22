@@ -20,6 +20,7 @@ import {
   upsertWorkflowRecord,
 } from '../../repositories/WorkflowRecordRepository';
 import { AppPage } from '../../shared/components/AppPage';
+import { FormSheet } from '../../shared/components/FormSheet';
 import {
   RecordHeaderLink,
   RecordPageHeader,
@@ -84,6 +85,7 @@ export function CarePlansTab() {
   // Refetch when a manual record is added, edited, or deleted.
   const recordChangeTick = useRecordChangeTick();
   const [localItems, setLocalItems] = useState<LocalCareItem[]>([]);
+  const [adding, setAdding] = useState(false);
   const formFieldId = useId();
   const [title, setTitle] = useState('');
   const [kind, setKind] = useState<LocalCareItem['kind']>('task');
@@ -175,6 +177,7 @@ export function CarePlansTab() {
     setKind('task');
     setDueDate('');
     setNote('');
+    setAdding(false);
   }
 
   function toggleLocalItem(id: string) {
@@ -242,107 +245,26 @@ export function CarePlansTab() {
           </section>
 
           <aside className="grid content-start gap-4">
-            <form
-              onSubmit={addLocalItem}
-              className="rounded-md bg-white p-4 shadow-sm ring-1 ring-gray-200"
-            >
-              <h2 className="text-sm font-semibold text-gray-900">
-                Add task or reminder
-              </h2>
-              {/* Labels, not placeholders: placeholder text is gone the moment
-                  you type, and "Task/Reminder" beside a bare date picker gives
-                  a half-filled form nothing to read back from. */}
-              <div className="mt-4 grid gap-3">
-                <div>
-                  <label
-                    htmlFor={`${formFieldId}-title`}
-                    className="block text-sm font-medium text-gray-700"
-                  >
-                    What do you need to do?
-                  </label>
-                  <input
-                    id={`${formFieldId}-title`}
-                    value={title}
-                    onChange={(event) => setTitle(event.target.value)}
-                    className="mt-1 min-h-9 w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label
-                      htmlFor={`${formFieldId}-kind`}
-                      className="block text-sm font-medium text-gray-700"
-                    >
-                      Kind
-                    </label>
-                    <div className="mt-1">
-                      <StylizedSelect
-                        id={`${formFieldId}-kind`}
-                        value={kind}
-                        onChange={(value) =>
-                          setKind(value as LocalCareItem['kind'])
-                        }
-                        options={[
-                          { value: 'task', label: 'Task' },
-                          { value: 'reminder', label: 'Reminder' },
-                        ]}
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label
-                      htmlFor={`${formFieldId}-due`}
-                      className="block text-sm font-medium text-gray-700"
-                    >
-                      Due
-                    </label>
-                    <input
-                      id={`${formFieldId}-due`}
-                      type="date"
-                      value={dueDate}
-                      onChange={(event) => setDueDate(event.target.value)}
-                      className="mt-1 min-h-9 w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label
-                    htmlFor={`${formFieldId}-note`}
-                    className="block text-sm font-medium text-gray-700"
-                  >
-                    Note{' '}
-                    <span className="font-normal text-gray-500">
-                      (optional)
-                    </span>
-                  </label>
-                  <textarea
-                    id={`${formFieldId}-note`}
-                    value={note}
-                    onChange={(event) => setNote(event.target.value)}
-                    rows={3}
-                    className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="inline-flex min-h-9 items-center justify-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary-700"
-                >
-                  <PlusIcon className="h-5 w-5" />
-                  Add item
-                </button>
-              </div>
-            </form>
-
             <section className="rounded-md bg-white shadow-sm ring-1 ring-gray-200">
-              <div className="border-b border-gray-200 px-4 py-3">
+              <div className="flex items-center justify-between gap-2 border-b border-gray-200 px-4 py-2">
                 <h2 className="text-sm font-semibold text-gray-900">
                   Checklist
                 </h2>
+                <button
+                  type="button"
+                  onClick={() => setAdding(true)}
+                  aria-haspopup="dialog"
+                  aria-label="Add task or reminder"
+                  className="text-primary-700 hover:text-primary-900 inline-flex min-h-9 items-center gap-1 text-sm font-semibold"
+                >
+                  <PlusIcon aria-hidden="true" className="h-4 w-4" />
+                  Add
+                </button>
               </div>
               <div className="divide-y divide-gray-100">
                 {localItems.length === 0 ? (
-                  <p className="px-4 py-6 text-sm text-gray-600">
-                    Add tasks and reminders that only live on this device.
+                  <p className="px-4 py-4 text-sm text-gray-600">
+                    No tasks or reminders yet.
                   </p>
                 ) : (
                   localItems.map((item) => (
@@ -392,6 +314,95 @@ export function CarePlansTab() {
           </aside>
         </div>
       </div>
+      <FormSheet
+        open={adding}
+        title="Add task or reminder"
+        onRequestClose={() => setAdding(false)}
+        narrow
+      >
+        <form onSubmit={addLocalItem} className="px-4 py-4 sm:px-6">
+          {/* Labels, not placeholders: placeholder text is gone the moment
+                  you type, and "Task/Reminder" beside a bare date picker gives
+                  a half-filled form nothing to read back from. */}
+          <div className="grid gap-3">
+            <div>
+              <label
+                htmlFor={`${formFieldId}-title`}
+                className="block text-sm font-medium text-gray-700"
+              >
+                What do you need to do?
+              </label>
+              <input
+                id={`${formFieldId}-title`}
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+                className="mt-1 min-h-9 w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label
+                  htmlFor={`${formFieldId}-kind`}
+                  className="block text-sm font-medium text-gray-700"
+                >
+                  Kind
+                </label>
+                <div className="mt-1">
+                  <StylizedSelect
+                    id={`${formFieldId}-kind`}
+                    value={kind}
+                    onChange={(value) =>
+                      setKind(value as LocalCareItem['kind'])
+                    }
+                    options={[
+                      { value: 'task', label: 'Task' },
+                      { value: 'reminder', label: 'Reminder' },
+                    ]}
+                  />
+                </div>
+              </div>
+              <div>
+                <label
+                  htmlFor={`${formFieldId}-due`}
+                  className="block text-sm font-medium text-gray-700"
+                >
+                  Due
+                </label>
+                <input
+                  id={`${formFieldId}-due`}
+                  type="date"
+                  value={dueDate}
+                  onChange={(event) => setDueDate(event.target.value)}
+                  className="mt-1 min-h-9 w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+            </div>
+            <div>
+              <label
+                htmlFor={`${formFieldId}-note`}
+                className="block text-sm font-medium text-gray-700"
+              >
+                Note{' '}
+                <span className="font-normal text-gray-500">(optional)</span>
+              </label>
+              <textarea
+                id={`${formFieldId}-note`}
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
+                rows={3}
+                className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              />
+            </div>
+            <button
+              type="submit"
+              className="inline-flex min-h-9 items-center justify-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary-700"
+            >
+              <PlusIcon className="h-5 w-5" />
+              Add item
+            </button>
+          </div>
+        </form>
+      </FormSheet>
     </AppPage>
   );
 }

@@ -127,7 +127,7 @@ describe('RecordPageHeader', () => {
     expect(screen.getByRole('link', { name: 'Add medication' })).toBeTruthy();
   });
 
-  it('reads the description out on a phone without drawing it', () => {
+  it('reads the description out without drawing it', () => {
     renderHeader(
       <RecordPageHeader
         title="Medications"
@@ -140,7 +140,7 @@ describe('RecordPageHeader', () => {
 
     const description = screen.getByText(/Prescriptions and supplements/);
     expect(description.className).toContain('sr-only');
-    expect(description.className).toContain('sm:not-sr-only');
+    expect(description.className).not.toContain('not-sr-only');
   });
 
   it('scrolls the filter chips sideways rather than stacking rows', () => {

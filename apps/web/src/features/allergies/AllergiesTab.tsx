@@ -26,7 +26,6 @@ import { ManualRecordActions } from '../manual-entry/ManualRecordActions';
 import { ManualRecordModal } from '../manual-entry/ManualRecordModal';
 import { ManualSourceDocumentLink } from '../manual-entry/ManualSourceDocumentLink';
 import { FactList } from '../../shared/components/FactList';
-import { SourceLine } from '../../shared/components/SourceLine';
 import { useListViewParams } from '../../shared/hooks/useListViewParams';
 
 interface AllergyItem {
@@ -267,7 +266,7 @@ function AllergyCard({ item }: { item: AllergyItem }) {
           <h2 className="break-words text-sm font-semibold text-gray-900">
             <bdi>{item.name}</bdi>
           </h2>
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gray-700">
             {item.clinicalStatus && (
               <Badge className="capitalize">{item.clinicalStatus}</Badge>
             )}
@@ -280,16 +279,15 @@ function AllergyCard({ item }: { item: AllergyItem }) {
               ]}
             />
           </div>
-          <SourceLine source={item.source} />
+          <p className="mt-1 flex flex-wrap gap-x-1 text-xs text-gray-600">
+            <FactList
+              facts={[
+                item.source,
+                item.date ? safeFormatDate(item.date, 'PP', '') : null,
+              ]}
+            />
+          </p>
         </div>
-        {item.date && (
-          <span className="shrink-0 text-xs text-gray-500 sm:text-end">
-            Recorded{' '}
-            <span className="text-sm sm:block">
-              {safeFormatDate(item.date, 'PP', '')}
-            </span>
-          </span>
-        )}
       </div>
     </article>
   );

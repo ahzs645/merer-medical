@@ -1,79 +1,42 @@
-import {
-  ChevronDownIcon,
-  ExclamationTriangleIcon,
-  ShieldCheckIcon,
-} from '@heroicons/react/24/outline';
+import { ChevronDownIcon } from '@heroicons/react/24/outline';
 import type { ReactNode } from 'react';
 
 import { useInterfaceLanguage } from '../../../app/providers/InterfaceLanguageProvider';
-import { Badge, type BadgeTone } from '../../../shared/components/Badge';
 import { safeFormatDate } from '../../../shared/utils/dateFormatters';
 import { fillTemplate } from '../../../shared/utils/fillTemplate';
-import type { AllergyMatch, AllergyToCheck } from './checkAllergies';
+import type {
+  AllergyCheckResult,
+  AllergyMatch,
+  AllergyToCheck,
+} from './checkAllergies';
 import type { DrugAllergyData, LabelStatement } from './drugAllergyData';
 import { FAMILY_NAMES } from './familyNames';
-import type { AllergyCheckState } from './useAllergyCheck';
 
-const KINDS: Record<AllergyMatch['kind'], { label: string; tone: BadgeTone }> =
-  {
-    same: { label: 'Same medicine', tone: 'danger' },
-    family: { label: 'Same family', tone: 'warning' },
-    related: { label: 'Label warning', tone: 'neutral' },
-  };
-
-/** What the check found, and what it could not look at. */
-export function AllergyCheckPanel({ check }: { check: AllergyCheckState }) {
+/**
+ * Everything the allergy check knows, for the sheet it opens in: why each
+ * medication came up, what the label says, and what could not be checked. The
+ * page behind it only says that something came up.
+ */
+export function AllergyCheckDetails({
+  result,
+  data,
+}: {
+  result: AllergyCheckResult;
+  data: DrugAllergyData;
+}) {
   const { t } = useInterfaceLanguage();
-  const { status, result, data, retry } = check;
-
-  if (status === 'loading') {
-    return (
-      <Card>
-        <p className="mt-2 text-sm text-gray-600">
-          {t('Checking your medications against your allergies…')}
-        </p>
-      </Card>
-    );
-  }
-  if (status === 'error' || !result || !data) {
-    return (
-      <Card>
-        <p className="mt-2 text-sm text-red-700">
-          {t(
-            'The allergy check could not load, so your medications were not checked against your allergies.',
-          )}{' '}
-          <button
-            type="button"
-            onClick={retry}
-            className="font-semibold underline underline-offset-2"
-          >
-            {t('Try again')}
-          </button>
-        </p>
-      </Card>
-    );
-  }
-
-  const {
-    findings,
-    allergiesChecked,
-    allergiesNotChecked,
-    medicationsChecked,
-    medicationsNotChecked,
-  } = result;
-  const comparedAnything =
-    allergiesChecked.length > 0 && medicationsChecked.length > 0;
+  const { findings, allergiesNotChecked, medicationsNotChecked } = result;
 
   return (
-    <Card hasFindings={findings.length > 0}>
+    <div className="space-y-4 px-4 py-4 sm:px-6">
       {findings.length > 0 ? (
         <>
-          <p className="mt-2 text-sm font-medium text-gray-900">
+          <p className="text-sm font-medium text-gray-900">
             {t(
               'Ask a pharmacist or clinician about these. Do not stop or change a medication on your own.',
             )}
           </p>
-          <ul className="mt-3 grid gap-2">
+          <ul className="grid gap-3">
             {findings.map(({ medication, matches }) => (
               <li
                 key={medication.id}
@@ -83,28 +46,24 @@ export function AllergyCheckPanel({ check }: { check: AllergyCheckState }) {
                     : 'border-amber-200 bg-amber-50'
                 }`}
               >
-                <p className="break-words text-sm font-semibold text-gray-900">
+                <h3 className="break-words text-sm font-semibold text-gray-900">
                   <bdi>{medication.name}</bdi>
-                </p>
+                </h3>
                 {matches.map((match, index) => (
                   <div key={index} className="mt-1.5">
-                    <AllergyMatchText match={match} data={data} withKind />
+                    <AllergyMatchText match={match} data={data} />
                   </div>
                 ))}
               </li>
             ))}
           </ul>
         </>
-      ) : comparedAnything ? (
-        <p className="mt-2 text-sm text-gray-700">
-          {t(
-            'No match between your current medications and the allergies that could be checked. That does not prove they are safe for you.',
-          )}
-        </p>
       ) : (
-        <p className="mt-2 text-sm text-gray-700">
-          {medicationsChecked.length + medicationsNotChecked.length === 0
-            ? t('No current medications to check.')
+        <p className="text-sm text-gray-800">
+          {comparedAnything(result)
+            ? t(
+                'No match between your current medications and the allergies that could be checked. That does not prove they are safe for you.',
+              )
             : t('Nothing here could be checked.')}
         </p>
       )}
@@ -120,57 +79,33 @@ export function AllergyCheckPanel({ check }: { check: AllergyCheckState }) {
           names={medicationsNotChecked}
         />
       )}
-      <p className="mt-3 text-xs text-gray-600">
+      <p className="border-t border-gray-200 pt-3 text-xs text-gray-600">
         {t(
           'Only active ingredients are compared, not fillers such as lactose, gelatin or dyes. Stopped medications are left out. The check runs on this device.',
         )}{' '}
         {t('Source')}: RxNorm, FDA, Health Canada,{' '}
         {safeFormatDate(data.built, 'PP', data.built)}
       </p>
-    </Card>
+    </div>
   );
 }
 
-function Card({
-  children,
-  hasFindings = false,
-}: {
-  children: ReactNode;
-  hasFindings?: boolean;
-}) {
-  const { t } = useInterfaceLanguage();
-  const Icon = hasFindings ? ExclamationTriangleIcon : ShieldCheckIcon;
+export function comparedAnything(result: AllergyCheckResult) {
   return (
-    <section
-      aria-labelledby="allergy-check-heading"
-      className={`rounded-md bg-white p-4 shadow-sm ring-1 ${
-        hasFindings ? 'ring-amber-300' : 'ring-gray-200'
-      }`}
-    >
-      <div className="flex items-center gap-2">
-        <Icon className="h-5 w-5 shrink-0 text-amber-700" />
-        <h2
-          id="allergy-check-heading"
-          className="text-sm font-semibold uppercase tracking-wide text-gray-700"
-        >
-          {t('Allergy check')}
-        </h2>
-      </div>
-      {children}
-    </section>
+    result.allergiesChecked.length > 0 && result.medicationsChecked.length > 0
   );
 }
 
 function NotChecked({ label, names }: { label: string; names: string[] }) {
   return (
-    <p className="mt-3 break-words text-sm text-gray-800">
+    <p className="break-words text-sm text-gray-800">
       <span className="font-semibold">{label}</span>{' '}
       <Names names={names} separator=", " />
     </p>
   );
 }
 
-function Names({
+export function Names({
   names,
   separator,
 }: {
@@ -193,11 +128,9 @@ function Names({
 export function AllergyMatchText({
   match,
   data,
-  withKind = false,
 }: {
   match: AllergyMatch;
   data: DrugAllergyData;
-  withKind?: boolean;
 }) {
   const { t } = useInterfaceLanguage();
   const label =
@@ -216,12 +149,7 @@ export function AllergyMatchText({
 
   return (
     <div className="text-sm text-gray-800">
-      {withKind && (
-        <Badge tone={KINDS[match.kind].tone}>
-          {t(KINDS[match.kind].label)}
-        </Badge>
-      )}
-      <p className={withKind ? 'mt-1' : ''}>
+      <p>
         {contains}{' '}
         {match.kind === 'family' &&
           `${t('It is one of the {family}.').replace('{family}', family)} `}

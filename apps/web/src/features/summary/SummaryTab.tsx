@@ -720,7 +720,6 @@ function ForYouFeed({
       ? {
           label: 'Medications',
           title: recordCount(medicationCount),
-          description: 'Check medication details and source context.',
           route: AppRoutes.Medications,
         }
       : undefined,
@@ -728,7 +727,6 @@ function ForYouFeed({
       ? {
           label: 'Allergies',
           title: recordCount(allergyCount),
-          description: 'Review your recorded allergies and reactions.',
           route: AppRoutes.Allergies,
         }
       : undefined,
@@ -736,7 +734,6 @@ function ForYouFeed({
       ? {
           label: 'Conditions',
           title: recordCount(conditionCount),
-          description: 'Keep key clinical summary items current.',
           route: AppRoutes.Conditions,
         }
       : undefined,
@@ -744,7 +741,6 @@ function ForYouFeed({
       ? {
           label: 'Immunizations',
           title: recordCount(immunizationCount),
-          description: 'Review your vaccine history and booster status.',
           route: AppRoutes.Immunizations,
         }
       : undefined,
@@ -759,9 +755,6 @@ function ForYouFeed({
           <h2 className="text-base font-semibold text-gray-900">
             {t('For you')}
           </h2>
-          <p className="hidden text-sm text-gray-600 sm:block">
-            {t('Recent and useful record areas to review next.')}
-          </p>
         </div>
         <Link
           to={AppRoutes.Timeline}
@@ -788,12 +781,6 @@ function ForYouFeed({
                 {/* Already translated by `recordCount`, which fills a format
                     string rather than composing one to look up. */}
                 {item.title}
-              </span>
-              {/* "Check medication details and source context." under
-                  "Medications · 73 records" — the wide layout has room for it;
-                  a phone shows what the tile opens and how many. */}
-              <span className="mt-1 hidden text-xs text-gray-600 sm:block">
-                {t(item.description)}
               </span>
             </span>
             <ChevronRightIcon

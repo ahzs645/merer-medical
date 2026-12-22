@@ -9,6 +9,7 @@ import { CATEGORY_COLOR } from './types';
 import { LaneCategory } from './types';
 import { CommentTarget } from './useTimelineComments';
 import { useCloseOnBack } from '../../../shared/hooks/useCloseOnBack';
+import { OverlayTransitionChild } from '../../../shared/components/OverlayTransitionChild';
 
 function safeTime(iso: string): string {
   const d = new Date(iso);
@@ -52,7 +53,7 @@ export function CommentModal({
         className="relative z-dialog"
         onClose={() => setShow(false)}
       >
-        <Transition.Child
+        <OverlayTransitionChild
           as={Fragment}
           enter="ease-out duration-200"
           enterFrom="opacity-0"
@@ -62,10 +63,10 @@ export function CommentModal({
           leaveTo="opacity-0"
         >
           <div className="fixed inset-0 bg-black/25" aria-hidden="true" />
-        </Transition.Child>
+        </OverlayTransitionChild>
 
         <div className="fixed inset-0 z-10 flex items-center justify-center p-4">
-          <Transition.Child
+          <OverlayTransitionChild
             as={Fragment}
             enter="ease-out duration-200"
             enterFrom="opacity-0 scale-95"
@@ -199,7 +200,7 @@ export function CommentModal({
                 )}
               </div>
             </Dialog.Panel>
-          </Transition.Child>
+          </OverlayTransitionChild>
         </div>
       </Dialog>
     </Transition.Root>

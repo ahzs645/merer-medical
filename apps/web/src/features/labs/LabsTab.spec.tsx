@@ -131,14 +131,17 @@ describe('LabsTab', () => {
     expect(screen.getByLabelText('Reference')).toBeTruthy();
   });
 
-  it('says how much of the list you are being shown, in the banner', () => {
+  it('says how much of the list a search left, in the banner', () => {
     renderTab();
+    // "2 of 2" is the whole list, which is what it looks like.
+    expect(screen.queryByText(/lab tests listed/)).toBeNull();
 
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search labs' }), {
+      target: { value: 'ferritin' },
+    });
     const tally = screen.getByText(/lab tests listed/);
-    // "2 of 2" only means something next to the chips and the search box that
-    // decide it, so it has to be in the banner and not floating over the list.
     expect(tally.closest('.bg-primary-800')).not.toBeNull();
-    expect(tally.textContent).toContain('2 of 2');
+    expect(tally.textContent).toContain('1 of 2');
   });
 
   it('reaches every coverage number in one press', () => {
@@ -189,9 +192,7 @@ describe('LabsTab view state', () => {
     expect(all.getAttribute('aria-pressed')).toBe('true');
     // Both fixtures are ordinary results. Under the old "Attention" default
     // this read "0 of 2", and the page a records app opened on was empty.
-    expect(screen.getByText(/lab tests listed/).textContent).toContain(
-      '2 of 2',
-    );
+    expect(screen.queryByText(/lab tests listed/)).toBeNull();
     expect(container.textContent).toContain('All2');
   });
 

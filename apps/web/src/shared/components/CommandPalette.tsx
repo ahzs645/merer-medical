@@ -34,6 +34,7 @@ import { ALL_RECORD_CATEGORIES } from '../../features/records/recordCategories';
 import { resourceTypeLabel } from '../utils/resourceTypeLabels';
 import { useRecordSearch, type RecordSearchHit } from './useRecordSearch';
 import { useCloseOnBack } from '../hooks/useCloseOnBack';
+import { OverlayTransitionChild } from './OverlayTransitionChild';
 
 type CommandPaletteItem = {
   title: string;
@@ -379,7 +380,7 @@ export function CommandPalette({
           onClose={() => setOpen(false)}
           initialFocus={inputRef}
         >
-          <Transition.Child
+          <OverlayTransitionChild
             as={Fragment}
             enter="ease-out duration-200"
             enterFrom="opacity-0"
@@ -389,10 +390,10 @@ export function CommandPalette({
             leaveTo="opacity-0"
           >
             <div className="fixed inset-0 bg-gray-950/40" aria-hidden="true" />
-          </Transition.Child>
+          </OverlayTransitionChild>
 
           <div className="fixed inset-0 z-10 overflow-y-auto p-3 sm:p-6">
-            <Transition.Child
+            <OverlayTransitionChild
               as={Fragment}
               enter="ease-out duration-200"
               enterFrom="opacity-0 scale-95"
@@ -522,7 +523,7 @@ export function CommandPalette({
                   ) : null}
                 </div>
               </Dialog.Panel>
-            </Transition.Child>
+            </OverlayTransitionChild>
           </div>
         </Dialog>
       </Transition>

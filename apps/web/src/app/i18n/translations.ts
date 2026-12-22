@@ -50,8 +50,6 @@ export const arabicTranslations: Record<string, string> = {
   'Blood glucose': 'سكر الدم',
   'Body temperature': 'درجة حرارة الجسم',
   'Body weight': 'وزن الجسم',
-  'CBC, platelets, hemoglobin, hematocrit, and white cells.':
-    'تعداد الدم الكامل والصفائح والهيموغلوبين والهيماتوكريت وخلايا الدم البيضاء.',
   Cancel: 'إلغاء',
   Canadian: 'الكندي',
   'Care Plans': 'خطط الرعاية',
@@ -115,8 +113,6 @@ export const arabicTranslations: Record<string, string> = {
   'Heart rate': 'معدل ضربات القلب',
   High: 'مرتفع',
   'Glucose & Endocrine': 'الجلوكوز والغدد الصماء',
-  'Glucose, A1c, insulin, thyroid, and hormone-related labs.':
-    'الجلوكوز وA1c والأنسولين والغدة الدرقية والفحوصات المرتبطة بالهرمونات.',
   Imaging: 'التصوير',
   'Imaging reports, X-rays, DICOM studies, photos, and scan files will appear here when they are synced or added.':
     'ستظهر هنا تقارير التصوير والأشعة السينية ودراسات DICOM والصور وملفات الفحص عند مزامنتها أو إضافتها.',
@@ -127,13 +123,31 @@ export const arabicTranslations: Record<string, string> = {
   Eye: 'العين',
   Values: 'القيم',
   Severity: 'الخطورة',
+  'Search insurance': 'البحث في التأمين',
+  'Allergies and safety checks': 'الحساسيات وفحوص السلامة',
+  'your records say you have none.': 'تفيد سجلاتك بأنه لا توجد لديك أي حساسية.',
+  'none recorded, so your medications are not checked.':
+    'لا شيء مسجّل، لذلك لا تُفحص أدويتك.',
+  'May not go with your allergies': 'قد لا تناسب حساسياتك',
+  'No allergy match found': 'لم يُعثر على تطابق مع حساسياتك',
+  'Your medications could not be checked against your allergies':
+    'تعذّر فحص أدويتك مقابل حساسياتك',
+  'Not checked for interactions with each other.':
+    'لم تُفحص التداخلات بين هذه الأدوية.',
+  'Turn on': 'تفعيل',
+  'May not go together': 'قد لا تناسب بعضها',
+  'No interactions found': 'لم يُعثر على تداخلات',
+  'See why': 'معرفة السبب',
+  '{count} more': '{count} أخرى',
+  'Could not check:': 'تعذّر فحص:',
+  'May not go with your allergy:': 'قد لا يناسب حساسيتك من:',
+  'May not go with:': 'قد لا تناسب:',
+  Since: 'منذ',
+  Codes: 'الرموز',
+  'vaccine records': 'سجل لقاح',
   insulins: 'الأنسولينات',
-  'Your medications are not checked for interactions with each other.':
-    'لا تُفحص أدويتك بحثًا عن تداخلات بين بعضها وبعض.',
   'Stopped medications are not part of this check. Ask a pharmacist or clinician before changing anything.':
     'لا يشمل هذا الفحص الأدوية المتوقفة. اسأل صيدليًا أو طبيبًا قبل تغيير أي شيء.',
-  'No allergies are recorded, so your medications are not checked against any.':
-    'لا توجد حساسيات مسجّلة، لذلك لا تُفحص أدويتك مقابل أي حساسية.',
   'Add an allergy': 'إضافة حساسية',
   'Allergy check': 'فحص الحساسية',
   'Checking your medications against your allergies…':
@@ -144,16 +158,12 @@ export const arabicTranslations: Record<string, string> = {
     'اسأل صيدليًا أو طبيبًا عن هذه الأدوية. لا توقف دواءً أو تغيّره من تلقاء نفسك.',
   'No match between your current medications and the allergies that could be checked. That does not prove they are safe for you.':
     'لا يوجد تطابق بين أدويتك الحالية والحساسيات التي أمكن فحصها. هذا لا يثبت أنها آمنة لك.',
-  'No current medications to check.': 'لا توجد أدوية حالية لفحصها.',
   'Nothing here could be checked.': 'تعذّر فحص أي شيء هنا.',
   'Allergies this check has no rules for:':
     'حساسيات ليس لهذا الفحص قواعد بشأنها:',
   'Medications it does not recognize:': 'أدوية لا يتعرّف عليها:',
   'Only active ingredients are compared, not fillers such as lactose, gelatin or dyes. Stopped medications are left out. The check runs on this device.':
     'تُقارَن المواد الفعالة فقط، وليس المواد المضافة مثل اللاكتوز أو الجيلاتين أو الأصباغ. لا يشمل الفحص الأدوية المتوقفة. يُجرى الفحص على هذا الجهاز.',
-  'Same medicine': 'الدواء نفسه',
-  'Same family': 'العائلة نفسها',
-  'Label warning': 'تحذير في النشرة',
   'Some products with this name contain {drug}.':
     'تحتوي بعض المنتجات بهذا الاسم على {drug}.',
   'Contains {drug}.': 'يحتوي على {drug}.',
@@ -166,10 +176,6 @@ export const arabicTranslations: Record<string, string> = {
   'What the label says': 'ما تقوله النشرة',
   'US label for {drug}, {date}.': 'النشرة الأمريكية لـ {drug}، {date}.',
   'Read it on DailyMed': 'اقرأها على DailyMed',
-  'This may not go with an allergy you have recorded.':
-    'قد لا يناسب هذا حساسية سجّلتها.',
-  'You have a medication recorded that may not go with this.':
-    'لديك دواء مسجّل قد لا يناسب هذه الحساسية.',
   'You can still save it. Ask a pharmacist or clinician.':
     'يمكنك حفظه مع ذلك. اسأل صيدليًا أو طبيبًا.',
   '{count} medication may not go with an allergy recorded here.':
@@ -210,8 +216,6 @@ export const arabicTranslations: Record<string, string> = {
   'beta blockers': 'حاصرات بيتا',
   'SSRI antidepressants': 'مضادات الاكتئاب من نوع SSRI',
   corticosteroids: 'الكورتيكوستيرويدات',
-  '+{count} “none” record': '+{count} سجل «لا يوجد»',
-  '+{count} “none” records': '+{count} سجلات «لا يوجد»',
   'Check this: a note on this record mentions a conflict or a duplicate.':
     'تحقق من هذا: تذكر ملاحظة في هذا السجل تعارضاً أو تكراراً.',
   'Check this: the record does not say if this medication is current.':
@@ -357,7 +361,6 @@ export const arabicTranslations: Record<string, string> = {
     'يتعرّف على المزيد من الأسماء التجارية. يرسل أسماء أدويتك فقط إلى RxNav، وهي خدمة تابعة للمكتبة الوطنية الأمريكية للطب. بدونه تُجرى الفحوص بالكامل على هذا الجهاز.',
   'The interaction check failed, so nothing was checked.':
     'فشل فحص التداخلات، لذلك لم يُفحص شيء.',
-  'Turn on interaction checks': 'تفعيل فحص التداخلات',
   'Without encryption, anyone who gets this file can read your records and use your saved portal sign-ins.':
     'بدون تشفير، يمكن لأي شخص يحصل على هذا الملف قراءة سجلاتك واستخدام عمليات تسجيل الدخول المحفوظة إلى البوابات.',
   'Export encrypted': 'تصدير مشفّر',
@@ -378,8 +381,6 @@ export const arabicTranslations: Record<string, string> = {
   'Unable to load dental records.': 'تعذر تحميل سجلات الأسنان.',
   'imaging records': 'سجلات تصوير',
   'Inflammation & Immunity': 'الالتهاب والمناعة',
-  'Inflammatory, autoimmune, infectious, and immune markers.':
-    'مؤشرات الالتهاب والمناعة الذاتية والعدوى والمناعة.',
   Import: 'استيراد',
   Immunizations: 'التحصينات',
   'Install the App': 'تثبيت التطبيق',
@@ -393,10 +394,6 @@ export const arabicTranslations: Record<string, string> = {
   Labs: 'المختبرات',
   Latest: 'الأحدث',
   Lipids: 'الدهون',
-  'Labs that do not match one of the common sections.':
-    'الفحوصات التي لا تطابق أحد الأقسام الشائعة.',
-  'Cholesterol, triglycerides, HDL, LDL, and related markers.':
-    'الكوليسترول والدهون الثلاثية وHDL وLDL والمؤشرات ذات الصلة.',
   'LibreView file': 'ملف LibreView',
   Linked: 'مرتبط',
   'Linked report': 'التقرير المرتبط',
@@ -408,8 +405,6 @@ export const arabicTranslations: Record<string, string> = {
   Medications: 'الأدوية',
   Medication: 'دواء',
   'Metabolic Panel': 'لوحة التمثيل الغذائي',
-  'Electrolytes, kidney function, liver enzymes, and proteins.':
-    'الشوارد ووظائف الكلى وإنزيمات الكبد والبروتينات.',
   'Mere Assistant': 'مساعد مير',
   'Mark all read': 'وضع علامة مقروء على الكل',
   Name: 'الاسم',
@@ -492,8 +487,6 @@ export const arabicTranslations: Record<string, string> = {
   Unit: 'الوحدة',
   UK: 'المملكة المتحدة',
   'Urine & Kidney Markers': 'البول ومؤشرات الكلى',
-  'Urinalysis, urine chemistry, albumin, and protein markers.':
-    'تحليل البول وكيمياء البول والألبومين ومؤشرات البروتين.',
   'Unknown User': 'مستخدم غير معروف',
   Update: 'تحديث',
   Upload: 'رفع',
@@ -503,8 +496,6 @@ export const arabicTranslations: Record<string, string> = {
   View: 'عرض',
   'View details': 'عرض التفاصيل',
   'Vitamins & Nutrition': 'الفيتامينات والتغذية',
-  'Iron, ferritin, vitamins, B12, folate, and nutrition labs.':
-    'الحديد والفريتين والفيتامينات وB12 والفولات وفحوصات التغذية.',
   'X-rays': 'الأشعة السينية',
   'Welcome to Mere!': 'مرحبًا بك في مير!',
   "You're all caught up.": 'كل شيء محدث.',
@@ -1021,7 +1012,6 @@ export const arabicTranslations: Record<string, string> = {
   // Records hub
   // ---------------------------------------------------------------------
   'Search record categories': 'البحث في فئات السجلات',
-  'What is in Records': 'ما الذي تحتويه السجلات',
   'Everything imported from your connected providers: results, your health profile, visits and care, documents, and the dental and optometry workspaces. Pick a category from the list on the left, or search above to jump straight to one.':
     'كل ما استورد من مزودي الرعاية المتصلين: النتائج وملفك الصحي والزيارات والرعاية والمستندات ومساحتا عمل الأسنان والبصريات. اختر فئة من القائمة الجانبية، أو ابحث في الأعلى للانتقال مباشرة إلى إحداها.',
   'Most recent records': 'أحدث السجلات',
@@ -1660,18 +1650,11 @@ export const arabicTranslations: Record<string, string> = {
   // Documents
   // ---------------------------------------------------------------------
   'Search documents': 'البحث في المستندات',
-  'Search documents, source files, reports':
-    'البحث في المستندات وملفات المصدر والتقارير',
   'Upload document': 'رفع مستند',
   'No matching documents': 'لا توجد مستندات مطابقة',
   'Consents and forms': 'الموافقات والنماذج',
-  'Forms, signed documents, and authorization paperwork.':
-    'النماذج والمستندات الموقعة وأوراق التفويض.',
   'Reports and visit records': 'التقارير وسجلات الزيارات',
-  'Documents linked to reports, visits, or result summaries.':
-    'مستندات مرتبطة بالتقارير أو الزيارات أو ملخصات النتائج.',
   'Other documents': 'مستندات أخرى',
-  'General uploaded or imported files.': 'ملفات عامة مرفوعة أو مستوردة.',
   'Imported PDFs, images, and clinical documents will appear here when they are synced or added.':
     'ستظهر هنا ملفات PDF والصور والمستندات السريرية المستوردة عند مزامنتها أو إضافتها.',
 
@@ -1706,11 +1689,7 @@ export const arabicTranslations: Record<string, string> = {
   // ---------------------------------------------------------------------
   // Immunizations
   // ---------------------------------------------------------------------
-  'vaccine records with booster tracking': 'سجل لقاح مع تتبع الجرعات المعززة',
   'Add immunization': 'إضافة تحصين',
-  'Total doses': 'إجمالي الجرعات',
-  'Vaccine types': 'أنواع اللقاحات',
-  'Boosters tracked': 'الجرعات المعززة المتتبعة',
   'Booster and schedule recommendations': 'توصيات الجرعات المعززة والجدول',
   'Country schedule': 'الجدول الوطني',
   'Seasonal flu': 'الإنفلونزا الموسمية',
@@ -1730,7 +1709,6 @@ export const arabicTranslations: Record<string, string> = {
   'Current seasonal product when eligible':
     'المنتج الموسمي الحالي عند الاستحقاق',
   'Adolescents and eligible adults': 'المراهقون والبالغون المؤهلون',
-  Depends: 'حسب الحالة',
   'No matching doses found in the record.':
     'لم يتم العثور على جرعات مطابقة في السجل.',
   'Vaccines by type': 'اللقاحات حسب النوع',
@@ -1952,8 +1930,6 @@ export const arabicTranslations: Record<string, string> = {
   'Payer phone': 'هاتف الجهة الدافعة',
   'Use the Name field above for the payer or insurer.':
     'استخدم حقل الاسم أعلاه للجهة الدافعة أو شركة التأمين.',
-  'Search payer, member ID, type, or address':
-    'البحث بالجهة الدافعة أو رقم العضوية أو النوع أو العنوان',
   'PPO, HMO, dental, vision, extended health':
     'PPO، HMO، أسنان، بصر، صحة موسعة',
   'Self, spouse, child, dependent': 'نفسي، الزوج أو الزوجة، ابن أو ابنة، معال',
@@ -2000,8 +1976,6 @@ export const arabicTranslations: Record<string, string> = {
   Task: 'مهمة',
   'Add item': 'إضافة عنصر',
   Checklist: 'قائمة المهام',
-  'Add tasks and reminders that only live on this device.':
-    'أضف مهام وتذكيرات تبقى على هذا الجهاز فقط.',
   'Add goal': 'إضافة هدف',
   'In Progress': 'قيد التنفيذ',
   Improving: 'في تحسن',
@@ -2191,16 +2165,8 @@ export const arabicTranslations: Record<string, string> = {
   // Summary dashboard
   // ---------------------------------------------------------------------
   'For you': 'لك',
-  'Recent and useful record areas to review next.':
-    'مجالات سجلات حديثة ومفيدة لمراجعتها تاليا.',
   'Open timeline': 'فتح الخط الزمني',
-  'Check medication details and source context.':
-    'راجع تفاصيل الأدوية وسياق المصدر.',
   'Allergies and conditions': 'الحساسيات والحالات',
-  'Keep key clinical summary items current.':
-    'حافظ على تحديث عناصر الملخص السريري الأساسية.',
-  'Review your vaccine history and booster status.':
-    'راجع تاريخ لقاحاتك وحالة الجرعات المعززة.',
   'Sparkline - click to open graph': 'مخطط مصغر - اضغط لفتح الرسم البياني',
   'Unpin lab': 'إلغاء تثبيت الفحص',
   'Care Plan': 'خطة الرعاية',
@@ -2384,8 +2350,6 @@ export const arabicTranslations: Record<string, string> = {
 
   // Documents tab groups
   'Letters and referrals': 'الرسائل والإحالات',
-  'Inbox-style clinical correspondence separated from files.':
-    'مراسلات سريرية بأسلوب صندوق الوارد منفصلة عن الملفات.',
 
   // Immunization recommendation status
   'On record': 'مسجل',
@@ -2570,8 +2534,6 @@ export const arabicTranslations: Record<string, string> = {
     'اكتب حرفين على الأقل للبحث في سجلاتك.',
   'Unable to search records. Try again.':
     'تعذّر البحث في السجلات. حاول مرة أخرى.',
-  'Review your recorded allergies and reactions.':
-    'راجع الحساسيات والتفاعلات المسجلة لديك.',
   'Search records and categories': 'البحث في السجلات والفئات',
 };
 

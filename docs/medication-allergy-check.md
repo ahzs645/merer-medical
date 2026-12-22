@@ -38,7 +38,9 @@ It is not a medical device and no clinician has reviewed the rules.
 ## Where it is
 
 - `apps/web/src/features/medications/allergyCheck/`: the matcher
-  (`checkAllergies.ts`), the page panel and the notice in the forms.
+  (`checkAllergies.ts`), the row on the Medications page and the notice in the forms. Both only say
+  that something came up and what could not be checked; the reasons, the label
+  quotes and the limits open in a sheet (`AllergyCheckDetails.tsx`).
 - `apps/web/src/assets/drug-allergy/`: the generated data, its sources and their
   terms.
 - `scripts/drug-allergy/`: how the data is made. Families, rules and the label

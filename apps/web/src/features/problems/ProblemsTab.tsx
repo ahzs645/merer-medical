@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useId,
   useMemo,
   useState,
   type ComponentType,
@@ -7,6 +8,7 @@ import {
 } from 'react';
 import {
   CheckCircleIcon,
+  ChevronDownIcon,
   ClipboardDocumentListIcon,
   NoSymbolIcon,
   PlusIcon,
@@ -15,6 +17,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { Link } from 'react-router-dom';
 
+import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvider';
 import { useRxDb } from '../../app/providers/RxDbProvider';
 import { useUser } from '../../app/providers/UserProvider';
 import { ClinicalDocument } from '../../models/clinical-document/ClinicalDocument.type';
@@ -272,7 +275,7 @@ function ProblemsHeader({
       search={{
         query,
         onChange: onQueryChange,
-        placeholder: 'Search diagnosis, code, status, source, or note',
+        placeholder: 'Search conditions',
         label: 'Search conditions',
       }}
       action={
@@ -347,58 +350,85 @@ function ProblemGroups({
   );
 }
 
+/**
+ * Closed: the condition, since when, and any doubt about it. The heading above
+ * already says active or resolved, and codes are for a clinician or a form, so
+ * they wait under Details with where the record came from.
+ */
 function ProblemCard({ item }: { item: ProblemItem }) {
+  const { t } = useInterfaceLanguage();
+  const [open, setOpen] = useState(false);
+  const detailsId = useId();
+  const [dateLabel, date] = item.abatementDate
+    ? ['Resolved', item.abatementDate]
+    : item.onsetDate
+      ? ['Since', item.onsetDate]
+      : ['Recorded', item.recordedDate];
+  const verification = item.verificationStatus?.toLowerCase();
+
   return (
     <article className="relative min-w-0 rounded-md bg-white p-4 shadow-sm ring-1 ring-gray-200">
       {/* View source, Edit, History and Delete, behind one quiet button. */}
       <div className="absolute end-2 top-2.5">
         <ManualRecordActions item={item.document} inline />
       </div>
-      {/* No date beside the title: it was `onset || recorded`, and the grid
-          below prints whichever of those the record has, so every card said
-          the same date twice. */}
       <div className="min-w-0 pe-8">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="break-words text-base font-semibold text-gray-900">
             <bdi>{item.name}</bdi>
           </h3>
-          <StatusBadge status={item.status} />
-        </div>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {item.clinicalStatus &&
-            humanize(item.clinicalStatus) !== humanize(item.status) && (
-              <Badge>{humanize(item.clinicalStatus)}</Badge>
-            )}
-          {item.verificationStatus && (
-            <Badge>{humanize(item.verificationStatus)}</Badge>
+          {verification && verification !== 'confirmed' && (
+            <Badge>{humanize(verification)}</Badge>
           )}
-          {item.category && <Badge>{item.category}</Badge>}
-          {item.codes.slice(0, 3).map((code) => (
-            <Badge key={code}>{code}</Badge>
-          ))}
         </div>
+        {item.note && (
+          <p
+            className={`mt-1 whitespace-pre-line text-sm text-gray-700 ${open ? '' : 'line-clamp-2'}`}
+          >
+            <bdi>{item.note}</bdi>
+          </p>
+        )}
       </div>
-
-      {/* Two columns on a phone: the dates are short, and one per row made a
-          condition card taller than the screen. Source carries the
-          provenance — it was printed twice, once as "Source: ClearView
-          Optometry" and again as "Provenance: ClearView Optometry · Manual"
-          right under it. */}
-      <dl className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="flex flex-wrap items-center gap-x-3">
+        {date && (
+          <p className="text-sm text-gray-600">
+            {t(dateLabel)} {formatProblemDate(date)}
+          </p>
+        )}
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={detailsId}
+          aria-label={`${t('Details')}: ${item.name}`}
+          onClick={() => setOpen((shown) => !shown)}
+          className="text-primary-700 hover:text-primary-900 ms-auto inline-flex min-h-9 items-center gap-1 text-sm font-semibold"
+        >
+          {t('Details')}
+          <ChevronDownIcon
+            aria-hidden="true"
+            className={`h-4 w-4 ${open ? 'rotate-180' : ''}`}
+          />
+        </button>
+      </div>
+      <dl
+        id={detailsId}
+        hidden={!open}
+        className={`mt-2 grid-cols-2 gap-3 lg:grid-cols-4 ${open ? 'grid' : ''}`}
+      >
+        <Detail
+          label="Status"
+          value={humanize(item.clinicalStatus || item.status)}
+        />
         <Detail label="Onset" value={formatProblemDate(item.onsetDate)} />
         <Detail label="Recorded" value={formatProblemDate(item.recordedDate)} />
         <Detail
           label="Resolved"
           value={formatProblemDate(item.abatementDate)}
         />
+        <Detail label="Category" value={item.category} />
         <Detail label="Source" value={item.provenance || item.source} />
+        <Detail label="Codes" value={item.codes.join('\n')} />
       </dl>
-
-      {item.note && (
-        <p className="mt-3 whitespace-pre-line rounded-md bg-gray-50 p-3 text-sm text-gray-700">
-          <bdi>{item.note}</bdi>
-        </p>
-      )}
     </article>
   );
 }
@@ -560,23 +590,6 @@ function isRecord(value: unknown): value is FhirRecord {
   return typeof value === 'object' && value !== null;
 }
 
-function StatusBadge({ status }: { status: ProblemStatus }) {
-  const className =
-    status === 'active'
-      ? 'bg-green-50 text-green-700 ring-green-600/20'
-      : status === 'resolved'
-        ? 'bg-gray-100 text-gray-700 ring-gray-500/20'
-        : 'bg-amber-50 text-amber-700 ring-amber-600/20';
-
-  return (
-    <span
-      className={`inline-flex items-center rounded-md px-2 py-1 text-xs font-medium ring-1 ring-inset ${className}`}
-    >
-      {humanize(status)}
-    </span>
-  );
-}
-
 function Badge({ children }: { children: ReactNode }) {
   return (
     <span className="inline-flex items-center rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-700 ring-1 ring-inset ring-gray-500/10">
@@ -591,13 +604,16 @@ function Badge({ children }: { children: ReactNode }) {
  * of its four cells, on every card, saying so.
  */
 function Detail({ label, value }: { label: string; value?: string }) {
+  const { t } = useInterfaceLanguage();
   if (!value) return null;
   return (
     <div>
       <dt className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-        {label}
+        {t(label)}
       </dt>
-      <dd className="mt-1 break-words text-sm text-gray-900">{value}</dd>
+      <dd className="mt-1 whitespace-pre-line break-words text-sm text-gray-900">
+        <bdi>{value}</bdi>
+      </dd>
     </div>
   );
 }

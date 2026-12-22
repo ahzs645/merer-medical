@@ -24,6 +24,6 @@ test('Pages open from a link and reload without a connection', async ({
   await expect(page).toHaveURL(/\/demo\/records\/medications\?query=vitamin$/);
   // Comes from the stored list as well.
   await expect(
-    page.getByRole('region', { name: 'Allergy check' }),
-  ).toContainText('No match');
+    page.getByRole('region', { name: 'Allergies and safety checks' }),
+  ).toContainText('No allergy match found');
 });

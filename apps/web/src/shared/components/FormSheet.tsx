@@ -2,6 +2,7 @@ import { Fragment, type ReactNode } from 'react';
 import { Dialog, Transition } from '@headlessui/react';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import { useCloseOnBack } from '../hooks/useCloseOnBack';
+import { OverlayTransitionChild } from './OverlayTransitionChild';
 
 /**
  * One panel, two shapes: a sheet sitting on the bottom edge of a phone, and the
@@ -22,18 +23,21 @@ export function FormSheet({
   onRequestClose,
   children,
   closeLabel = 'Close',
+  narrow = false,
 }: {
   open: boolean;
   title: string;
   onRequestClose: () => void;
   children: ReactNode;
   closeLabel?: string;
+  /** For something to read rather than fill in: a readable line on a desktop. */
+  narrow?: boolean;
 }) {
   useCloseOnBack(open, onRequestClose);
   return (
     <Transition.Root show={open} as={Fragment}>
       <Dialog as="div" className="relative z-dialog" onClose={onRequestClose}>
-        <Transition.Child
+        <OverlayTransitionChild
           as={Fragment}
           enter="transition-opacity ease-out duration-200 motion-reduce:transition-none motion-reduce:!duration-0"
           enterFrom="opacity-0"
@@ -43,7 +47,7 @@ export function FormSheet({
           leaveTo="opacity-0"
         >
           <div className="fixed inset-0 bg-black/30" />
-        </Transition.Child>
+        </OverlayTransitionChild>
 
         <div className="fixed inset-0 z-dialog overflow-y-auto">
           <div className="flex min-h-full items-end justify-center sm:items-start sm:p-4">
@@ -54,7 +58,7 @@ export function FormSheet({
                 state with no travel. The important zero duration overrides
                 the global reduced-motion duration so Headless UI does not
                 wait for a transitionend from transition-none. */}
-            <Transition.Child
+            <OverlayTransitionChild
               as={Fragment}
               enter="transition-[transform,opacity] duration-[280ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none motion-reduce:!duration-0 sm:duration-200 sm:ease-out"
               enterFrom="translate-y-full sm:translate-y-2 sm:scale-95 sm:opacity-0"
@@ -72,7 +76,9 @@ export function FormSheet({
                   margin on a first child collapses out through the panel,
                   pushing the sheet down and leaving the handle on its edge
                   instead of inside it. */}
-              <Dialog.Panel className="flex max-h-[85vh] w-full max-w-3xl flex-col rounded-t-2xl bg-white pb-[env(safe-area-inset-bottom)] pt-2.5 shadow-xl sm:max-h-none sm:rounded-lg sm:pb-0 sm:pt-0">
+              <Dialog.Panel
+                className={`${narrow ? 'max-w-xl' : 'max-w-3xl'} flex max-h-[85vh] w-full flex-col rounded-t-2xl bg-white pb-[env(safe-area-inset-bottom)] pt-2.5 shadow-xl sm:max-h-none sm:rounded-lg sm:pb-0 sm:pt-0`}
+              >
                 <div
                   aria-hidden="true"
                   className="mx-auto h-1.5 w-10 rounded-full bg-gray-300 sm:hidden"
@@ -100,7 +106,7 @@ export function FormSheet({
                   {children}
                 </div>
               </Dialog.Panel>
-            </Transition.Child>
+            </OverlayTransitionChild>
           </div>
         </div>
       </Dialog>

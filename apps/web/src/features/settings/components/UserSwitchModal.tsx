@@ -7,6 +7,7 @@ import { ProfileRow } from './ProfileRow';
 import { useUserSwitchLogic } from '../hooks/useUserSwitchLogic';
 import { useUser, useAllUsers } from '../../../app/providers/UserProvider';
 import { useCloseOnBack } from '../../../shared/hooks/useCloseOnBack';
+import { OverlayTransitionChild } from '../../../shared/components/OverlayTransitionChild';
 
 interface UserSwitchModalProps {
   open: boolean;
@@ -94,7 +95,7 @@ export function UserSwitchModal({
   return (
     <Transition.Root show={open} as={Fragment}>
       <Dialog as="div" className="relative z-dialog" onClose={onClose}>
-        <Transition.Child
+        <OverlayTransitionChild
           as={Fragment}
           enter="ease-out duration-300"
           enterFrom="opacity-0"
@@ -104,11 +105,11 @@ export function UserSwitchModal({
           leaveTo="opacity-0"
         >
           <div className="fixed inset-0 bg-gray-500 bg-opacity-50 transition-opacity" />
-        </Transition.Child>
+        </OverlayTransitionChild>
 
         <div className="fixed inset-0 z-10 overflow-y-auto">
           <div className="flex min-h-full items-center justify-center p-4 text-center">
-            <Transition.Child
+            <OverlayTransitionChild
               as={Fragment}
               enter="ease-out duration-300"
               enterFrom="opacity-0 scale-95"
@@ -142,7 +143,7 @@ export function UserSwitchModal({
                   </div>
                 </div>
               </Dialog.Panel>
-            </Transition.Child>
+            </OverlayTransitionChild>
           </div>
         </div>
       </Dialog>

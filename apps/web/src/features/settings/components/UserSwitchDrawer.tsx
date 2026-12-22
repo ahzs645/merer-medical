@@ -7,6 +7,7 @@ import { ProfileRow } from './ProfileRow';
 import { useUserSwitchLogic } from '../hooks/useUserSwitchLogic';
 import { useUser, useAllUsers } from '../../../app/providers/UserProvider';
 import { useCloseOnBack } from '../../../shared/hooks/useCloseOnBack';
+import { OverlayTransitionChild } from '../../../shared/components/OverlayTransitionChild';
 
 interface UserSwitchDrawerProps {
   open: boolean;
@@ -42,7 +43,7 @@ export function UserSwitchDrawer({
   return (
     <Transition.Root show={open} as={Fragment}>
       <Dialog as="div" className="relative z-dialog" onClose={onClose}>
-        <Transition.Child
+        <OverlayTransitionChild
           as={Fragment}
           enter="ease-in-out duration-300"
           enterFrom="opacity-0"
@@ -52,12 +53,12 @@ export function UserSwitchDrawer({
           leaveTo="opacity-0"
         >
           <div className="fixed inset-0 bg-gray-500 bg-opacity-50 transition-opacity" />
-        </Transition.Child>
+        </OverlayTransitionChild>
 
         <div className="fixed inset-0 z-10 overflow-hidden">
           <div className="absolute inset-0 overflow-hidden">
             <div className="pointer-events-none fixed inset-x-0 bottom-0 flex max-h-full">
-              <Transition.Child
+              <OverlayTransitionChild
                 as={Fragment}
                 enter="transform transition ease-in-out duration-300"
                 enterFrom="translate-y-full"
@@ -137,7 +138,7 @@ export function UserSwitchDrawer({
                     </div>
                   </div>
                 </Dialog.Panel>
-              </Transition.Child>
+              </OverlayTransitionChild>
             </div>
           </div>
         </div>

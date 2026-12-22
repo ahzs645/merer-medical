@@ -40,7 +40,7 @@ export interface RecordPageHeaderProps<Id extends string = string> {
   /** The page `<h1>`. Every page renders exactly one, and it lives here. */
   title: string;
   icon?: IconComponent;
-  /** One line saying what the page holds. */
+  /** One line saying what the page holds. Read out, not drawn. */
   description?: ReactNode;
   /** Tally line, e.g. "128 records · 4 images". */
   count?: ReactNode;
@@ -79,9 +79,8 @@ export interface RecordPageHeaderProps<Id extends string = string> {
  * 390px viewport.
  *
  * The description is orientation text — true on your first visit, furniture on
- * every one after. Below `sm` it is read out but not drawn, which is three
- * lines of a 390px screen back on the busiest pages; from `sm` up, where the
- * room exists, it shows as before.
+ * every one after. It is read out but not drawn: under "Medications", a line
+ * saying the page holds medications is one more thing to read past.
  */
 export function RecordPageHeader<Id extends string = string>({
   title,
@@ -136,13 +135,7 @@ export function RecordPageHeader<Id extends string = string>({
                 {title}
               </h1>
             </div>
-            {description && (
-              // `sr-only` rather than `hidden`: a phone spends no pixels on it,
-              // a screen reader still hears it.
-              <p className="sr-only sm:not-sr-only sm:mt-1 sm:max-w-3xl sm:text-sm sm:text-primary-100 short:sr-only">
-                {description}
-              </p>
-            )}
+            {description && <p className="sr-only">{description}</p>}
             {count && (
               <p
                 className={
@@ -213,6 +206,11 @@ function HeaderFilters<Id extends string>({
   onSelect,
   label,
 }: RecordHeaderFilters<Id>) {
+  // A chip counting nothing leads to an empty page. The first one ("All") and
+  // the selected one stay, so the row keeps its height while records load.
+  const useful = items.filter(
+    ({ id, count }, index) => count !== 0 || index === 0 || id === selectedId,
+  );
   return (
     <HorizontalChoiceScroller
       label={label}
@@ -221,7 +219,7 @@ function HeaderFilters<Id extends string>({
       tone="dark"
       rowClassName="gap-2 px-1 py-0.5 sm:flex-wrap sm:overflow-x-visible short:flex-nowrap short:overflow-x-auto"
     >
-      {items.map((filter) => {
+      {useful.map((filter) => {
         const Icon = filter.icon;
         const isSelected = filter.id === selectedId;
 
