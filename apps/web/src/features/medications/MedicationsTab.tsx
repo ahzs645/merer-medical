@@ -1,5 +1,4 @@
 import { useId, useMemo, useState, type ReactNode } from 'react';
-import { AllergyIntolerance, BundleEntry, FhirResource } from 'fhir/r2';
 import {
   BeakerIcon,
   CheckCircleIcon,
@@ -15,23 +14,19 @@ import { Link } from 'react-router-dom';
 
 import { Routes as AppRoutes } from '../../Routes';
 import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvider';
-import { ClinicalDocument } from '../../models/clinical-document/ClinicalDocument.type';
 import { AppPage } from '../../shared/components/AppPage';
 import {
   RecordHeaderLink,
   RecordPageHeader,
 } from '../../shared/components/records/RecordPageHeader';
 import {
-  allergyWithdrawal,
-  isAllergyNegation,
-} from '../../shared/utils/allergyNegation';
-import { getAllergyIntoleranceDisplayName } from '../../shared/utils/fhirAccessHelpers';
-import { getFhirResource } from '../../shared/utils/fhirResource';
-import {
   actionChipClass,
   ManualRecordActions,
   manualRecordActionRowClass,
 } from '../manual-entry/ManualRecordActions';
+import { AllergyCheckPanel } from './allergyCheck/AllergyCheckPanel';
+import { currentAllergies } from './allergyCheck/currentAllergies';
+import { useAllergyCheck } from './allergyCheck/useAllergyCheck';
 import { useMedicationsData } from './hooks/useMedicationsData';
 import { useMedicationInteractions } from './hooks/useMedicationInteractions';
 import {
@@ -74,6 +69,11 @@ const ADD_MEDICATION_PATH = buildAddRecordPath({
   returnTo: AppRoutes.Medications,
 });
 
+const ADD_ALLERGY_PATH = buildAddRecordPath({
+  type: 'allergyintolerance',
+  returnTo: AppRoutes.Medications,
+});
+
 export function MedicationsTab() {
   // Search and filter live in the URL, so the view survives Back, can be
   // linked, and comes back the same length it left.
@@ -87,6 +87,8 @@ export function MedicationsTab() {
   const { allergies, filteredItems, items, status, supplementItems } =
     useMedicationsData({ query, selectedFilter });
   const medicationInteractions = useMedicationInteractions(items);
+  const allergyCheck = useAllergyCheck(allergies, items);
+  const allergyList = useMemo(() => currentAllergies(allergies), [allergies]);
 
   const counts = useMemo(() => {
     return FILTERS.reduce(
@@ -151,7 +153,12 @@ export function MedicationsTab() {
             <>
               {/* Search and the group filters live in the banner now, with
                   every other record tab's. */}
-              <AllergySafetyPanel allergies={allergies} />
+              <AllergySafetyPanel {...allergyList} />
+              {allergyList.allergies.length > 0 ? (
+                <AllergyCheckPanel check={allergyCheck} />
+              ) : (
+                allergyList.negationCount === 0 && <NoAllergiesNote />
+              )}
               <MedicationInteractionPanel
                 {...medicationInteractions}
                 hasMedications={items.length > 0}
@@ -200,64 +207,12 @@ function EmptyMedicationsState() {
   );
 }
 
-function AllergySafetyPanel({ allergies }: { allergies: ClinicalDocument[] }) {
+function AllergySafetyPanel({
+  allergies: allergens,
+  negationCount,
+}: ReturnType<typeof currentAllergies>) {
   const { t } = useInterfaceLanguage();
-  if (allergies.length === 0) return null;
-
-  const activeAllergies = allergies
-    .map((doc) => {
-      const resource = getFhirResource<AllergyIntolerance & FhirResource>(
-        doc as ClinicalDocument<BundleEntry<AllergyIntolerance>>,
-      );
-      const status =
-        (resource as any)?.clinicalStatus?.text ||
-        (resource as any)?.status ||
-        'active';
-      const name =
-        getAllergyIntoleranceDisplayName(doc) ||
-        (resource as any)?.code?.text ||
-        doc.metadata?.display_name ||
-        'Allergy';
-      return {
-        id: doc.id,
-        name,
-        status,
-        // "No Known Allergies" / "Not on File" are statements about the list,
-        // not allergens. Chipping them next to PENICILLIN reads as five more
-        // things the patient reacts to, which is the opposite of what they say.
-        withdrawn: allergyWithdrawal(
-          (resource as unknown as Record<string, unknown>) ?? {},
-        ),
-        isNegation: isAllergyNegation(
-          (resource as unknown as Record<string, unknown>) ?? {},
-          name,
-        ),
-        reaction: ((resource as any)?.reaction || [])
-          .map((reaction: any) =>
-            [
-              reaction.manifestation?.[0]?.text,
-              reaction.severity,
-              reaction.description,
-            ]
-              .filter(Boolean)
-              .join(' - '),
-          )
-          .filter(Boolean)
-          .join('; '),
-      };
-    })
-    .filter(
-      (item) =>
-        !item.withdrawn &&
-        !['inactive', 'resolved', 'entered-in-error'].includes(
-          item.status.toLowerCase(),
-        ),
-    );
-
-  if (activeAllergies.length === 0) return null;
-
-  const allergens = activeAllergies.filter((item) => !item.isNegation);
-  const negationCount = activeAllergies.length - allergens.length;
+  if (allergens.length + negationCount === 0) return null;
 
   return (
     // A strip, not a second Allergies page. What this screen owes the reader is
@@ -319,6 +274,24 @@ function AllergySafetyPanel({ allergies }: { allergies: ClinicalDocument[] }) {
   );
 }
 
+/** Without this line, no warning would read as "checked, and nothing found". */
+function NoAllergiesNote() {
+  const { t } = useInterfaceLanguage();
+  return (
+    <p className="rounded-md bg-white px-3 py-2.5 text-sm text-gray-700 shadow-sm ring-1 ring-gray-200">
+      {t(
+        'No allergies are recorded, so your medications are not checked against any.',
+      )}{' '}
+      <Link
+        to={ADD_ALLERGY_PATH}
+        className="text-primary-700 font-semibold underline underline-offset-2"
+      >
+        {t('Add an allergy')}
+      </Link>
+    </p>
+  );
+}
+
 function MedicationInteractionPanel({
   bundleStatus,
   enabled,
@@ -347,7 +320,7 @@ function MedicationInteractionPanel({
     return (
       <p className="rounded-md bg-white px-3 py-2.5 text-sm text-gray-700 shadow-sm ring-1 ring-gray-200">
         {t(
-          'Nothing on this page is checked for interactions with your other medications or your allergies.',
+          'Your medications are not checked for interactions with each other.',
         )}{' '}
         {settingsLink(t('Turn on interaction checks'))}
       </p>
@@ -435,7 +408,7 @@ function MedicationInteractionPanel({
           )}
           <p className="mt-3 text-xs text-gray-600">
             {t(
-              'Stopped medications and allergies are not part of this check. Ask a pharmacist or clinician before changing anything.',
+              'Stopped medications are not part of this check. Ask a pharmacist or clinician before changing anything.',
             )}{' '}
             {t('Source')}: DDInter
             {bundleStatus.updatedAt

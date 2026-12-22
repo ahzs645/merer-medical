@@ -127,6 +127,89 @@ export const arabicTranslations: Record<string, string> = {
   Eye: 'العين',
   Values: 'القيم',
   Severity: 'الخطورة',
+  insulins: 'الأنسولينات',
+  'Your medications are not checked for interactions with each other.':
+    'لا تُفحص أدويتك بحثًا عن تداخلات بين بعضها وبعض.',
+  'Stopped medications are not part of this check. Ask a pharmacist or clinician before changing anything.':
+    'لا يشمل هذا الفحص الأدوية المتوقفة. اسأل صيدليًا أو طبيبًا قبل تغيير أي شيء.',
+  'No allergies are recorded, so your medications are not checked against any.':
+    'لا توجد حساسيات مسجّلة، لذلك لا تُفحص أدويتك مقابل أي حساسية.',
+  'Add an allergy': 'إضافة حساسية',
+  'Allergy check': 'فحص الحساسية',
+  'Checking your medications against your allergies…':
+    'جارٍ فحص أدويتك مقابل حساسياتك…',
+  'The allergy check could not load, so your medications were not checked against your allergies.':
+    'تعذّر تحميل فحص الحساسية، لذلك لم تُفحص أدويتك مقابل حساسياتك.',
+  'Ask a pharmacist or clinician about these. Do not stop or change a medication on your own.':
+    'اسأل صيدليًا أو طبيبًا عن هذه الأدوية. لا توقف دواءً أو تغيّره من تلقاء نفسك.',
+  'No match between your current medications and the allergies that could be checked. That does not prove they are safe for you.':
+    'لا يوجد تطابق بين أدويتك الحالية والحساسيات التي أمكن فحصها. هذا لا يثبت أنها آمنة لك.',
+  'No current medications to check.': 'لا توجد أدوية حالية لفحصها.',
+  'Nothing here could be checked.': 'تعذّر فحص أي شيء هنا.',
+  'Allergies this check has no rules for:':
+    'حساسيات ليس لهذا الفحص قواعد بشأنها:',
+  'Medications it does not recognize:': 'أدوية لا يتعرّف عليها:',
+  'Only active ingredients are compared, not fillers such as lactose, gelatin or dyes. Stopped medications are left out. The check runs on this device.':
+    'تُقارَن المواد الفعالة فقط، وليس المواد المضافة مثل اللاكتوز أو الجيلاتين أو الأصباغ. لا يشمل الفحص الأدوية المتوقفة. يُجرى الفحص على هذا الجهاز.',
+  'Same medicine': 'الدواء نفسه',
+  'Same family': 'العائلة نفسها',
+  'Label warning': 'تحذير في النشرة',
+  'Some products with this name contain {drug}.':
+    'تحتوي بعض المنتجات بهذا الاسم على {drug}.',
+  'Contains {drug}.': 'يحتوي على {drug}.',
+  'It is one of the {family}.': 'وهو من {family}.',
+  'The label for {drug} mentions people with this allergy.':
+    'تذكر نشرة {drug} الأشخاص الذين لديهم هذه الحساسية.',
+  'Your recorded allergy:': 'حساسيتك المسجّلة:',
+  'Only some products named in that allergy contain {drug}.':
+    'بعض المنتجات المذكورة في تلك الحساسية فقط تحتوي على {drug}.',
+  'What the label says': 'ما تقوله النشرة',
+  'US label for {drug}, {date}.': 'النشرة الأمريكية لـ {drug}، {date}.',
+  'Read it on DailyMed': 'اقرأها على DailyMed',
+  'This may not go with an allergy you have recorded.':
+    'قد لا يناسب هذا حساسية سجّلتها.',
+  'You have a medication recorded that may not go with this.':
+    'لديك دواء مسجّل قد لا يناسب هذه الحساسية.',
+  'You can still save it. Ask a pharmacist or clinician.':
+    'يمكنك حفظه مع ذلك. اسأل صيدليًا أو طبيبًا.',
+  '{count} medication may not go with an allergy recorded here.':
+    '{count} دواء قد لا يناسب حساسية مسجّلة هنا.',
+  '{count} medications may not go with an allergy recorded here.':
+    '{count} من الأدوية قد لا تناسب حساسية مسجّلة هنا.',
+  'See the allergy check': 'عرض فحص الحساسية',
+  penicillins: 'البنسلينات',
+  cephalosporins: 'السيفالوسبورينات',
+  carbapenems: 'الكاربابينيمات',
+  'sulfa antibiotics': 'مضادات السلفا الحيوية',
+  'NSAIDs, the group aspirin and ibuprofen belong to':
+    'مضادات الالتهاب غير الستيرويدية، وهي المجموعة التي ينتمي إليها الأسبرين والإيبوبروفين',
+  'aspirin-type medicines (salicylates)':
+    'الأدوية الشبيهة بالأسبرين (الساليسيلات)',
+  'macrolide antibiotics': 'مضادات الماكروليد الحيوية',
+  'quinolone antibiotics': 'مضادات الكينولون الحيوية',
+  'tetracycline antibiotics': 'مضادات التتراسيكلين الحيوية',
+  'aminoglycoside antibiotics': 'مضادات الأمينوغليكوزيد الحيوية',
+  'clindamycin-type antibiotics': 'المضادات الحيوية الشبيهة بالكليندامايسين',
+  'vancomycin-type antibiotics': 'المضادات الحيوية الشبيهة بالفانكومايسين',
+  'metronidazole-type medicines': 'الأدوية الشبيهة بالميترونيدازول',
+  'rifamycin antibiotics': 'مضادات الريفاميسين الحيوية',
+  'azole antifungals': 'مضادات الفطريات الآزولية',
+  'opioid pain medicines': 'مسكنات الألم الأفيونية',
+  'ACE inhibitors': 'مثبطات الإنزيم المحوّل للأنجيوتنسين',
+  heparins: 'الهيبارينات',
+  'local anesthetics like lidocaine': 'المخدرات الموضعية مثل الليدوكايين',
+  'local anesthetics like benzocaine': 'المخدرات الموضعية مثل البنزوكايين',
+  benzodiazepines: 'البنزوديازيبينات',
+  barbiturates: 'الباربيتورات',
+  phenothiazines: 'الفينوثيازينات',
+  'tricyclic antidepressants': 'مضادات الاكتئاب ثلاثية الحلقات',
+  'proton pump inhibitors': 'مثبطات مضخة البروتون',
+  'platinum chemotherapy medicines': 'أدوية العلاج الكيميائي البلاتينية',
+  statins: 'الستاتينات',
+  'angiotensin receptor blockers': 'حاصرات مستقبلات الأنجيوتنسين',
+  'beta blockers': 'حاصرات بيتا',
+  'SSRI antidepressants': 'مضادات الاكتئاب من نوع SSRI',
+  corticosteroids: 'الكورتيكوستيرويدات',
   '+{count} “none” record': '+{count} سجل «لا يوجد»',
   '+{count} “none” records': '+{count} سجلات «لا يوجد»',
   'Check this: a note on this record mentions a conflict or a duplicate.':
@@ -270,12 +353,8 @@ export const arabicTranslations: Record<string, string> = {
     'لا توجد تداخلات معروفة بين الأدوية التي أمكن فحصها. هذا لا يثبت أن الجمع بينها آمن.',
   'Not checked, because the list does not know them:':
     'لم تُفحص لأن القائمة لا تعرفها:',
-  'Nothing on this page is checked for interactions with your other medications or your allergies.':
-    'لا يُفحص أي شيء في هذه الصفحة بحثًا عن تداخلات مع أدويتك الأخرى أو حساسياتك.',
   'Recognises more brand names. Sends the names of your medications, and nothing else, to RxNav, a service of the US National Library of Medicine. Without it, checks run entirely on this device.':
     'يتعرّف على المزيد من الأسماء التجارية. يرسل أسماء أدويتك فقط إلى RxNav، وهي خدمة تابعة للمكتبة الوطنية الأمريكية للطب. بدونه تُجرى الفحوص بالكامل على هذا الجهاز.',
-  'Stopped medications and allergies are not part of this check. Ask a pharmacist or clinician before changing anything.':
-    'لا يشمل هذا الفحص الأدوية المتوقفة ولا الحساسيات. اسأل صيدليًا أو طبيبًا قبل تغيير أي شيء.',
   'The interaction check failed, so nothing was checked.':
     'فشل فحص التداخلات، لذلك لم يُفحص شيء.',
   'Turn on interaction checks': 'تفعيل فحص التداخلات',

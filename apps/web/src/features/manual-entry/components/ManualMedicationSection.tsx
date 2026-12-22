@@ -1,5 +1,6 @@
 import type { ManualRecordFormController } from '../hooks/useManualRecordForm';
 import type { ManualMedicationUse } from '../manualFhirDocument';
+import { AllergyEntryNotice } from '../../medications/allergyCheck/AllergyEntryNotice';
 import { ChoiceField } from './ChoiceField';
 import { ManualTextInput } from './ManualTextInput';
 
@@ -21,6 +22,7 @@ export function ManualMedicationSection({
 }) {
   const {
     t,
+    title,
     dose,
     setDose,
     frequency,
@@ -33,6 +35,9 @@ export function ManualMedicationSection({
 
   return (
     <>
+      {medicationUse !== 'stopped' && (
+        <AllergyEntryNotice adding="medication" name={title} />
+      )}
       <ChoiceField
         legend={t('Are you taking it?')}
         name="manual-record-medication-use"

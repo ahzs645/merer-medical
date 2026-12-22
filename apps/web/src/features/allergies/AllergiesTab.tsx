@@ -21,6 +21,7 @@ import { safeFormatDate } from '../../shared/utils/dateFormatters';
 import { getAllergyIntoleranceDisplayName } from '../../shared/utils/fhirAccessHelpers';
 import { getFhirResource } from '../../shared/utils/fhirResource';
 import { firstText, periodStart } from '../../shared/utils/fhirText';
+import { AllergyCheckNote } from '../medications/allergyCheck/AllergyCheckNote';
 import { ManualRecordActions } from '../manual-entry/ManualRecordActions';
 import { ManualRecordModal } from '../manual-entry/ManualRecordModal';
 import { ManualSourceDocumentLink } from '../manual-entry/ManualSourceDocumentLink';
@@ -172,6 +173,8 @@ export function AllergiesTab() {
           ? '1 allergen'
           : `${allergens.length} allergens`}
       </p>
+
+      <AllergyCheckNote />
 
       {allergens.map((item) => (
         <AllergyCard key={item.id} item={item} />

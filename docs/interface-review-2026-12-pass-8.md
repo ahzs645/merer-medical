@@ -114,8 +114,8 @@ See [FHIR export](./fhir-export.md) for how it works and its limits.
 
 ## What is left
 
-- **Medications are still not checked against allergies.** The page now says so.
-  A real check needs a drug-to-allergen source and is a separate piece of work.
+- ~~Medications are still not checked against allergies.~~ Built since: see
+  [medication-allergy-check.md](medication-allergy-check.md).
 - **Arabic:** values, doses and record names no longer scramble, but some
   sentences, search hints and dates are still in English.
 - **Printing** a list prints all of it. Charts keep their on-screen size.

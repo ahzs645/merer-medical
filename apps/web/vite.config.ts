@@ -186,8 +186,16 @@ export default defineConfig(({ command, mode }) => {
           // app worked offline, in the system font. The hashed woff2 files are
           // what the CSS points at; the unhashed copies under assets/fonts are
           // the sources `copyWebAssets` carries along and nothing loads.
-          globPatterns: ['**/*.{js,css,html,woff2}'],
+          // The allergy check has to work offline too, so its list comes along.
+          globPatterns: [
+            '**/*.{js,css,html,woff2}',
+            'assets/drug-allergy/*.json',
+          ],
           globIgnores: ['assets/fonts/**'],
+          // Only names with a hash in them can go without a revision. The
+          // default is everything under assets/, which would have kept the
+          // first allergy list on a device for good.
+          dontCacheBustURLsMatching: /-[\w-]{8}\.(?:js|css|woff2)$/,
         },
       }),
     ],

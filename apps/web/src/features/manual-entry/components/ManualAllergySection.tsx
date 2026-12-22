@@ -1,5 +1,6 @@
 import type { ManualRecordFormController } from '../hooks/useManualRecordForm';
 import type { ManualAllergySeverity } from '../manualFhirDocument';
+import { AllergyEntryNotice } from '../../medications/allergyCheck/AllergyEntryNotice';
 import { ChoiceField } from './ChoiceField';
 import { ManualTextInput } from './ManualTextInput';
 
@@ -21,6 +22,7 @@ export function ManualAllergySection({
 }) {
   const {
     t,
+    title,
     allergyReaction,
     setAllergyReaction,
     allergySeverity,
@@ -29,6 +31,7 @@ export function ManualAllergySection({
 
   return (
     <>
+      <AllergyEntryNotice adding="allergy" name={title} />
       <ManualTextInput
         label={t('What happened?')}
         id="manual-record-reaction"
