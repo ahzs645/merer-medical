@@ -1,3 +1,4 @@
+import { Disclosure } from '../../../shared/components/Disclosure';
 import { PerioExamSummary, PerioOverview } from '../types';
 import { useInterfaceLanguage } from '../../../app/providers/InterfaceLanguageProvider';
 import { useToothNumbering } from '../hooks/useToothNumbering';
@@ -79,11 +80,13 @@ export function PerioOverviewPanel({ overview }: { overview: PerioOverview }) {
                 )}
             </p>
           )}
-          <p className="mt-3 text-xs text-gray-600">
-            {t(
-              'Pocket depth: 1–3 mm is healthy, 4 mm is borderline, 5 mm or more is a sign of gum disease.',
-            )}
-          </p>
+          <Disclosure title={t('What the numbers mean')} className="mt-2">
+            <p className="text-sm text-gray-700">
+              {t(
+                'Pocket depth: 1–3 mm is healthy, 4 mm is borderline, 5 mm or more is a sign of gum disease.',
+              )}
+            </p>
+          </Disclosure>
         </>
       ) : overview.latestRecord ? (
         <>

@@ -1,10 +1,9 @@
 import { DentalNextCleaningPanel } from '../components/DentalNextCleaningPanel';
-import { DentalSummaryPanel } from '../components/DentalSummaryPanel';
 import { DentalWorkflowContextPanel } from '../components/DentalWorkflowContextPanel';
 import { useDentalContext } from '../hooks/useDentalContext';
 
 export function DentalOverviewTab() {
-  const { counts, records, workflowContext, nextCleaning, imaging } =
+  const { records, workflowContext, nextCleaning, imaging } =
     useDentalContext();
   const lastImagingDate = imaging
     .map((item) => item.date)
@@ -23,7 +22,6 @@ export function DentalOverviewTab() {
         context={workflowContext}
         hasRecords={records.length > 0}
       />
-      <DentalSummaryPanel counts={counts} />
     </>
   );
 }

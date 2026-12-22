@@ -2,6 +2,7 @@ import { FlagIcon } from '@heroicons/react/24/outline';
 
 import { Routes as AppRoutes } from '../../Routes';
 import { ClinicalDocument } from '../../models/clinical-document/ClinicalDocument.type';
+import { FactList } from '../../shared/components/FactList';
 import {
   EmptyStateLink,
   RecordListPage,
@@ -116,7 +117,7 @@ export function GoalsTab() {
       {items.map((item) => (
         <article
           key={item.id}
-          className="rounded-md bg-white p-4 shadow-sm ring-1 ring-gray-200"
+          className="rounded-md bg-white px-4 pb-2 pt-3 shadow-sm ring-1 ring-gray-200"
         >
           <div className="relative flex items-start justify-between pe-8 gap-3">
             {/* The card's actions — View source, Edit, History, Delete — sit
@@ -126,37 +127,17 @@ export function GoalsTab() {
               <ManualRecordActions item={item.document} inline />
             </div>
             <div className="min-w-0">
-              <h2 className="break-words text-base font-semibold text-gray-900">
+              <h2 className="break-words text-sm font-semibold text-gray-900">
                 <bdi>{item.description}</bdi>
               </h2>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {item.achievement && (
-                  <span className="inline-flex items-center rounded bg-blue-50 px-2 py-0.5 text-xs font-medium capitalize text-blue-700 ring-1 ring-inset ring-blue-600/10">
-                    <bdi>{item.achievement}</bdi>
-                  </span>
-                )}
-                {item.status && (
-                  <span className="inline-flex items-center rounded bg-gray-100 px-2 py-0.5 text-xs font-medium capitalize text-gray-700">
-                    <bdi>{item.status}</bdi>
-                  </span>
-                )}
-                {item.target && (
-                  <span className="inline-flex items-center rounded bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700 ring-1 ring-inset ring-green-600/20">
-                    Target: {item.target}
-                    {item.dueDate
-                      ? ` by ${safeFormatDate(item.dueDate, 'PP', item.dueDate)}`
-                      : ''}
-                  </span>
-                )}
-                {item.addresses.map((address) => (
-                  <span
-                    key={address}
-                    className="inline-flex items-center rounded bg-primary-50 px-2 py-0.5 text-xs font-medium text-primary-700 ring-1 ring-inset ring-primary-600/10"
-                  >
-                    {address}
-                  </span>
-                ))}
-              </div>
+              {item.target && (
+                <p className="mt-1 text-sm text-gray-800">
+                  Target: {item.target}
+                  {item.dueDate
+                    ? ` by ${safeFormatDate(item.dueDate, 'PP', item.dueDate)}`
+                    : ''}
+                </p>
+              )}
             </div>
             {item.startDate && (
               <span className="shrink-0 text-sm text-gray-500">
@@ -167,6 +148,21 @@ export function GoalsTab() {
           <RecordMoreDetails
             document={item.document}
             title={item.description}
+            lead={
+              <span className="flex flex-wrap gap-x-1">
+                <FactList
+                  facts={[
+                    // "Active" says nothing once the progress is known.
+                    item.achievement,
+                    (!item.achievement || item.status !== 'active') &&
+                      item.status && (
+                        <span className="capitalize">{item.status}</span>
+                      ),
+                    ...item.addresses,
+                  ]}
+                />
+              </span>
+            }
           />
         </article>
       ))}

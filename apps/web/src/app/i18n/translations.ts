@@ -117,6 +117,118 @@ export const arabicTranslations: Record<string, string> = {
   Eye: 'العين',
   Values: 'القيم',
   Severity: 'الخطورة',
+  Right: 'اليمنى',
+  Left: 'اليسرى',
+  'Result details': 'تفاصيل النتيجة',
+  'This result is no longer available.': 'هذه النتيجة لم تعد متاحة.',
+  'Choose file': 'اختر ملفًا',
+  'A summary to print for your next visit': 'ملخص للطباعة قبل زيارتك القادمة',
+  'Screenings and vaccines that are due': 'الفحوصات واللقاحات المستحقة',
+  'Emergency details to print and carry': 'معلومات الطوارئ لتطبعها وتحملها معك',
+  'Height, weight and BMI by age': 'الطول والوزن ومؤشر كتلة الجسم حسب العمر',
+  'Log symptoms, mood, sleep and more': 'سجّل الأعراض والمزاج والنوم وغيرها',
+  'Download your records as a file': 'نزّل سجلاتك في ملف',
+  'Emergency details, caregivers and files':
+    'معلومات الطوارئ ومقدمو الرعاية والملفات',
+  'What was exported, shared or changed': 'ما تم تصديره أو مشاركته أو تغييره',
+  'A page to print, or a file for another health app':
+    'صفحة للطباعة، أو ملف لتطبيق صحي آخر',
+  'Everything on this device in one file, with a password if you want':
+    'كل ما على هذا الجهاز في ملف واحد، بكلمة مرور إن أردت',
+  'A summary for one appointment': 'ملخص لموعد واحد',
+  'Gathering your records…': 'جارٍ جمع سجلاتك…',
+  'There are no records to download yet.': 'لا توجد سجلات لتنزيلها بعد.',
+  'Saved to this device, not sent anywhere. Anyone who gets the file can read it.':
+    'يُحفظ على هذا الجهاز ولا يُرسل إلى أي مكان. يمكن لأي شخص يحصل على الملف قراءته.',
+  'A page to print or give to a clinic': 'صفحة تطبعها أو تعطيها للعيادة',
+  'File for another health app': 'ملف لتطبيق صحي آخر',
+  'All {count} records, as FHIR R4': 'كل السجلات ({count}) بصيغة FHIR R4',
+  'Saved to your downloads:': 'حُفظ في التنزيلات:',
+  'What is in each file': 'ما يحتويه كل ملف',
+  'Names and dates only, in these sections:':
+    'الأسماء والتواريخ فقط، في هذه الأقسام:',
+  'Everything stored here for this person:': 'كل ما هو محفوظ هنا لهذا الشخص:',
+  'Also {count} attached files, inside the documents they belong to.':
+    'وكذلك {count} من الملفات المرفقة، داخل المستندات التي تنتمي إليها.',
+  'For a backup you can restore here, use Data in Settings instead.':
+    'للحصول على نسخة احتياطية يمكنك استعادتها هنا، استخدم «البيانات» في الإعدادات.',
+  'Show them again': 'إظهارها مجددًا',
+  'Based on your records here and general guidance. Your clinician’s advice comes first.':
+    'بناءً على سجلاتك هنا وإرشادات عامة. نصيحة طبيبك تأتي أولًا.',
+  'Add the record': 'أضف السجل',
+  'Hide this': 'إخفاء هذا',
+  'The printed card lists everything, not only what shows here.':
+    'البطاقة المطبوعة تسرد كل شيء، وليس ما يظهر هنا فقط.',
+  'Show earlier entries': 'عرض الإدخالات الأقدم',
+  'Edit entry': 'تعديل الإدخال',
+  'Choose a chart': 'اختر مخططًا',
+  'The comparison is approximate. It is not a medical assessment.':
+    'المقارنة تقريبية، وليست تقييمًا طبيًا.',
+  'Most boys (5th to 95th percentile)': 'معظم الأولاد (من المئين 5 إلى 95)',
+  'Most girls (5th to 95th percentile)': 'معظم البنات (من المئين 5 إلى 95)',
+  'The middle (50th)': 'الوسط (المئين 50)',
+  'Eye pressure': 'ضغط العين',
+  'Glasses or lens order': 'طلب نظارة أو عدسات',
+  'Right eye': 'العين اليمنى',
+  'Left eye': 'العين اليسرى',
+  'Both eyes': 'كلتا العينين',
+  'Where this came from': 'مصدر هذا السجل',
+  Show: 'إظهار',
+  'Arrows show the change from the prescription before.':
+    'تُظهر الأسهم التغيّر عن الوصفة السابقة.',
+  'Plans sent without a name': 'خطط أُرسلت بدون اسم',
+  'Related records': 'سجلات ذات صلة',
+  'Chart options': 'خيارات المخطط',
+  'What the numbers mean': 'ماذا تعني الأرقام',
+  'No 3D scan file yet. Your dental office can export one.':
+    'لا يوجد ملف مسح ثلاثي الأبعاد بعد. يمكن لعيادة أسنانك تصديره.',
+  'Only the names of these scans are here, not the files.':
+    'أسماء هذه المسوح فقط موجودة هنا، وليس الملفات.',
+  'Name only': 'الاسم فقط',
+  'Everything in date order': 'كل شيء حسب التاريخ',
+  'Matched by topic. Your record does not link them.':
+    'مطابقة حسب الموضوع. سجلك لا يربط بينها.',
+  'Show all {count}': 'عرض الكل ({count})',
+  'Every dose, most recent first': 'كل الجرعات، الأحدث أولًا',
+  'No immunization records yet, so this is the routine schedule, not a finding about you.':
+    'لا توجد سجلات تطعيم بعد، لذا هذا هو الجدول المعتاد وليس نتيجة تخصك.',
+  'Going by the doses recorded here.': 'بناءً على الجرعات المسجلة هنا.',
+  'Nothing else is due.': 'لا شيء آخر مستحق.',
+  'Nothing is due, going by the doses recorded here.':
+    'لا شيء مستحق، بناءً على الجرعات المسجلة هنا.',
+  'Without a birth date this covers every age group.':
+    'بدون تاريخ ميلاد، يشمل هذا كل الفئات العمرية.',
+  'Add a birth date': 'أضف تاريخ الميلاد',
+  Why: 'لماذا',
+  'Vaccines due': 'اللقاحات المستحقة',
+  'Routine vaccines': 'اللقاحات المعتادة',
+  'See all {count}': 'عرض الكل ({count})',
+  '{count} doses': 'عدد الجرعات: {count}',
+  'Choose your provider, then sign in. You see what will be imported first.':
+    'اختر مقدم الرعاية ثم سجّل الدخول. سترى أولًا ما سيتم استيراده.',
+  'No devices yet.': 'لا توجد أجهزة بعد.',
+  'Sync history': 'سجل المزامنة',
+  'Results to check': 'نتائج يجب مراجعتها',
+  'Latest results': 'أحدث النتائج',
+  'Show earlier results': 'عرض النتائج الأقدم',
+  'More about this result': 'المزيد عن هذه النتيجة',
+  '“Less than” sign, text result, flag':
+    'علامة «أقل من»، نتيجة نصية، علامة تنبيه',
+  'Named as': 'مذكور بصفة',
+  'No eye exams yet. They appear here once synced, imported or added.':
+    'لا توجد فحوصات عين بعد. تظهر هنا بعد المزامنة أو الاستيراد أو الإضافة.',
+  'Latest eye exam': 'آخر فحص للعين',
+  'Eye exams': 'فحوصات العين',
+  'No eye measurements yet. They appear here once synced, imported or added.':
+    'لا توجد قياسات للعين بعد. تظهر هنا بعد المزامنة أو الاستيراد أو الإضافة.',
+  'Eye conditions, reports and documents': 'حالات العين وتقاريرها ومستنداتها',
+  'Nothing here yet. Records appear once synced, imported or added.':
+    'لا شيء هنا بعد. تظهر السجلات بعد المزامنة أو الاستيراد أو الإضافة.',
+  'Earlier prescriptions': 'الوصفات السابقة',
+  'Eye images and scans': 'صور العين ومسوحها',
+  'No eye images yet.': 'لا توجد صور للعين بعد.',
+  'It answers questions about your records using an AI model. To use it, turn on Mere Assistant under Experimental features in Settings.':
+    'يجيب عن أسئلتك حول سجلاتك باستخدام نموذج ذكاء اصطناعي. لاستخدامه، شغّل مساعد Mere ضمن الميزات التجريبية في الإعدادات.',
   '{selected} of {total} included': '{selected} من {total} مضمَّنة',
   'Records for': 'سجلات',
   'A backup file of everything, to import again later.':
@@ -321,8 +433,6 @@ export const arabicTranslations: Record<string, string> = {
   'This document could not be found.': 'تعذر العثور على هذا المستند.',
   'Nothing is linked to this document yet.': 'لا شيء مرتبط بهذا المستند بعد.',
   'Records from this document': 'سجلات من هذا المستند',
-  'Add a record while reading. It links back here.':
-    'أضف سجلاً أثناء القراءة. سيرتبط بهذا المستند.',
   'Add linked record': 'إضافة سجل مرتبط',
   '{count} vaccine or check-up may be due':
     'قد يكون لقاح أو فحص {count} مستحقاً',
@@ -367,7 +477,6 @@ export const arabicTranslations: Record<string, string> = {
   'Now showing records for': 'تُعرض الآن سجلات',
   'No eye surgeries yet. They appear here once synced, imported or added.':
     'لا توجد جراحات عيون بعد. تظهر هنا عند مزامنتها أو استيرادها أو إضافتها.',
-  'See what to check': 'عرض ما يجب التحقق منه',
   'Search results': 'البحث في النتائج',
   'Filter results': 'تصفية النتائج',
   'No results match. Clear the search or choose All.':
@@ -441,8 +550,6 @@ export const arabicTranslations: Record<string, string> = {
   'Online name lookups': 'البحث عن الأسماء عبر الإنترنت',
   Code: 'الرمز',
   Dentition: 'الإطباق',
-  'Visual acuity, IOP, refraction, OCT, visual field, and topography metrics will appear here as eye-specific Observations.':
-    'ستظهر هنا قياسات حدة الإبصار وضغط العين والانكسار وOCT والمجال البصري والتضاريس كملاحظات خاصة بالعين.',
   'Showing {visible} of {total} records': 'عرض {visible} من {total} سجلات',
   'Something went wrong while loading records.': 'حدث خطأ أثناء تحميل السجلات.',
   'Unable to load optometry records.': 'تعذر تحميل سجلات البصريات.',
@@ -515,12 +622,10 @@ export const arabicTranslations: Record<string, string> = {
   Records: 'السجلات',
   Reference: 'المرجع',
   'Reference standard': 'المعيار المرجعي',
-  Refractions: 'الانكسارات',
   Remove: 'إزالة',
   Results: 'النتائج',
   result: 'نتيجة',
   results: 'نتائج',
-  'need attention': 'تحتاج إلى انتباه',
   'Reference ranges': 'النطاقات المرجعية',
   Reports: 'التقارير',
   Route: 'طريقة الإعطاء',
@@ -754,13 +859,8 @@ export const arabicTranslations: Record<string, string> = {
   'Add a new connection': 'إضافة اتصال جديد',
   'Add ortho record': 'إضافة سجل تقويم',
   'Allergies and Intolerances': 'الحساسيات وعدم التحمل',
-  'Assessment, active treatment, appliances, aligners, adjustments, ceph measurements, retention, and consent.':
-    'التقييم والعلاج النشط والأجهزة والقوالب والتعديلات وقياسات الرأس والتثبيت والموافقة.',
   'Bookmarked Items': 'العناصر المحفوظة',
   'Bookmarked Labs': 'المختبرات المحفوظة',
-  'Bookmark some labs to see them here': 'احفظ بعض نتائج المختبر لتظهر هنا',
-  'Bookmarking labs will allow you to quickly access them here. You can bookmark labs from the timeline by selecting the icon.':
-    'يسمح لك حفظ نتائج المختبر بالوصول إليها بسرعة من هنا. يمكنك حفظها من الخط الزمني بتحديد الأيقونة.',
   'Cleaning history': 'تاريخ التنظيف',
   Cleanings: 'عمليات التنظيف',
   'Concept based on odontogram references':
@@ -786,7 +886,6 @@ export const arabicTranslations: Record<string, string> = {
   'Get started by connecting to a patient portal': 'ابدأ بالاتصال ببوابة مريض',
   'Hello!': 'مرحبا!',
   'Hide experimental features': 'إخفاء الميزات التجريبية',
-  Images: 'الصور',
   'Link your medical records': 'اربط سجلاتك الطبية',
   'Loading dental records...': 'جار تحميل سجلات الأسنان...',
   Lower: 'سفلي',
@@ -800,8 +899,6 @@ export const arabicTranslations: Record<string, string> = {
   'Open imaging': 'فتح التصوير',
   Orthodontics: 'تقويم الأسنان',
   Perio: 'اللثة',
-  'Prophy, periodontal maintenance, scaling/root planing, fluoride, and hygiene recall.':
-    'التنظيف الوقائي وصيانة اللثة وإزالة الجير/تسوية الجذور والفلورايد ومراجعات العناية.',
   Procedures: 'الإجراءات',
   'Select teeth on the odontogram.': 'حدد الأسنان على مخطط الأسنان.',
   'Send an email': 'إرسال بريد إلكتروني',
@@ -903,7 +1000,6 @@ export const arabicTranslations: Record<string, string> = {
   // Results hub and Summary digest
   'Loading results...': 'جار تحميل النتائج...',
   'No results found.': 'لم يتم العثور على نتائج.',
-  'Open all results': 'فتح كل النتائج',
   Attention: 'انتباه',
   'Unknown date': 'تاريخ غير معروف',
   '{attention} of {total} results may need attention.':
@@ -919,15 +1015,9 @@ export const arabicTranslations: Record<string, string> = {
   'Bring records together from patient portals, files, devices, and manual entry. Everything is stored locally on this device.':
     'اجمع السجلات من بوابات المرضى والملفات والأجهزة والإدخال اليدوي. يتم تخزين كل شيء محليا على هذا الجهاز.',
   'Connected portals': 'البوابات المتصلة',
-  'Patient portals you have connected for automatic syncing.':
-    'بوابات المرضى التي قمت بربطها للمزامنة التلقائية.',
   'No portals connected yet.': 'لا توجد بوابات متصلة بعد.',
   'Add a portal': 'إضافة بوابة',
   'Devices and wearables': 'الأجهزة والأجهزة القابلة للارتداء',
-  'Continuous glucose monitors and other devices you import readings from.':
-    'أجهزة مراقبة الجلوكوز المستمرة وغيرها من الأجهزة التي تستورد قراءاتها.',
-  'No devices yet. Import a FreeStyle Libre export or log device readings manually.':
-    'لا توجد أجهزة بعد. استورد ملف تصدير FreeStyle Libre أو سجل قراءات الجهاز يدويا.',
   'Import records': 'استيراد السجلات',
   'Move records in and out of the app as files — useful when your provider is unsupported.':
     'انقل السجلات من التطبيق وإليه كملفات — مفيد عندما يكون مزود الرعاية لديك غير مدعوم.',
@@ -937,9 +1027,6 @@ export const arabicTranslations: Record<string, string> = {
   'Add a record': 'إضافة سجل',
   'Dental records': 'سجلات الأسنان',
   'Optometry records': 'سجلات البصريات',
-  'Source health / sync history': 'حالة المصادر / سجل المزامنة',
-  'Last successful and attempted sync for every source.':
-    'آخر مزامنة ناجحة وآخر محاولة مزامنة لكل مصدر.',
   'Last sync': 'آخر مزامنة',
   'Last attempt': 'آخر محاولة',
   'No sources yet.': 'لا توجد مصادر بعد.',
@@ -1059,8 +1146,6 @@ export const arabicTranslations: Record<string, string> = {
   'Browse records': 'تصفح السجلات',
   'Go to timeline': 'الانتقال إلى الخط الزمني',
   'The assistant is switched off': 'المساعد مغلق',
-  'Mere Assistant answers questions about your records using an AI model, and is off until you turn it on. Turn on "Enable Mere Assistant" under Experimental features in Settings, and choose OpenAI or a local Ollama instance.':
-    'يجيب مساعد مير عن أسئلتك حول سجلاتك باستخدام نموذج ذكاء اصطناعي، وهو مغلق حتى تفعله. فعل "تمكين مساعد مير" ضمن الميزات التجريبية في الإعدادات، واختر OpenAI أو نسخة Ollama محلية.',
   'Open Settings': 'فتح الإعدادات',
 
   // ---------------------------------------------------------------------
@@ -1118,7 +1203,6 @@ export const arabicTranslations: Record<string, string> = {
   Recorded: 'مسجل',
   Onset: 'البداية',
   'Provenance:': 'المصدر:',
-  'Source and provenance': 'المصدر والأصل',
   'Technical details': 'تفاصيل تقنية',
   'How it arrived': 'كيف وصل',
   Fields: 'الحقول',
@@ -1173,8 +1257,6 @@ export const arabicTranslations: Record<string, string> = {
   // ---------------------------------------------------------------------
   // Utilities hub and tools
   // ---------------------------------------------------------------------
-  'Tools that work on top of your records — prepare for a visit, check what care is due, and export or share what you hold.':
-    'أدوات تعمل فوق سجلاتك — استعد لزيارة، وتحقق مما هو مستحق من رعاية، وصدر أو شارك ما لديك.',
   'All tools': 'كل الأدوات',
   'Change tool': 'تغيير الأداة',
   'Visit prep': 'التحضير للزيارة',
@@ -1187,22 +1269,6 @@ export const arabicTranslations: Record<string, string> = {
   Sharing: 'المشاركة',
   'Audit log': 'سجل التدقيق',
   Trackers: 'المتتبعات',
-  'Build a printable summary and packet for your next visit.':
-    'أنشئ ملخصا وحزمة قابلين للطباعة لزيارتك القادمة.',
-  'See which screenings and vaccines are due or overdue.':
-    'اطلع على الفحوصات واللقاحات المستحقة أو المتأخرة.',
-  'A pocket-sized emergency summary you can print and carry.':
-    'ملخص طوارئ بحجم الجيب يمكنك طباعته وحمله.',
-  'Plot height, weight and BMI against reference percentiles.':
-    'ارسم الطول والوزن ومؤشر كتلة الجسم مقابل النسب المئوية المرجعية.',
-  'Log symptoms, vitals, mood, sleep and activity yourself.':
-    'سجل الأعراض والعلامات الحيوية والمزاج والنوم والنشاط بنفسك.',
-  'Download every record this app holds as a single file.':
-    'نزل كل سجل يحتفظ به هذا التطبيق كملف واحد.',
-  'Set up emergency access, caregiver proxies and share grants.':
-    'أعد الوصول في الطوارئ ووكلاء الرعاية وأذونات المشاركة.',
-  'Review what was exported, shared or changed, and when.':
-    'راجع ما تم تصديره أو مشاركته أو تغييره ومتى.',
   'No audit events yet': 'لا توجد أحداث تدقيق بعد',
 
   // ---------------------------------------------------------------------
@@ -1285,7 +1351,6 @@ export const arabicTranslations: Record<string, string> = {
   Sleep: 'النوم',
   Activity: 'النشاط',
   Steps: 'الخطوات',
-  'Open trackers': 'فتح المتتبعات',
 
   // ---------------------------------------------------------------------
   // Health maintenance
@@ -1293,10 +1358,6 @@ export const arabicTranslations: Record<string, string> = {
   item: 'عنصر',
   'may need attention based on your records and profile.':
     'قد يحتاج إلى انتباه بناء على سجلاتك وملفك الشخصي.',
-  'item needs attention based on the selected schedule.':
-    'عنصر بحاجة إلى انتباه حسب الجدول المحدد.',
-  'items need attention based on the selected schedule.':
-    'عناصر بحاجة إلى انتباه حسب الجدول المحدد.',
   'Log record': 'تسجيل سجل',
   Dismiss: 'تجاهل',
   'Hide dismissed': 'إخفاء المتجاهل',
@@ -1313,15 +1374,7 @@ export const arabicTranslations: Record<string, string> = {
   'Due now': 'مستحق الآن',
   'No due date': 'لا يوجد تاريخ استحقاق',
   'Next actions': 'الإجراءات التالية',
-  'No active recommendations for the selected schedule.':
-    'لا توجد توصيات نشطة للجدول المحدد.',
-  'Everything looks up to date for the selected schedule.':
-    'يبدو كل شيء محدثا بالنسبة للجدول المحدد.',
   'No records yet': 'لا توجد سجلات بعد',
-  'No immunization records yet, so nothing below is a finding about you — it is the routine schedule for the selected country.':
-    'لا توجد سجلات تطعيم بعد، لذا لا شيء أدناه يمثل نتيجة تخصك — إنه الجدول الروتيني للبلد المحدد.',
-  'Without a birth date this list is not filtered by age, so it includes vaccines for every age group.':
-    'بدون تاريخ ميلاد لا تتم تصفية هذه القائمة حسب العمر، لذا تشمل لقاحات كل الفئات العمرية.',
   'Add a birth date in Settings': 'أضف تاريخ ميلاد في الإعدادات',
   'Influenza vaccine': 'لقاح الإنفلونزا',
   'Recommended every flu season for almost everyone 6 months and older.':
@@ -1354,16 +1407,10 @@ export const arabicTranslations: Record<string, string> = {
   'Hepatitis B vaccination': 'تطعيم التهاب الكبد B',
   'A complete hepatitis B series is recommended for all ages.':
     'يوصى بسلسلة كاملة من لقاح التهاب الكبد B لجميع الأعمار.',
-  "Simplified general-population guidance for demonstration — always follow your clinician's recommendations.":
-    'إرشادات مبسطة لعموم الناس لأغراض العرض التجريبي — التزم دائما بتوصيات طبيبك.',
 
   // ---------------------------------------------------------------------
   // Wallet card
   // ---------------------------------------------------------------------
-  'A printable emergency summary. Carry it in your wallet or show it to a provider.':
-    'ملخص طوارئ قابل للطباعة. احمله في محفظتك أو اعرضه على مزود الرعاية.',
-  'The most urgent entries are listed first. Printing includes every entry, not only the ones shown here.':
-    'تدرج أكثر الإدخالات إلحاحا أولا. تشمل الطباعة كل الإدخالات، وليس فقط المعروضة هنا.',
   Print: 'طباعة',
   'Generated by Mere Medical on': 'أنشئ بواسطة مير ميديكال في',
   '. Verify with your care team — this summary may be incomplete.':
@@ -1372,19 +1419,10 @@ export const arabicTranslations: Record<string, string> = {
   // ---------------------------------------------------------------------
   // Growth charts
   // ---------------------------------------------------------------------
-  'plotted against approximate reference percentiles.':
-    'مرسومة مقابل نسب مئوية مرجعية تقريبية.',
-  '-for-age (': '-حسب العمر (',
-  'The shaded band spans the 5th to 95th percentile for':
-    'يمتد النطاق المظلل من النسبة المئوية الخامسة إلى الخامسة والتسعين لدى',
-  'children and the dashed line is the 50th (median).':
-    'الأطفال، والخط المتقطع هو النسبة الخمسون (الوسيط).',
   measurement: 'قياس',
   'plotted.': 'مرسوم.',
   'Age (yrs)': 'العمر (سنوات)',
   BMI: 'مؤشر كتلة الجسم',
-  'Reference percentiles are approximate and for visualization only — not a clinical assessment.':
-    'النسب المئوية المرجعية تقريبية وللعرض المرئي فقط — وليست تقييما سريريا.',
 
   // ---------------------------------------------------------------------
   // Sharing and emergency access
@@ -1462,7 +1500,6 @@ export const arabicTranslations: Record<string, string> = {
   // Record export
   // ---------------------------------------------------------------------
   'Export records': 'تصدير السجلات',
-  'Download your complete record': 'تنزيل سجلك الكامل',
   'Insurance coverage': 'التغطية التأمينية',
   'Referrals and orders': 'الإحالات والطلبات',
   'Imaging studies': 'دراسات التصوير',
@@ -1471,36 +1508,22 @@ export const arabicTranslations: Record<string, string> = {
   'Every record stored on this device, counted once, so the chips add up to the total above. Screens that show one slice of your library report smaller figures — Results, for example, counts lab, imaging and report results and leaves out vitals and other observations.':
     'كل سجل مخزن على هذا الجهاز، محسوب مرة واحدة، بحيث تتطابق الشرائح مع الإجمالي أعلاه. الشاشات التي تعرض جزءا واحدا من مكتبتك تظهر أرقاما أصغر — فصفحة النتائج مثلا تحسب نتائج المختبر والتصوير والتقارير وتستثني العلامات الحيوية والملاحظات الأخرى.',
   'Health summary': 'الملخص الصحي',
-  'Printable HTML document': 'مستند HTML قابل للطباعة',
   'FHIR Bundle': 'حزمة FHIR',
-  'Standards-based JSON (R4)': 'JSON قائم على المعايير (R4)',
-  'What each file contains': 'ما يحتويه كل ملف',
-  'A printable page you can hand to a new clinic or a family member. One section per area, newest first:':
-    'صفحة قابلة للطباعة يمكنك تسليمها إلى عيادة جديدة أو أحد أفراد العائلة. قسم واحد لكل مجال، الأحدث أولا:',
   'Results & vitals': 'النتائج والعلامات الحيوية',
   'Machine-readable, for importing into another health app or keeping as a backup.':
     'قابل للقراءة آليا، للاستيراد إلى تطبيق صحي آخر أو للاحتفاظ به كنسخة احتياطية.',
-  'Exports are generated locally on your device — nothing is uploaded. The FHIR Bundle can be imported into other health apps; the health summary is a portable, human-readable copy.':
-    'تنشأ الملفات المصدرة محليا على جهازك — لا يرفع أي شيء. يمكن استيراد حزمة FHIR إلى تطبيقات صحية أخرى؛ والملخص الصحي نسخة محمولة يمكن للإنسان قراءتها.',
 
   // ---------------------------------------------------------------------
   // Sources and connections
   // ---------------------------------------------------------------------
   'Connected · synced': 'متصل · تمت المزامنة',
   'Browser and portal setup': 'إعداد المتصفح والبوابة',
-  'You can add records from files and manual entry right now. Connecting a patient portal needs a setup step on the server.':
-    'يمكنك إضافة سجلات من الملفات والإدخال اليدوي الآن. أما ربط بوابة مريض فيتطلب خطوة إعداد على الخادم.',
   'On import:': 'عند الاستيراد:',
-  'Restore a full record package exported from Mere. Supports passphrase or passkey encryption.':
-    'استعد حزمة سجلات كاملة مصدرة من مير. يدعم التشفير بعبارة مرور أو بمفتاح مرور.',
   'Choose .emrpkg file': 'اختر ملف .emrpkg',
   'Export encrypted backup': 'تصدير نسخة احتياطية مشفرة',
   'Download all of your records as a single .emrpkg file. Enter a passphrase above to encrypt it.':
     'نزل كل سجلاتك كملف .emrpkg واحد. أدخل عبارة مرور في الأعلى لتشفيره.',
   'Export backup': 'تصدير النسخة الاحتياطية',
-  'Import old JSON backup': 'استيراد نسخة JSON احتياطية قديمة',
-  'Import a legacy JSON export from an earlier version of the app.':
-    'استورد ملف JSON مصدرا من إصدار سابق من التطبيق.',
   'Choose JSON file': 'اختر ملف JSON',
   'Import device file': 'استيراد ملف جهاز',
   'Import a FreeStyle Libre export or other device file as readings. Choose “Device” on the next screen.':
@@ -1552,53 +1575,16 @@ export const arabicTranslations: Record<string, string> = {
   // ---------------------------------------------------------------------
   'What kind of record do you want to add?': 'ما نوع السجل الذي تريد إضافته؟',
   'Results & measurements': 'النتائج والقياسات',
-  'Panels with one or more tests, units and reference ranges':
-    'لوحات تضم فحصا واحدا أو أكثر ووحدات ونطاقات مرجعية',
-  'Blood pressure, heart rate, weight, temperature, SpO₂':
-    'ضغط الدم ومعدل ضربات القلب والوزن ودرجة الحرارة وتشبع الأكسجين',
   'Medications & clinical history': 'الأدوية والتاريخ السريري',
-  'Dose, frequency and route for a medication you take':
-    'الجرعة والتكرار وطريقة الإعطاء لدواء تتناوله',
   'Condition / diagnosis': 'حالة / تشخيص',
-  'An ongoing or past health condition': 'حالة صحية مستمرة أو سابقة',
-  'An allergy or intolerance and its reaction': 'حساسية أو عدم تحمل وتفاعلها',
   'Family history': 'التاريخ العائلي',
-  'A relative’s condition and how they’re related to you':
-    'حالة أحد الأقارب وصلة قرابته بك',
   'Social history': 'التاريخ الاجتماعي',
-  'Smoking, alcohol, substances, occupation and lifestyle':
-    'التدخين والكحول والمواد والمهنة ونمط الحياة',
-  'A vaccine or immunization you received': 'لقاح أو تحصين حصلت عليه',
-  'A procedure, test or operation that was performed':
-    'إجراء أو فحص أو عملية تم إجراؤها',
   'Encounter / visit': 'زيارة / مراجعة',
-  'A clinic visit, appointment or hospital stay':
-    'زيارة عيادة أو موعد أو إقامة في المستشفى',
   Referral: 'إحالة',
-  'A referral to a specialist, clinic or service':
-    'إحالة إلى أخصائي أو عيادة أو خدمة',
-  'A plan of care, goals or follow-up instructions':
-    'خطة رعاية أو أهداف أو تعليمات متابعة',
-  'A target you are working towards, and when you started':
-    'هدف تعمل على تحقيقه، وتاريخ البدء',
-  'A glasses or contact lens prescription, eye by eye':
-    'وصفة نظارات أو عدسات لاصقة، لكل عين',
   'Insurance / coverage': 'تأمين / تغطية',
-  'Payer, member ID, plan type and coverage period':
-    'الجهة الدافعة ورقم العضوية ونوع الخطة وفترة التغطية',
-  'Tooth findings, procedures, cleanings and orthodontics':
-    'ملاحظات الأسنان والإجراءات والتنظيف وتقويم الأسنان',
   'Eye care / optometry': 'رعاية العين / البصريات',
-  'Glasses & contact Rx, refraction, acuity, IOP, surgery':
-    'وصفات النظارات والعدسات اللاصقة والانكسار وحدة البصر وضغط العين والجراحة',
   'Files & devices': 'الملفات والأجهزة',
-  'Attach a scan, photo, PDF or imaging report':
-    'أرفق مسحا أو صورة أو ملف PDF أو تقرير تصوير',
   'Device import': 'استيراد من جهاز',
-  'Import readings from a home device or FreeStyle Libre':
-    'استورد القراءات من جهاز منزلي أو من FreeStyle Libre',
-  'Jump straight to the right form — fields are pre-selected.':
-    'انتقل مباشرة إلى النموذج المناسب — الحقول محددة مسبقا.',
   'Device reading templates': 'قوالب قراءات الأجهزة',
   'Choose a common home-device reading. The form will switch to the matching vital or lab entry.':
     'اختر قراءة شائعة من جهاز منزلي. سينتقل النموذج إلى إدخال العلامة الحيوية أو فحص المختبر المطابق.',
@@ -1645,7 +1631,6 @@ export const arabicTranslations: Record<string, string> = {
   'Result note': 'ملاحظة النتيجة',
   'Provider comments': 'تعليقات مزود الرعاية',
   'Linked documents and reports': 'المستندات والتقارير المرتبطة',
-  'None linked.': 'لا يوجد شيء مرتبط.',
   'Select a result to view details.': 'حدد نتيجة لعرض التفاصيل.',
 
   // ---------------------------------------------------------------------
@@ -1721,7 +1706,6 @@ export const arabicTranslations: Record<string, string> = {
   // Immunizations
   // ---------------------------------------------------------------------
   'Add immunization': 'إضافة تحصين',
-  'Booster and schedule recommendations': 'توصيات الجرعات المعززة والجدول',
   'Country schedule': 'الجدول الوطني',
   'Seasonal flu': 'الإنفلونزا الموسمية',
   'COVID-19 booster': 'الجرعة المعززة لكوفيد-19',
@@ -1743,9 +1727,6 @@ export const arabicTranslations: Record<string, string> = {
   'No matching doses found in the record.':
     'لم يتم العثور على جرعات مطابقة في السجل.',
   'Vaccines by type': 'اللقاحات حسب النوع',
-  'Each dose in the order it was given.': 'كل جرعة بترتيب إعطائها.',
-  'Immunization timeline': 'الخط الزمني للتحصينات',
-  'Every dose, most recent first.': 'كل الجرعات، الأحدث أولا.',
   'Given the same day': 'أعطيت في اليوم نفسه',
   'No other immunizations were recorded on this day.':
     'لم تسجل أي تحصينات أخرى في هذا اليوم.',
@@ -1806,8 +1787,6 @@ export const arabicTranslations: Record<string, string> = {
   'Patient portion': 'حصة المريض',
   EOB: 'بيان المزايا',
   'Claims and EOBs': 'المطالبات وبيانات المزايا',
-  'Drawn as your dentist sees you: your right side is on the left.':
-    'مرسوم كما يراك طبيب أسنانك: جانبك الأيمن على اليسار.',
   Numbering: 'الترقيم',
   'An X-ray, photo or 3D scan (STL, PLY), or a whole CBCT folder of DICOM files.':
     'صورة أشعة أو صورة أو مسح ثلاثي الأبعاد (STL أو PLY)، أو مجلد CBCT كامل من ملفات DICOM.',
@@ -1854,8 +1833,6 @@ export const arabicTranslations: Record<string, string> = {
   'Labs & observations': 'التحاليل والملاحظات',
   'Exam findings': 'نتائج الفحص',
   Assessments: 'التقييمات',
-  'Dental X-rays, CBCT, intraoral photos and scans. They also appear under Imaging.':
-    'صور الأشعة السنية والتصوير المقطعي وصور ومسوح الفم. تظهر أيضًا ضمن التصوير.',
   'No dental X-rays or photos yet. Imaging records that mention teeth or the mouth will be listed here.':
     'لا توجد صور أشعة أو صور للأسنان بعد. ستُدرج هنا سجلات التصوير التي تذكر الأسنان أو الفم.',
   'No dental surgery records yet. Consults, extractions, implants and post-op notes will be listed here.':
@@ -1896,13 +1873,7 @@ export const arabicTranslations: Record<string, string> = {
     'عرض ثلاثي الأبعاد لمسحك. اسحب لتدويره.',
   'Drag to turn the scan; pinch or scroll to zoom.':
     'اسحب لتدوير المسح، وقرّب بإصبعين أو بعجلة الفأرة.',
-  'Listed by name; file not stored here':
-    'مدرج بالاسم فقط؛ الملف غير محفوظ هنا',
   'Loading the scan…': 'جارٍ تحميل المسح…',
-  'No 3D scan file yet. Intraoral scans are usually STL or PLY files; your dental office can export them.':
-    'لا يوجد ملف مسح ثلاثي الأبعاد بعد. مسوح الفم عادةً ملفات STL أو PLY، ويمكن لعيادة الأسنان تصديرها.',
-  'These scan files are listed by name only: the record does not hold the file itself, so there is nothing to draw.':
-    'ملفات المسح هذه مدرجة بالاسم فقط: السجل لا يحتوي على الملف نفسه، فلا يوجد ما يُعرض.',
   'This browser cannot draw 3D (WebGL is off or unavailable). The file is still saved with the record.':
     'لا يستطيع هذا المتصفح عرض الرسوم ثلاثية الأبعاد (WebGL متوقف أو غير متاح). الملف لا يزال محفوظًا مع السجل.',
   'This scan file could not be read.': 'تعذرت قراءة ملف المسح هذا.',
@@ -2002,7 +1973,6 @@ export const arabicTranslations: Record<string, string> = {
   'Care plans, goals, orders, and your own checklist tasks and reminders.':
     'خطط الرعاية والأهداف والطلبات ومهامك وتذكيراتك الخاصة.',
   'New care plan': 'خطة رعاية جديدة',
-  'Service requests': 'طلبات الخدمة',
   'Add task or reminder': 'إضافة مهمة أو تذكير',
   Task: 'مهمة',
   'Add item': 'إضافة عنصر',
@@ -2101,8 +2071,6 @@ export const arabicTranslations: Record<string, string> = {
   'Showing a static placeholder because WebGL is not available in this browser.':
     'يتم عرض عنصر نائب ثابت لأن WebGL غير متاح في هذا المتصفح.',
   'Dental surgery': 'جراحة الأسنان',
-  'Consults, extractions, implant surgery, grafting, post-op notes, and referrals.':
-    'الاستشارات والخلع وجراحة الزراعة والترقيع وملاحظات ما بعد العملية والإحالات.',
   'Add surgery record': 'إضافة سجل جراحة',
   'Dental claim or benefit record': 'سجل مطالبة أو مزايا أسنان',
   'Procedure code': 'رمز الإجراء',
@@ -2141,30 +2109,8 @@ export const arabicTranslations: Record<string, string> = {
   Glasses: 'النظارات',
   'Contact lenses': 'العدسات اللاصقة',
   'Current prescription': 'الوصفة الحالية',
-  'Prescription timeline': 'الخط الزمني للوصفات',
-  'Your most recent glasses and contact lens prescriptions.':
-    'أحدث وصفات النظارات والعدسات اللاصقة لديك.',
-  'How your glasses and contact lens prescriptions have changed over time.':
-    'كيف تغيرت وصفات النظارات والعدسات اللاصقة لديك مع الوقت.',
-  'No glasses prescription on file yet.': 'لا توجد وصفة نظارات مسجلة بعد.',
-  'No contact lens prescription on file yet.':
-    'لا توجد وصفة عدسات لاصقة مسجلة بعد.',
-  'No change from the previous prescription of this type.':
-    'لا يوجد تغير عن الوصفة السابقة من هذا النوع.',
   'Add a glasses or contact lens prescription to see your current numbers here.':
     'أضف وصفة نظارات أو عدسات لاصقة لترى أرقامك الحالية هنا.',
-  'Glasses and contact lens prescriptions will appear here as a dated timeline once added or synced.':
-    'ستظهر وصفات النظارات والعدسات اللاصقة هنا كخط زمني مؤرخ بمجرد إضافتها أو مزامنتها.',
-  'Checkup history': 'تاريخ المراجعات',
-  'Comprehensive eye exams, annual visits, contact lens reviews, and recall history.':
-    'فحوص العين الشاملة والزيارات السنوية ومراجعات العدسات اللاصقة وتاريخ المراجعات.',
-  'Eye imaging and device reports': 'تصوير العين وتقارير الأجهزة',
-  'OCT, fundus photos, visual fields, topography, biometry, PDFs, and DICOM remain connected to the Imaging workspace.':
-    'تبقى صور OCT وصور قاع العين والمجالات البصرية والتضاريس والقياسات الحيوية وملفات PDF وDICOM مرتبطة بمساحة عمل التصوير.',
-  'Ocular conditions, procedures, and documents':
-    'الحالات والإجراءات والمستندات العينية',
-  'Refractive and ocular surgeries — LASIK, SMILE, PRK, cataract/IOL, and more.':
-    'جراحات تصحيح الإبصار وجراحات العين — الليزك وSMILE وPRK والساد والعدسات داخل العين وغيرها.',
   'Eye surgeries will appear here once added or synced. Use “Surgery” in the quick-add bar to record one.':
     'ستظهر جراحات العين هنا بمجرد إضافتها أو مزامنتها. استخدم "الجراحة" في شريط الإضافة السريعة لتسجيل واحدة.',
   'Surgery details': 'تفاصيل الجراحة',
@@ -2195,8 +2141,6 @@ export const arabicTranslations: Record<string, string> = {
   // ---------------------------------------------------------------------
   // Summary dashboard
   // ---------------------------------------------------------------------
-  'For you': 'لك',
-  'Open timeline': 'فتح الخط الزمني',
   'Allergies and conditions': 'الحساسيات والحالات',
   'Sparkline - click to open graph': 'مخطط مصغر - اضغط لفتح الرسم البياني',
   'Unpin lab': 'إلغاء تثبيت الفحص',
@@ -2428,20 +2372,12 @@ export const arabicTranslations: Record<string, string> = {
   'Advanced settings': 'الإعدادات المتقدمة',
   'All profiles on this device': 'جميع الملفات الشخصية على هذا الجهاز',
   'All source tasks': 'جميع مهام المصادر',
-  'Attach a report, image, or other file to a document record.':
-    'أرفق تقريراً أو صورة أو ملفاً آخر بسجل مستند.',
   Basic: 'أساسية',
   'Basic settings': 'الإعدادات الأساسية',
   Caregivers: 'مقدمو الرعاية',
   'Changes saved on this device.': 'تم حفظ التغييرات على هذا الجهاز.',
-  'Choose a form. You can review it before saving to the selected profile.':
-    'اختر نموذجاً. يمكنك مراجعته قبل حفظه في الملف الشخصي المحدد.',
   'Choose how to add records. Your records stay on this device.':
     'اختر طريقة إضافة السجلات. تبقى سجلاتك على هذا الجهاز.',
-  'Choose the kind of file you want to add.':
-    'اختر نوع الملف الذي تريد إضافته.',
-  'Choose your provider, review what will be imported, then sign in to its patient portal.':
-    'اختر جهة الرعاية، وراجع ما سيُستورد، ثم سجّل الدخول إلى بوابة المرضى التابعة لها.',
   'Connect a patient portal': 'ربط بوابة مرضى',
   'Device readings': 'قراءات الأجهزة',
   'Document or image': 'مستند أو صورة',
@@ -2458,8 +2394,6 @@ export const arabicTranslations: Record<string, string> = {
   'Find your provider and sign in to import records.':
     'ابحث عن جهة الرعاية وسجّل الدخول لاستيراد السجلات.',
   'Hide preview': 'إخفاء المعاينة',
-  'Import a FreeStyle Libre export as glucose readings.':
-    'استورد ملفاً مصدّراً من FreeStyle Libre على هيئة قراءات لسكر الدم.',
   'Import a file': 'استيراد ملف',
   'Included records': 'السجلات المضمّنة',
   'Lab options': 'خيارات المختبر',
@@ -2484,8 +2418,6 @@ export const arabicTranslations: Record<string, string> = {
   'Reference ranges affect result flags and the Attention filter. Your selected reference is always shown above the lab list.':
     'تؤثر النطاقات المرجعية في علامات النتائج ومرشّح «انتباه». يظهر المرجع الذي اخترته دائماً فوق قائمة نتائج المختبر.',
   'Reference:': 'المرجع:',
-  'Review connected portals, imported devices, and sync history.':
-    'راجع البوابات المتصلة والأجهزة التي استوردت بياناتها وسجل المزامنة.',
   'Review date': 'تاريخ المراجعة',
   'Review date (optional)': 'تاريخ المراجعة (اختياري)',
   'Save contact details and critical notes for this profile. This does not publish an emergency page.':

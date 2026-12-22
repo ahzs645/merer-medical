@@ -1,3 +1,4 @@
+import { Disclosure } from '../../shared/components/Disclosure';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Reading } from '../../shared/components/Reading';
 import { useSearchParams } from 'react-router-dom';
@@ -130,6 +131,9 @@ export function ResultsTab() {
   );
 }
 
+/** Groups the list shows at first, and adds each time more are asked for. */
+const RESULTS_SHOWN = 30;
+
 function ResultsHubContent({
   groups,
   detailsById,
@@ -152,9 +156,17 @@ function ResultsHubContent({
   const [enabledOverlayModes, setEnabledOverlayModes] = useState<
     ReferenceOverlayMode[]
   >(() => [referenceMode]);
-  // Phones only: the picker is collapsed so records start near the top.
-  const [showReferencePicker, setShowReferencePicker] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
+  // A long history is shown a stretch at a time. It starts again at the top
+  // when the search or the filter changes what the list holds.
+  const listKey = `${searchParams.get('q') ?? ''}|${searchParams.get('filter') ?? ''}`;
+  const [shownList, setShownList] = useState({
+    key: listKey,
+    count: RESULTS_SHOWN,
+  });
+  const shownCount =
+    shownList.key === listKey ? shownList.count : RESULTS_SHOWN;
+  const visibleGroups = groups.slice(0, shownCount);
   const selectedId = searchParams.get(RESULT_SELECTION_PARAM) || undefined;
   const selectResult = (id: string) => {
     setSearchParams((current) => {
@@ -179,30 +191,6 @@ function ResultsHubContent({
     <section className="mx-auto flex min-h-full w-full max-w-7xl flex-col gap-3 bg-gray-50 p-3 sm:gap-4 sm:p-4 lg:h-full lg:min-h-[32rem] lg:px-8">
       {/* No page title or blurb here: the banner above carries both. */}
       <div className="flex min-h-0 flex-1 flex-col gap-3 sm:gap-4">
-        <button
-          type="button"
-          onClick={() => setShowReferencePicker((shown) => !shown)}
-          aria-expanded={showReferencePicker}
-          className={`${selectedId ? 'hidden' : 'flex'} min-h-9 items-center justify-between gap-2 rounded-md border border-gray-200 bg-white px-3 text-sm text-gray-700 shadow-sm sm:hidden`}
-        >
-          <span>{t('Reference ranges')}</span>
-          <span className="font-semibold text-gray-900">
-            {referenceOverlayLabels[referenceMode]}
-          </span>
-        </button>
-        <div
-          className={
-            selectedId
-              ? 'hidden lg:block'
-              : `${showReferencePicker ? '' : 'hidden'} sm:block`
-          }
-        >
-          <LabReferenceStandardControl
-            selectedMode={referenceMode}
-            setSelectedMode={setReferenceMode}
-          />
-        </div>
-
         <div className="grid min-h-0 flex-1 gap-4 lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(20rem,0.9fr)_minmax(0,1.4fr)]">
           <section
             aria-label={t('Result list')}
@@ -221,20 +209,48 @@ function ResultsHubContent({
                 )}
               </div>
             ) : (
-              groups.map((group, index) => (
-                <ResultGroupSection
-                  key={group.id}
-                  group={group}
-                  // Most groups are one result, so a busy day printed the
-                  // same "OCT 22, 2026" header over every row. Name the day
-                  // once and let the rows that follow sit under it.
-                  showDate={
-                    index === 0 || !sameDay(groups[index - 1].date, group.date)
-                  }
-                  selectedId={selectedDetail?.detailId}
-                  onSelect={selectResult}
-                />
-              ))
+              <>
+                {visibleGroups.map((group, index) => (
+                  <ResultGroupSection
+                    key={group.id}
+                    group={group}
+                    // Most groups are one result, so a busy day printed the
+                    // same "OCT 22, 2026" header over every row. Name the day
+                    // once and let the rows that follow sit under it.
+                    showDate={
+                      index === 0 ||
+                      !sameDay(groups[index - 1].date, group.date)
+                    }
+                    selectedId={selectedDetail?.detailId}
+                    onSelect={selectResult}
+                  />
+                ))}
+                {groups.length > shownCount && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setShownList({
+                        key: listKey,
+                        count: shownCount + RESULTS_SHOWN,
+                      })
+                    }
+                    className="text-primary-700 min-h-11 w-full border-t border-gray-100 px-3 text-sm font-semibold hover:bg-gray-50"
+                  >
+                    {t('Show earlier results')}
+                  </button>
+                )}
+                <div className="border-t border-gray-100 px-3 py-1">
+                  <Disclosure
+                    title={t('Reference ranges')}
+                    note={referenceOverlayLabels[referenceMode]}
+                  >
+                    <LabReferenceStandardControl
+                      selectedMode={referenceMode}
+                      setSelectedMode={setReferenceMode}
+                    />
+                  </Disclosure>
+                </div>
+              </>
             )}
           </section>
 
@@ -414,27 +430,13 @@ function ResultDetailPanel({
         </div>
       </header>
 
-      <MetadataGrid detail={detail} />
-
       {detail.type === 'lab' && detail.group && detail.lab ? (
         <div className="space-y-4">
           <section className="rounded-md border border-gray-200 p-3">
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-              <InfoBlock
-                label="Latest value"
-                value={formatResultValue(detail.lab)}
-              />
-              <InfoBlock
-                label="Selected range"
-                value={detail.labEvaluation?.referenceRange || 'Not mapped'}
-              />
-              <InfoBlock
-                label="Source range"
-                value={
-                  detail.labEvaluation?.sourceReferenceRange || 'Not provided'
-                }
-              />
-            </div>
+            <InfoBlock
+              label="Latest value"
+              value={formatResultValue(detail.lab)}
+            />
             {detail.labEvaluation ? (
               <div className="mt-3">
                 <ReferenceRangeDisplay
@@ -470,26 +472,35 @@ function ResultDetailPanel({
       ) : (
         <ReportDetailBody detail={detail} />
       )}
+      <MetadataFold detail={detail} />
     </div>
   );
 }
 
-function MetadataGrid({ detail }: { detail: ResultDetail }) {
+/** Where a result came from: for a call to the lab, not for reading it. */
+function MetadataFold({ detail }: { detail: ResultDetail }) {
+  const { t } = useInterfaceLanguage();
+  const facts: [string, string | undefined][] = [
+    ['Status', resultStatusLabel(detail.status)],
+    ['Collected', formatMaybeDate(detail.collectionDate)],
+    ['Updated', formatMaybeDate(detail.updatedDate)],
+    ['Performer', detail.performer || detail.provider],
+    ['Source range', detail.labEvaluation?.sourceReferenceRange],
+    ['Accession', detail.accessionId],
+    ['Report ID', detail.reportId || detail.studyId],
+  ];
   return (
-    <section className="grid gap-3 rounded-md border border-gray-200 bg-gray-50 p-3 sm:grid-cols-2 xl:grid-cols-3">
-      <InfoBlock label="Status" value={resultStatusLabel(detail.status)} />
-      <InfoBlock
-        label="Collected"
-        value={formatMaybeDate(detail.collectionDate)}
-      />
-      <InfoBlock label="Updated" value={formatMaybeDate(detail.updatedDate)} />
-      <InfoBlock
-        label="Performer"
-        value={detail.performer || detail.provider}
-      />
-      <InfoBlock label="Accession" value={detail.accessionId} />
-      <InfoBlock label="Report ID" value={detail.reportId || detail.studyId} />
-    </section>
+    <Disclosure
+      title={t('Details')}
+      className="rounded-md border border-gray-200 px-3 py-1"
+    >
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {facts.map(
+          ([label, value]) =>
+            value && <InfoBlock key={label} label={label} value={value} />,
+        )}
+      </div>
+    </Disclosure>
   );
 }
 
@@ -498,8 +509,7 @@ function ReportDetailBody({ detail }: { detail: ResultDetail }) {
     <div className="space-y-4">
       {detail.metadataOnly ? (
         <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-          Report metadata only. No lab components, narrative, impression, scans,
-          or attachments were available in the connected record.
+          The source sent only a name and date, with no values or report text.
         </div>
       ) : null}
       <TextSection title="Impression" value={detail.impression} />
@@ -517,13 +527,11 @@ function ReportDetailBody({ detail }: { detail: ResultDetail }) {
           </ul>
         </section>
       ) : null}
-      <section>
-        <h2 className="text-sm font-semibold text-gray-900">
-          Linked documents and reports
-        </h2>
-        {detail.linkedDocuments.length === 0 ? (
-          <p className="mt-2 text-sm text-gray-600">None linked.</p>
-        ) : (
+      {detail.linkedDocuments.length > 0 && (
+        <section>
+          <h2 className="text-sm font-semibold text-gray-900">
+            Linked documents and reports
+          </h2>
           <div className="mt-2 divide-y divide-gray-100 rounded-md border border-gray-200">
             {detail.linkedDocuments.map((document) => (
               <div key={document.id} className="px-3 py-2">
@@ -539,8 +547,8 @@ function ReportDetailBody({ detail }: { detail: ResultDetail }) {
               </div>
             ))}
           </div>
-        )}
-      </section>
+        </section>
+      )}
     </div>
   );
 }

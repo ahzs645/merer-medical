@@ -63,11 +63,16 @@ export function DentalRecordDetailTab() {
 
   const facts: [string, string | undefined][] = [
     ['Date', formatRecordDate(record.date, '') || undefined],
-    ['Status', details.dentalStatus || statusWord(record)],
+    [
+      'Status',
+      details.dentalStatus || details.orthoStatus || statusWord(record),
+    ],
     [
       'Surfaces',
       record.surfaces.length ? record.surfaces.join(', ') : undefined,
     ],
+    ['Arch', details.orthoArch || details.dentalArch],
+    ['Dentition', details.dentition],
     ['Provider', details.dentalProvider],
     ['Location', details.dentalLocation],
     ['Procedure code', details.procedureCode],
@@ -75,6 +80,7 @@ export function DentalRecordDetailTab() {
     ['Fee', details.estimatedCost],
     ['Insurance estimate', details.insuranceEstimate],
     ['Patient portion', details.patientPortion],
+    ['Signature', details.signatureStatus],
     ['Planned items', details.treatmentPlanItems],
     [
       'Next due',
@@ -91,6 +97,7 @@ export function DentalRecordDetailTab() {
     ],
     ['Phase', details.orthoPhase],
     ['Appliance', details.orthoAppliance],
+    ['Molar class', details.molarClass],
     [
       'Aligner',
       details.alignerCurrent && details.alignerTotal

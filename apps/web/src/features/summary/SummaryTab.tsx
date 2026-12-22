@@ -50,13 +50,9 @@ import {
   Droppable,
   OnDragEndResponder,
 } from 'react-beautiful-dnd';
-import { ChevronRightIcon } from '@heroicons/react/24/outline';
 import { EyeIcon } from '@heroicons/react/24/outline';
 import { EyeSlashIcon } from '@heroicons/react/24/outline';
-import { useLocalConfig } from '../../app/providers/LocalConfigProvider';
 import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvider';
-import { Link } from 'react-router-dom';
-import { Routes as AppRoutes } from '../../Routes';
 import { ResultsDigestCard } from '../results/ResultsDigestCard';
 
 function fetchMedications(
@@ -570,15 +566,8 @@ function SummaryTab() {
 
   return (
     <AppPage banner={<GenericBanner text={t('Summary')} />}>
-      <div className="relative mx-auto flex lg:max-w-7xl flex-col gap-x-4 px-4 lg:px-8 sm:grid sm:grid-cols-6">
-        <ForYouFeed
-          medicationCount={meds.length}
-          conditionCount={cond.length}
-          immunizationCount={imm.length}
-          allergyCount={allergy.length}
-        />
+      <div className="relative mx-auto grid grid-cols-6 items-start gap-4 px-4 py-4 lg:max-w-7xl lg:px-8">
         <ResultsDigestCard />
-        <TrackersSummaryCard />
         {sortedCards.map((card) => {
           if (!card.is_visible) return null;
           switch (card.type) {
@@ -600,6 +589,7 @@ function SummaryTab() {
               return null;
           }
         })}
+        <TrackersSummaryCard />
       </div>
       <Modal open={showEditModal} setOpen={setShowEditModal}>
         <ModalHeader
@@ -643,7 +633,10 @@ function SummaryTab() {
                               </div>
                               <div className="flex justify-center align-middle items-center h-full">
                                 <button
-                                  className="mx-4"
+                                  type="button"
+                                  aria-pressed={card.is_visible}
+                                  aria-label={`${t('Show')}: ${t(CardTypeToDisplayMap[card.type])}`}
+                                  className="mx-1 inline-flex h-9 w-9 items-center justify-center"
                                   onClick={() => {
                                     reducer({
                                       type: ActionTypes.UPDATE_CARD,
@@ -677,7 +670,8 @@ function SummaryTab() {
         </div>
       </Modal>
       <button
-        className="w-full flex transition hover:scale-105 active:scale-95 text-gray-800 font-bold py-4 px-4 rounded-full align-baseline justify-center items-center"
+        type="button"
+        className="text-primary-700 mx-auto mb-6 flex min-h-9 items-center justify-center rounded-md px-3 text-sm font-semibold hover:bg-gray-100"
         onClick={() => {
           setShowEditModal(true);
         }}
@@ -686,111 +680,6 @@ function SummaryTab() {
         <PencilSquareIcon className="ms-1 h-4 w-4" />
       </button>
     </AppPage>
-  );
-}
-
-function ForYouFeed({
-  medicationCount,
-  conditionCount,
-  immunizationCount,
-  allergyCount,
-}: {
-  medicationCount: number;
-  conditionCount: number;
-  immunizationCount: number;
-  allergyCount: number;
-}) {
-  const { t } = useInterfaceLanguage();
-  // Each tile is labelled with the record area it opens. The labels used to be
-  // mood words ("For you", "For review"), which made the first tile repeat the
-  // section heading word for word and told nobody where the tap would land.
-  //
-  // The count goes through a format string rather than being assembled in
-  // English and handed to `t()` as a finished sentence: "3 records" is one of
-  // an unbounded set of strings a dictionary cannot hold, so in Arabic every
-  // one of these tiles stayed English. Same fix as the timeline card titles.
-  const recordCount = (count: number) =>
-    (count === 1 ? t('{count} record') : t('{count} records')).replace(
-      '{count}',
-      `${count}`,
-    );
-
-  const items = [
-    medicationCount > 0
-      ? {
-          label: 'Medications',
-          title: recordCount(medicationCount),
-          route: AppRoutes.Medications,
-        }
-      : undefined,
-    allergyCount > 0
-      ? {
-          label: 'Allergies',
-          title: recordCount(allergyCount),
-          route: AppRoutes.Allergies,
-        }
-      : undefined,
-    conditionCount > 0
-      ? {
-          label: 'Conditions',
-          title: recordCount(conditionCount),
-          route: AppRoutes.Conditions,
-        }
-      : undefined,
-    immunizationCount > 0
-      ? {
-          label: 'Immunizations',
-          title: recordCount(immunizationCount),
-          route: AppRoutes.Immunizations,
-        }
-      : undefined,
-  ].filter((item): item is NonNullable<typeof item> => Boolean(item));
-
-  if (items.length === 0) return null;
-
-  return (
-    <section className="col-span-6 mb-4 rounded-md bg-white p-4 shadow-sm ring-1 ring-gray-200">
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h2 className="text-base font-semibold text-gray-900">
-            {t('For you')}
-          </h2>
-        </div>
-        <Link
-          to={AppRoutes.Timeline}
-          className="inline-flex min-h-9 items-center text-sm font-semibold text-primary-700 hover:text-primary-900"
-        >
-          {t('Open timeline')}
-        </Link>
-      </div>
-      <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-        {items.map((item) => (
-          // Flat bordered boxes read as static panels, so give each tile the
-          // usual link affordances: a chevron, hover lift, press feedback and
-          // a visible keyboard focus ring.
-          <Link
-            key={`${item.label}-${item.title}`}
-            to={item.route}
-            className="group flex items-start justify-between gap-2 rounded-md border border-gray-200 p-3 transition hover:border-primary-300 hover:bg-primary-50 hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 active:scale-[99%]"
-          >
-            <span className="min-w-0">
-              <span className="block text-xs font-semibold uppercase tracking-wide text-primary-700">
-                {t(item.label)}
-              </span>
-              <span className="mt-1 block text-sm font-semibold text-gray-900 group-hover:underline">
-                {/* Already translated by `recordCount`, which fills a format
-                    string rather than composing one to look up. */}
-                {item.title}
-              </span>
-            </span>
-            <ChevronRightIcon
-              className="mt-0.5 h-4 w-4 shrink-0 text-gray-400 transition group-hover:translate-x-0.5 group-hover:text-primary-700"
-              aria-hidden="true"
-            />
-          </Link>
-        ))}
-      </div>
-    </section>
   );
 }
 

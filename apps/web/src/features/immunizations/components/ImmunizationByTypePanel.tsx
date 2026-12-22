@@ -5,7 +5,10 @@ import { useInterfaceLanguage } from '../../../app/providers/InterfaceLanguagePr
 import { safeFormatDate } from '../../../shared/utils/dateFormatters';
 import { ImmunizationRecommendation, ImmunizationRecord } from '../types';
 import { wasGiven } from '../utils/immunizationRecords';
-import { recommendationStatusOf } from '../utils/recommendationStatus';
+import {
+  isActionable,
+  recommendationStatusOf,
+} from '../utils/recommendationStatus';
 import type { VaccineKey } from '../utils/vaccineClassification';
 import { vaccineGroupLabel } from '../utils/vaccineGroupLabels';
 
@@ -64,21 +67,11 @@ export function ImmunizationByTypePanel({
 
   return (
     <section className="min-w-0 rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-200 sm:p-5">
-      <div className="flex items-baseline justify-between gap-2">
-        <div>
-          <h2 className="text-base font-semibold text-gray-900">
-            {t('Vaccines by type')}
-          </h2>
-          <p className="mt-0.5 text-sm text-gray-600">
-            {t('Each dose in the order it was given.')}
-          </p>
-        </div>
-        <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-gray-600">
-          {rows.length} {t('types')}
-        </span>
-      </div>
+      <h2 className="text-base font-semibold text-gray-900">
+        {t('Vaccines by type')}
+      </h2>
 
-      <ul className="mt-4 divide-y divide-gray-100">
+      <ul className="mt-2 divide-y divide-gray-100">
         {rows.map((row) => {
           const status = statusByGroup.get(row.key);
           const statusMeta = status
@@ -86,21 +79,29 @@ export function ImmunizationByTypePanel({
             : undefined;
           const StatusIcon = statusMeta?.icon;
           return (
-            <li key={row.key} className="py-3 first:pt-0 last:pb-0">
+            <li key={row.key} className="py-3 last:pb-0">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="min-w-0 truncate text-sm font-semibold text-gray-900">
+                <h3 className="min-w-0 break-words text-sm font-semibold text-gray-900">
                   {t(row.label)}
                 </h3>
                 <div className="flex shrink-0 items-center gap-1.5">
-                  {statusMeta && StatusIcon && (
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${statusMeta.badge}`}
-                    >
-                      <StatusIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                      {t(statusMeta.label)}
-                    </span>
-                  )}
-                  <span className="inline-flex min-h-9 items-center rounded-full bg-primary-50 px-2 py-0.5 text-xs font-semibold text-primary-700">
+                  {/* What is due is listed above; saying it again here made
+                      one late vaccine look like two. */}
+                  {status &&
+                    !isActionable(status) &&
+                    statusMeta &&
+                    StatusIcon && (
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${statusMeta.badge}`}
+                      >
+                        <StatusIcon
+                          className="h-3.5 w-3.5"
+                          aria-hidden="true"
+                        />
+                        {t(statusMeta.label)}
+                      </span>
+                    )}
+                  <span className="text-xs text-gray-600">
                     {row.doses.length}{' '}
                     {row.doses.length === 1 ? t('dose') : t('doses')}
                   </span>

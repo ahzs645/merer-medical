@@ -26,17 +26,17 @@ const DOORS: Record<Door, { to: string; label: string; what: string }> = {
   export: {
     to: AppRoutes.RecordExport,
     label: 'Export records',
-    what: 'a printable summary, or a FHIR bundle another app can read',
+    what: 'A page to print, or a file for another health app',
   },
   sharing: {
     to: AppRoutes.Sharing,
     label: 'Sharing',
-    what: 'a package of everything on this device, profile and connections included',
+    what: 'Everything on this device in one file, with a password if you want',
   },
   'visit-prep': {
     to: AppRoutes.VisitPrep,
     label: 'Visit prep',
-    what: 'a visit-sized packet for one appointment',
+    what: 'A summary for one appointment',
   },
 };
 
@@ -57,9 +57,11 @@ export function OtherDownloadDoors({ from }: { from: Door }) {
               className="flex min-h-9 items-center justify-between gap-3 rounded-md border border-gray-200 px-3 py-2 text-primary-800 hover:bg-primary-50"
             >
               <span className="min-w-0">
-                <span className="block font-semibold">{DOORS[key].label}</span>
+                <span className="block font-semibold">
+                  {t(DOORS[key].label)}
+                </span>
                 <span className="block text-xs text-gray-600">
-                  {DOORS[key].what}
+                  {t(DOORS[key].what)}
                 </span>
               </span>
               <ChevronRightIcon

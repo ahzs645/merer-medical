@@ -408,6 +408,7 @@ function ageLabel(birthday?: string, now = new Date()): string {
 }
 
 export function WalletCardTab() {
+  const { t } = useInterfaceLanguage();
   const user = useUser();
   const { data, status } = useWalletData();
   const generatedAt = useMemo(() => new Date(), []);
@@ -421,23 +422,18 @@ export function WalletCardTab() {
       <div className="h-full overflow-y-auto bg-gray-50">
         <div className="page-column w-full px-4 py-4 pb-24 sm:px-6 lg:px-8">
           <div className="mb-4 flex items-start justify-between gap-3 print:hidden">
-            <div>
-              <p className="text-sm text-gray-600">
-                A printable emergency summary. Carry it in your wallet or show
-                it to a provider.
-              </p>
-              <p className="mt-1 text-xs text-gray-500">
-                The most urgent entries are listed first. Printing includes
-                every entry, not only the ones shown here.
-              </p>
-            </div>
+            <p className="self-center text-sm text-gray-600">
+              {t(
+                'The printed card lists everything, not only what shows here.',
+              )}
+            </p>
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary-700"
+              className="inline-flex shrink-0 items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary-700"
             >
               <PrinterIcon className="h-5 w-5" />
-              Print
+              {t('Print')}
             </button>
           </div>
 
@@ -571,7 +567,11 @@ function WalletSection({
   loading: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const overflowCount = Math.max(items.length - SCREEN_ROW_CAP, 0);
+  const { t } = useInterfaceLanguage();
+  // An allergy left behind a button is one a responder does not read.
+  const overflowCount = emphasis
+    ? 0
+    : Math.max(items.length - SCREEN_ROW_CAP, 0);
   const capped = overflowCount > 0 && !expanded;
 
   return (
@@ -621,7 +621,12 @@ function WalletSection({
               onClick={() => setExpanded(!expanded)}
               className="mt-1.5 inline-flex min-h-9 items-center text-xs font-semibold text-primary-700 hover:text-primary-900 print:hidden"
             >
-              {expanded ? 'Show fewer' : `+${overflowCount} more`}
+              {expanded
+                ? t('Show fewer')
+                : t('and {count} more').replace(
+                    '{count}',
+                    String(overflowCount),
+                  )}
             </button>
           )}
         </>

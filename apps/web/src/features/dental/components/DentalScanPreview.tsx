@@ -57,13 +57,9 @@ export function DentalScanPreview({ imaging }: { imaging: ImagingItem[] }) {
           </h2>
           <p className="text-sm text-gray-600">
             {scanSources.length === 0
-              ? t(
-                  'No 3D scan file yet. Intraoral scans are usually STL or PLY files; your dental office can export them.',
-                )
+              ? t('No 3D scan file yet. Your dental office can export one.')
               : viewable.length === 0
-                ? t(
-                    'These scan files are listed by name only: the record does not hold the file itself, so there is nothing to draw.',
-                  )
+                ? t('Only the names of these scans are here, not the files.')
                 : t('Drag to turn the scan; pinch or scroll to zoom.')}
           </p>
         </div>
@@ -127,7 +123,7 @@ export function DentalScanPreview({ imaging }: { imaging: ImagingItem[] }) {
                   <span className="mt-0.5 text-xs text-slate-600">
                     {canView
                       ? `${(source.format as string).toUpperCase()} · ${t('View in 3D')}`
-                      : t('Listed by name; file not stored here')}
+                      : t('Name only')}
                   </span>
                 </button>
               </li>
@@ -161,6 +157,11 @@ function scanFormat(...values: (string | undefined)[]): ScanFormat | undefined {
   )
     return 'stl';
   return undefined;
+}
+
+/** Whether a record is already listed here, as something to turn around. */
+export function isDentalScan(item: ImagingItem) {
+  return getDentalScanSources([item]).length > 0;
 }
 
 function getDentalScanSources(imaging: ImagingItem[]): ScanSource[] {

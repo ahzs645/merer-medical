@@ -76,7 +76,7 @@ export function ReferralsTab() {
       {filtered.map((item) => (
         <article
           key={item.id}
-          className="rounded-md bg-white p-4 shadow-sm ring-1 ring-gray-200"
+          className="rounded-md bg-white px-4 pb-2 pt-3 shadow-sm ring-1 ring-gray-200"
         >
           <div className="relative flex flex-wrap items-start justify-between pe-8 gap-x-3 gap-y-1">
             {/* The card's actions — View source, Edit, History, Delete — sit
@@ -95,7 +95,6 @@ export function ReferralsTab() {
                 )}
                 <FactList facts={[item.requester, item.performer]} />
               </div>
-              <SourceLine source={item.source} />
               {item.notes.length > 0 && (
                 <div className="mt-2 space-y-1 text-xs text-gray-600">
                   {item.notes.map((note, i) => (
@@ -112,7 +111,11 @@ export function ReferralsTab() {
               </span>
             )}
           </div>
-          <RecordMoreDetails document={item.document} title={item.name} />
+          <RecordMoreDetails
+            document={item.document}
+            title={item.name}
+            lead={<SourceLine source={item.source} className="!mt-0" />}
+          />
           {/* A referral you typed is a referral you can mistype. The component
               shows nothing for records synced from a provider. */}
         </article>

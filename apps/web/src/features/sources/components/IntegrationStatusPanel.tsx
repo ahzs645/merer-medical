@@ -116,8 +116,8 @@ export function IntegrationStatusPanel({
               </h2>
               <p className="mt-0.5 text-sm text-gray-500">
                 {status.publicUrlConfigured && status.anyPortalEnabled
-                  ? 'Check which patient portals are available before connecting.'
-                  : 'You can add records from files and manual entry right now. Connecting a patient portal needs a setup step on the server.'}
+                  ? 'Which patient portals this app can reach.'
+                  : 'Not set up yet. You can still add files or type records in.'}
               </p>
             </div>
             <ChevronDownIcon

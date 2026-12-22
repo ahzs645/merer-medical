@@ -1,5 +1,5 @@
 import { ChevronDownIcon } from '@heroicons/react/24/outline';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvider';
 import { ClinicalDocument } from '../../models/clinical-document/ClinicalDocument.type';
@@ -17,10 +17,13 @@ import { ProvenancePanel } from './ProvenancePanel';
 export function RecordMoreDetails({
   document,
   title,
+  lead,
 }: {
   document: ClinicalDocument;
   /** What the card already says, so it is not said twice. */
   title: string;
+  /** The card's last line, which the button shares. */
+  lead?: ReactNode;
 }) {
   const { t } = useInterfaceLanguage();
   const [open, setOpen] = useState(false);
@@ -28,19 +31,22 @@ export function RecordMoreDetails({
 
   return (
     <div className="mt-1">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-label={`${t('Details')}: ${title}`}
-        onClick={() => setOpen((shown) => !shown)}
-        className="text-primary-700 hover:text-primary-900 inline-flex min-h-9 items-center gap-1 text-sm font-semibold"
-      >
-        {t('Details')}
-        <ChevronDownIcon
-          aria-hidden="true"
-          className={`h-4 w-4 ${open ? 'rotate-180' : ''}`}
-        />
-      </button>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0 flex-1 text-xs text-gray-600">{lead}</div>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-label={`${t('Details')}: ${title}`}
+          onClick={() => setOpen((shown) => !shown)}
+          className="text-primary-700 hover:text-primary-900 -me-1 inline-flex min-h-9 shrink-0 items-center gap-1 px-1 text-sm font-semibold"
+        >
+          {t('Details')}
+          <ChevronDownIcon
+            aria-hidden="true"
+            className={`h-4 w-4 ${open ? 'rotate-180' : ''}`}
+          />
+        </button>
+      </div>
       {open && (
         <div className="mt-2 space-y-3">
           {facts.length > 0 && (

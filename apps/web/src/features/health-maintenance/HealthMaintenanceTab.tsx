@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { PlusIcon, ShieldCheckIcon } from '@heroicons/react/24/outline';
+import { ChevronDownIcon, PlusIcon } from '@heroicons/react/24/outline';
 import { Link } from 'react-router-dom';
 
 import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvider';
@@ -7,6 +7,7 @@ import { useUser } from '../../app/providers/UserProvider';
 import { Routes as AppRoutes } from '../../Routes';
 import { buildAddRecordPath } from '../manual-entry/addRecordPath';
 import { AppPage } from '../../shared/components/AppPage';
+import { Disclosure } from '../../shared/components/Disclosure';
 import { GenericBanner } from '../../shared/components/GenericBanner';
 import { normalizeGender } from '../../shared/utils/administrativeGender';
 import { MaintenanceRule, Reminder, ReminderStatus } from './rules';
@@ -21,12 +22,7 @@ function joinLabels(labels: string[]): string {
   return `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`;
 }
 
-const STATUS_ORDER: ReminderStatus[] = [
-  'overdue',
-  'due',
-  'up-to-date',
-  'complete',
-];
+const NEEDS_ACTION: ReminderStatus[] = ['overdue', 'due'];
 
 // Where the "Log record" action sends the user for a given rule: matching
 // vaccines, labs, or procedures so completing a reminder takes one tap.
@@ -50,30 +46,9 @@ function addRecordTarget(rule: MaintenanceRule): string {
   });
 }
 
-const STATUS_META: Record<
-  ReminderStatus,
-  { label: string; badge: string; dot: string }
-> = {
-  overdue: {
-    label: 'Overdue',
-    badge: 'bg-red-50 text-red-700 ring-red-600/20',
-    dot: 'bg-red-500',
-  },
-  due: {
-    label: 'Due / recommended',
-    badge: 'bg-amber-50 text-amber-700 ring-amber-600/20',
-    dot: 'bg-amber-500',
-  },
-  'up-to-date': {
-    label: 'Up to date',
-    badge: 'bg-green-50 text-green-700 ring-green-600/20',
-    dot: 'bg-green-500',
-  },
-  complete: {
-    label: 'Complete',
-    badge: 'bg-green-50 text-green-700 ring-green-600/20',
-    dot: 'bg-green-500',
-  },
+const STATUS_META: Record<'overdue' | 'due', { label: string; dot: string }> = {
+  overdue: { label: 'Overdue', dot: 'bg-red-500' },
+  due: { label: 'Due / recommended', dot: 'bg-amber-500' },
 };
 
 export function HealthMaintenanceTab() {
@@ -132,6 +107,10 @@ export function HealthMaintenanceTab() {
 
   const actionCount =
     (grouped.get('overdue')?.length ?? 0) + (grouped.get('due')?.length ?? 0);
+  const settled = [
+    ...(grouped.get('up-to-date') ?? []),
+    ...(grouped.get('complete') ?? []),
+  ];
 
   return (
     <AppPage banner={<GenericBanner text="Health maintenance" />}>
@@ -141,39 +120,30 @@ export function HealthMaintenanceTab() {
             <Placeholder text="Checking your preventive care…" />
           ) : (
             <>
-              <div className="rounded-md bg-white px-4 py-3 text-sm text-gray-700 shadow-sm ring-1 ring-gray-200">
-                {hasLimitedProfile ? (
-                  <span>
-                    Add {joinLabels(missingProfileFields)} in{' '}
-                    <Link
-                      to={AppRoutes.Settings}
-                      className="font-semibold text-primary-700 hover:text-primary-900"
-                    >
-                      Settings
-                    </Link>{' '}
-                    to tailor age and sex-sensitive reminders. Items that need
-                    missing details are withheld.
-                  </span>
-                ) : actionCount > 0 ? (
-                  <span>
-                    {t(
-                      actionCount === 1
-                        ? '{count} item may need attention, going by your records and profile.'
-                        : '{count} items may need attention, going by your records and profile.',
-                    ).replace('{count}', `${actionCount}`)}
-                  </span>
-                ) : (
-                  <span>
+              {hasLimitedProfile ? (
+                <p className="rounded-md bg-white px-4 py-3 text-sm text-gray-700 shadow-sm ring-1 ring-gray-200">
+                  Add {joinLabels(missingProfileFields)} in{' '}
+                  <Link
+                    to={AppRoutes.Settings}
+                    className="text-primary-700 hover:text-primary-900 font-semibold"
+                  >
+                    Settings
+                  </Link>{' '}
+                  to see every reminder. Some are left out without it.
+                </p>
+              ) : (
+                actionCount === 0 && (
+                  <p className="rounded-md bg-white px-4 py-3 text-sm text-gray-700 shadow-sm ring-1 ring-gray-200">
                     {t('You appear up to date on tracked preventive care.')}
-                  </span>
-                )}
-              </div>
+                  </p>
+                )
+              )}
 
               {hasLimitedProfile && reminders.length === 0 && (
                 <Placeholder text="Add a birth date in Settings to evaluate preventive-care reminders." />
               )}
 
-              {STATUS_ORDER.map((key) => {
+              {(['overdue', 'due'] as const).map((key) => {
                 const items = grouped.get(key);
                 if (!items || items.length === 0) return null;
                 const meta = STATUS_META[key];
@@ -183,22 +153,23 @@ export function HealthMaintenanceTab() {
                       <span
                         className={`h-2.5 w-2.5 rounded-full ${meta.dot}`}
                       />
-                      <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-700">
+                      <h2 className="text-sm font-semibold text-gray-900">
                         {t(meta.label)} ({items.length})
                       </h2>
                     </div>
-                    <div className="grid gap-2">
-                      {items.map((reminder) => (
-                        <ReminderCard
-                          key={reminder.rule.id}
-                          reminder={reminder}
-                          onDismiss={dismissReminder}
-                        />
-                      ))}
-                    </div>
+                    <ReminderList items={items} onDismiss={dismissReminder} />
                   </section>
                 );
               })}
+
+              {settled.length > 0 && (
+                <Disclosure
+                  title={`${t('Up to date')} (${settled.length})`}
+                  className="rounded-md bg-white px-4 py-1 shadow-sm ring-1 ring-gray-200"
+                >
+                  <ReminderList items={settled} onDismiss={dismissReminder} />
+                </Disclosure>
+              )}
 
               {dismissedCount > 0 && (
                 <div className="flex items-center justify-between rounded-md bg-white px-4 py-1 text-xs text-gray-500 shadow-sm ring-1 ring-gray-200">
@@ -214,14 +185,15 @@ export function HealthMaintenanceTab() {
                     onClick={() => persistDismissed([])}
                     className="text-primary-700 hover:text-primary-900 -me-2 inline-flex min-h-9 items-center px-2 font-semibold"
                   >
-                    Reset
+                    {t('Show them again')}
                   </button>
                 </div>
               )}
 
               <p className="text-xs text-gray-600">
-                Simplified general-population guidance for demonstration —
-                always follow your clinician's recommendations.
+                {t(
+                  'Based on your records here and general guidance. Your clinician’s advice comes first.',
+                )}
               </p>
             </>
           )}
@@ -231,62 +203,72 @@ export function HealthMaintenanceTab() {
   );
 }
 
-function ReminderCard({
+function ReminderList({
+  items,
+  onDismiss,
+}: {
+  items: Reminder[];
+  onDismiss: (ruleId: string) => void;
+}) {
+  return (
+    <ul className="divide-y divide-gray-100 rounded-md bg-white shadow-sm ring-1 ring-gray-200">
+      {items.map((reminder) => (
+        <li key={reminder.rule.id}>
+          <ReminderRow reminder={reminder} onDismiss={onDismiss} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** What it is and where it stands; why, and what to do, once it is opened. */
+function ReminderRow({
   reminder,
   onDismiss,
 }: {
   reminder: Reminder;
   onDismiss: (ruleId: string) => void;
 }) {
-  const meta = STATUS_META[reminder.status];
-  const actionable = reminder.status === 'overdue' || reminder.status === 'due';
+  const { t } = useInterfaceLanguage();
+  const { rule } = reminder;
   return (
-    <article className="rounded-md bg-white p-3 shadow-sm ring-1 ring-gray-200">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h3 className="text-sm font-semibold text-gray-900">
-              {reminder.rule.title}
-            </h3>
-            <span className="inline-flex items-center rounded bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-600">
-              {reminder.rule.category}
-            </span>
-          </div>
-          <p className="mt-0.5 text-xs text-gray-600">{reminder.rule.info}</p>
-        </div>
-        <span
-          className={`shrink-0 rounded-md px-2 py-1 text-xs font-medium ring-1 ring-inset ${meta.badge}`}
-        >
-          {meta.label}
+    <details className="group/reminder">
+      <summary className="focus-visible:outline-primary flex cursor-pointer list-none items-center gap-3 rounded-md px-4 py-3 focus-visible:outline focus-visible:outline-2 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 flex-1">
+          <h3 className="text-sm font-semibold text-gray-900">{rule.title}</h3>
+          <span className="block text-sm text-gray-600">
+            {reminder.summary}
+          </span>
         </span>
-      </div>
-      {/* Status line and actions share a row: the actions already stand 36px
-          tall, so a separate divided footer only added dead height. */}
-      <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3">
-        <p className="flex items-center gap-1.5 text-xs font-medium text-gray-500">
-          <ShieldCheckIcon className="h-4 w-4 shrink-0" />
-          {reminder.summary}
-        </p>
-        {actionable && (
-          <div className="flex items-center gap-1">
+        <ChevronDownIcon
+          className="h-5 w-5 shrink-0 text-gray-400 group-open/reminder:rotate-180"
+          aria-hidden="true"
+        />
+      </summary>
+      <div className="px-4 pb-3">
+        <p className="text-sm text-gray-600">{rule.info}</p>
+        {NEEDS_ACTION.includes(reminder.status) && (
+          <div className="mt-2 flex flex-wrap items-center gap-1">
             <Link
-              to={addRecordTarget(reminder.rule)}
-              className="bg-primary hover:bg-primary-700 inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-xs font-semibold text-white shadow-sm"
+              to={addRecordTarget(rule)}
+              aria-label={`${t('Add the record')}: ${rule.title}`}
+              className="bg-primary hover:bg-primary-700 inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-sm font-semibold text-white shadow-sm"
             >
               <PlusIcon className="h-4 w-4" />
-              Log record
+              {t('Add the record')}
             </Link>
             <button
               type="button"
-              onClick={() => onDismiss(reminder.rule.id)}
-              className="inline-flex min-h-9 items-center rounded-md px-3 text-xs font-semibold text-gray-500 hover:bg-gray-100 hover:text-gray-700"
+              onClick={() => onDismiss(rule.id)}
+              aria-label={`${t('Hide this')}: ${rule.title}`}
+              className="inline-flex min-h-9 items-center rounded-md px-3 text-sm font-semibold text-gray-600 hover:bg-gray-100"
             >
-              Dismiss
+              {t('Hide this')}
             </button>
           </div>
         )}
       </div>
-    </article>
+    </details>
   );
 }
 

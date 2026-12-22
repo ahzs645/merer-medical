@@ -26,26 +26,25 @@ export function CurrentPrescriptionPanel({
           <h2 className="text-base font-semibold text-gray-900">
             {t('Current prescription')}
           </h2>
-          <p className="text-sm text-gray-600">
-            {t('Your most recent glasses and contact lens prescriptions.')}
-          </p>
         </div>
       </div>
 
       {glasses || contacts ? (
         <div className="mt-3 grid gap-3 lg:grid-cols-2">
-          <CurrentRxCard
-            entry={glasses}
-            variant="glasses"
-            heading={t('Glasses')}
-            emptyText={t('No glasses prescription on file yet.')}
-          />
-          <CurrentRxCard
-            entry={contacts}
-            variant="contacts"
-            heading={t('Contact lenses')}
-            emptyText={t('No contact lens prescription on file yet.')}
-          />
+          {glasses && (
+            <CurrentRxCard
+              entry={glasses}
+              variant="glasses"
+              heading={t('Glasses')}
+            />
+          )}
+          {contacts && (
+            <CurrentRxCard
+              entry={contacts}
+              variant="contacts"
+              heading={t('Contact lenses')}
+            />
+          )}
         </div>
       ) : (
         <p className="mt-3 text-sm leading-6 text-gray-600">
@@ -62,12 +61,10 @@ function CurrentRxCard({
   entry,
   variant,
   heading,
-  emptyText,
 }: {
-  entry?: PrescriptionTimelineEntry;
+  entry: PrescriptionTimelineEntry;
   variant: 'glasses' | 'contacts';
   heading: string;
-  emptyText: string;
 }) {
   const { t } = useInterfaceLanguage();
   const Icon = variant === 'glasses' ? EyeIcon : SparklesIcon;
@@ -79,53 +76,48 @@ function CurrentRxCard({
         <h3 className="text-sm font-semibold">{heading}</h3>
       </div>
 
-      {entry ? (
-        <>
-          <p className="mt-1 text-xs text-gray-500">
-            {[formatRecordDate(entry.date, ''), entry.product, entry.prescriber]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
-          <EyeRxTable od={entry.od} os={entry.os} />
-          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600">
-            {entry.pd !== undefined && (
-              <span>
-                <span className="font-semibold text-gray-800">PD</span>{' '}
-                {entry.pd} mm
-              </span>
-            )}
-            {entry.od?.prism && (
-              <span>
-                <span className="font-semibold text-gray-800">
-                  {t('OD prism')}
-                </span>{' '}
-                {entry.od.prism}
-              </span>
-            )}
-            {entry.os?.prism && (
-              <span>
-                <span className="font-semibold text-gray-800">
-                  {t('OS prism')}
-                </span>{' '}
-                {entry.os.prism}
-              </span>
-            )}
-            {entry.od?.backCurve !== undefined && (
-              <span>
-                <span className="font-semibold text-gray-800">BC</span>{' '}
-                {entry.od.backCurve}
-                {entry.od.diameter !== undefined
-                  ? ` · DIA ${entry.od.diameter}`
-                  : ''}
-              </span>
-            )}
-          </div>
-          {isManualRecord(entry.document) && (
-            <ManualRecordActions item={entry.document} />
-          )}
-        </>
-      ) : (
-        <p className="mt-2 text-sm leading-6 text-gray-600">{emptyText}</p>
+      <p className="mt-1 text-xs text-gray-600">
+        {[formatRecordDate(entry.date, ''), entry.product, entry.prescriber]
+          .filter(Boolean)
+          .join(' · ')}
+      </p>
+      <EyeRxTable
+        od={entry.od}
+        os={entry.os}
+        odDelta={entry.odDelta}
+        osDelta={entry.osDelta}
+      />
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600">
+        {entry.pd !== undefined && (
+          <span>
+            <span className="font-semibold text-gray-800">PD</span> {entry.pd}{' '}
+            mm
+          </span>
+        )}
+        {entry.od?.prism && (
+          <span>
+            <span className="font-semibold text-gray-800">{t('OD prism')}</span>{' '}
+            {entry.od.prism}
+          </span>
+        )}
+        {entry.os?.prism && (
+          <span>
+            <span className="font-semibold text-gray-800">{t('OS prism')}</span>{' '}
+            {entry.os.prism}
+          </span>
+        )}
+        {entry.od?.backCurve !== undefined && (
+          <span>
+            <span className="font-semibold text-gray-800">BC</span>{' '}
+            {entry.od.backCurve}
+            {entry.od.diameter !== undefined
+              ? ` · DIA ${entry.od.diameter}`
+              : ''}
+          </span>
+        )}
+      </div>
+      {isManualRecord(entry.document) && (
+        <ManualRecordActions item={entry.document} />
       )}
     </article>
   );

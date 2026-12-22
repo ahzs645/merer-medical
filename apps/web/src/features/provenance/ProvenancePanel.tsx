@@ -1,8 +1,7 @@
-import { CircleStackIcon } from '@heroicons/react/24/outline';
-
 import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvider';
 import { ClinicalDocument } from '../../models/clinical-document/ClinicalDocument.type';
 import { ConnectionDocument } from '../../models/connection-document/ConnectionDocument.type';
+import { Disclosure } from '../../shared/components/Disclosure';
 import { safeFormatDate } from '../../shared/utils/dateFormatters';
 import { buildRecordProvenance } from './provenance';
 import {
@@ -35,7 +34,6 @@ export function ProvenancePanel({
       'Recorded',
       provenance.recordedAt && safeFormatDate(provenance.recordedAt, 'PP', ''),
     ],
-    ['Fields', mappingLabel(provenance.mappingConfidence)],
     ['Original file', provenance.originalFilename],
   ].filter((row): row is [string, string] => Boolean(row[1]));
 
@@ -43,44 +41,34 @@ export function ProvenancePanel({
   // and not what somebody opening a consent form is asking — so they fold away
   // instead of sitting in the grid between the source and the date.
   const technical = [
+    ['Fields', mappingLabel(provenance.mappingConfidence)],
     ['Original format', provenance.originalFormat],
     ['Content type', provenance.originalContentType],
   ].filter((row): row is [string, string] => Boolean(row[1]));
 
+  const arrived = entryMethodLabel(provenance.entryMethod);
+
   return (
-    <section className="rounded-md border border-gray-200 bg-gray-50 p-4">
-      <div className="flex items-center gap-2 text-sm font-semibold text-gray-900">
-        <CircleStackIcon className="h-5 w-5 text-primary-700" />
-        {t('Source and provenance')}
-      </div>
-      <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
-        {rows.map(([label, value]) => (
+    <Disclosure
+      className="rounded-md border border-gray-200 bg-white px-4 py-1"
+      title={t('Where this came from')}
+      note={[provenance.sourceName, arrived && t(arrived)]
+        .filter(Boolean)
+        .join(' · ')}
+    >
+      <dl className="grid gap-2 text-sm sm:grid-cols-2">
+        {[...rows, ...technical].map(([label, value]) => (
           <div key={label}>
-            <dt className="font-medium text-gray-500">{t(label)}</dt>
-            <dd className="break-words text-gray-900">{value}</dd>
+            <dt className="font-medium text-gray-600">{t(label)}</dt>
+            <dd className="break-words text-gray-900">
+              <bdi>{t(value)}</bdi>
+            </dd>
           </div>
         ))}
       </dl>
-      {technical.length > 0 && (
-        <details className="mt-3">
-          <summary className="inline-flex min-h-9 cursor-pointer items-center text-sm font-medium text-gray-600 hover:text-gray-900">
-            {t('Technical details')}
-          </summary>
-          <dl className="mt-1 grid gap-2 text-sm sm:grid-cols-2">
-            {technical.map(([label, value]) => (
-              <div key={label}>
-                <dt className="font-medium text-gray-500">{t(label)}</dt>
-                <dd className="break-words font-mono text-xs text-gray-700">
-                  <bdi>{value}</bdi>
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </details>
-      )}
       {provenance.notes && (
         <p className="mt-3 text-sm text-gray-700">{provenance.notes}</p>
       )}
-    </section>
+    </Disclosure>
   );
 }

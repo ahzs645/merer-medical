@@ -6,10 +6,12 @@ import {
   DocumentTextIcon,
 } from '@heroicons/react/24/outline';
 
+import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvider';
 import { useRxDb } from '../../app/providers/RxDbProvider';
 import { useUser } from '../../app/providers/UserProvider';
 import { ClinicalDocument } from '../../models/clinical-document/ClinicalDocument.type';
 import { AppPage } from '../../shared/components/AppPage';
+import { Disclosure } from '../../shared/components/Disclosure';
 import { GenericBanner } from '../../shared/components/GenericBanner';
 import { safeFormatDate } from '../../shared/utils/dateFormatters';
 import { getFhirResource } from '../../shared/utils/fhirResource';
@@ -171,6 +173,7 @@ function buildHtmlSummary(
 }
 
 export function RecordExportTab() {
+  const { t } = useInterfaceLanguage();
   const user = useUser();
   const db = useRxDb();
   const { docs, status } = useAllRecords();
@@ -252,12 +255,8 @@ export function RecordExportTab() {
     });
     return [...grouped.values()]
       .map(({ type, count }) => ({
-        // "Results" is the name of a page that counts 222 where this chip
-        // counts 233, because the page leaves out vitals and other
-        // observations and this chip does not. The paragraph below explains
-        // that, but a chip carrying a page's name and a different number is
-        // read long before a paragraph is. The printed summary below already
-        // calls the same bucket "Results & vitals"; so does this now.
+        // Not "Results": that page leaves out the vitals counted here, so
+        // the same name would carry two different numbers.
         label:
           type === 'observation'
             ? 'Results & vitals'
@@ -270,7 +269,7 @@ export function RecordExportTab() {
   const summaryPreview = useMemo(
     () =>
       SUMMARY_SECTIONS.map(({ type, title }) => ({
-        title,
+        label: title,
         count: counts.byType[type] || 0,
       })).filter((section) => section.count > 0),
     [counts.byType],
@@ -280,52 +279,32 @@ export function RecordExportTab() {
     [user.first_name, user.last_name].filter(Boolean).join(' ') || 'patient';
   const slug = patientName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
+  const ready = status === 'success' && counts.total > 0;
+
   return (
     <AppPage banner={<GenericBanner text="Export records" />}>
       <div className="h-full overflow-y-auto bg-gray-50">
-        <div className="page-column grid w-full grid-cols-1 gap-4 px-4 py-4 pb-24 sm:px-6 lg:px-8">
+        <div className="page-column w-full px-4 py-4 pb-24 sm:px-6 lg:px-8">
           <div className="rounded-md bg-white p-5 shadow-sm ring-1 ring-gray-200">
             <h2 className="text-base font-semibold text-gray-900">
-              Download your complete record
+              {t('Download your records')}
             </h2>
             <p className="mt-1 text-sm text-gray-600">
               {status === 'loading'
-                ? 'Gathering your records…'
-                : `${counts.total} records aggregated across all your connected sources.`}
+                ? t('Gathering your records…')
+                : counts.total === 0
+                  ? t('There are no records to download yet.')
+                  : t(
+                      'Saved to this device, not sent anywhere. Anyone who gets the file can read it.',
+                    )}
             </p>
 
-            {status === 'success' && counts.total > 0 && (
-              <>
-                <div className="mt-4 flex flex-wrap gap-1.5">
-                  {chips.map(({ label, count }) => (
-                    <span
-                      key={label}
-                      className="inline-flex items-center rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-600"
-                    >
-                      {label} · {count}
-                    </span>
-                  ))}
-                </div>
-                <p className="mt-2 text-xs text-gray-500">
-                  Every record stored on this device, counted once, so the chips
-                  add up to the total above and each one matches the count its
-                  own screen shows. Screens holding one slice of your library
-                  report smaller figures — the Results page counts lab, imaging
-                  and report results and leaves out the vitals and other
-                  observations counted here.{' '}
-                  {counts.attachments > 0 &&
-                    `${counts.attachments} files attached to documents travel inside the FHIR Bundle but are not counted as records of their own.`}
-                </p>
-                <OtherDownloadDoors from="export" />
-              </>
-            )}
-
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <ExportButton
                 icon={DocumentTextIcon}
-                title="Health summary"
-                subtitle="Printable HTML document"
-                disabled={status !== 'success' || counts.total === 0}
+                title={t('Health summary')}
+                subtitle={t('A page to print or give to a clinic')}
+                disabled={!ready}
                 onClick={() => {
                   const filename = `mere-health-summary-${slug}.html`;
                   download(
@@ -339,9 +318,12 @@ export function RecordExportTab() {
               />
               <ExportButton
                 icon={CodeBracketIcon}
-                title="FHIR Bundle"
-                subtitle="Standards-based JSON (R4)"
-                disabled={status !== 'success' || counts.total === 0}
+                title={t('File for another health app')}
+                subtitle={t('All {count} records, as FHIR R4').replace(
+                  '{count}',
+                  String(counts.total),
+                )}
+                disabled={!ready}
                 onClick={() => {
                   const filename = `mere-fhir-bundle-${slug}.json`;
                   download(
@@ -358,66 +340,78 @@ export function RecordExportTab() {
             {/* Downloads leave no trace in the browser UI on some platforms,
                 so confirm what was written rather than leaving a dead click. */}
             {lastDownload && (
-              <p className="mt-3 flex items-center gap-1.5 text-xs text-gray-600">
+              <p
+                role="status"
+                className="mt-3 flex items-center gap-1.5 text-xs text-gray-600"
+              >
                 <CheckCircleIcon className="h-4 w-4 shrink-0 text-green-600" />
                 <span className="min-w-0 break-all">
-                  Saved to your downloads: {lastDownload}
+                  {t('Saved to your downloads:')} <bdi>{lastDownload}</bdi>
                 </span>
               </p>
             )}
+
+            {ready && (
+              <Disclosure title={t('What is in each file')} className="mt-3">
+                <dl className="grid gap-5 sm:grid-cols-2">
+                  <div>
+                    <dt className="text-sm font-semibold text-gray-900">
+                      {t('Health summary')}
+                    </dt>
+                    <dd className="mt-1 text-sm text-gray-600">
+                      {t('Names and dates only, in these sections:')}
+                    </dd>
+                    <dd className="mt-2">
+                      <CountChips chips={summaryPreview} />
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-sm font-semibold text-gray-900">
+                      {t('File for another health app')}
+                    </dt>
+                    <dd className="mt-1 text-sm text-gray-600">
+                      {t('Everything stored here for this person:')}
+                    </dd>
+                    <dd className="mt-2">
+                      <CountChips chips={chips} />
+                    </dd>
+                    {counts.attachments > 0 && (
+                      <dd className="mt-2 text-xs text-gray-600">
+                        {t(
+                          'Also {count} attached files, inside the documents they belong to.',
+                        ).replace('{count}', String(counts.attachments))}
+                      </dd>
+                    )}
+                    <dd className="mt-2 text-sm text-gray-600">
+                      {t(
+                        'For a backup you can restore here, use Data in Settings instead.',
+                      )}
+                    </dd>
+                  </div>
+                </dl>
+              </Disclosure>
+            )}
+            {ready && <OtherDownloadDoors from="export" />}
           </div>
-
-          {status === 'success' && counts.total > 0 && (
-            <div className="rounded-md bg-white p-5 shadow-sm ring-1 ring-gray-200">
-              <h2 className="text-base font-semibold text-gray-900">
-                What each file contains
-              </h2>
-              <dl className="mt-3 grid gap-5 sm:grid-cols-2">
-                <div>
-                  <dt className="text-sm font-semibold text-gray-900">
-                    Health summary
-                  </dt>
-                  <dd className="mt-1 text-sm text-gray-600">
-                    A printable page you can hand to a new clinic or a family
-                    member. One section per area, newest first:
-                  </dd>
-                  <dd className="mt-2 flex flex-wrap gap-1.5">
-                    {summaryPreview.map((section) => (
-                      <span
-                        key={section.title}
-                        className="inline-flex items-center rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-600"
-                      >
-                        {section.title} · {section.count}
-                      </span>
-                    ))}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-sm font-semibold text-gray-900">
-                    FHIR Bundle
-                  </dt>
-                  <dd className="mt-1 text-sm text-gray-600">
-                    {`All ${counts.total} records in FHIR R4, linked to your profile`}
-                    {counts.attachments > 0
-                      ? `, with ${counts.attachments} attached files inside the documents they belong to. `
-                      : '. '}
-                    Machine-readable, for giving to another health app. To keep
-                    a backup you can restore here, use the encrypted package in
-                    Settings instead.
-                  </dd>
-                </div>
-              </dl>
-            </div>
-          )}
-
-          <p className="text-xs text-gray-600">
-            Exports are generated locally on your device — nothing is uploaded.
-            The FHIR Bundle can be imported into other health apps; the health
-            summary is a portable, human-readable copy.
-          </p>
         </div>
       </div>
     </AppPage>
+  );
+}
+
+function CountChips({ chips }: { chips: { label: string; count: number }[] }) {
+  const { t } = useInterfaceLanguage();
+  return (
+    <span className="flex flex-wrap gap-1.5">
+      {chips.map(({ label, count }) => (
+        <span
+          key={label}
+          className="inline-flex items-center rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-600"
+        >
+          {t(label)} · {count}
+        </span>
+      ))}
+    </span>
   );
 }
 

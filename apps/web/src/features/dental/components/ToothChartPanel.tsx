@@ -1,3 +1,4 @@
+import { Disclosure } from '../../../shared/components/Disclosure';
 import { useMemo, useState } from 'react';
 
 import {
@@ -129,40 +130,14 @@ export function ToothChartPanel({
       aria-labelledby="dental-tooth-chart"
       className="rounded-md bg-white p-4 shadow-sm ring-1 ring-gray-200"
     >
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-        <div>
-          <h2
-            id="dental-tooth-chart"
-            className="text-base font-semibold text-gray-900"
-          >
-            {t('Tooth chart')}
-          </h2>
-          <p className="text-sm text-gray-600">
-            {t(
-              'Drawn as your dentist sees you: your right side is on the left.',
-            )}{' '}
-            {numbering === 'fdi'
-              ? t('The small number is the US (Universal) number.')
-              : t('The small number is the international (FDI) number.')}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <SegmentedControl
-            label={t('Numbering')}
-            options={NUMBERING_OPTIONS}
-            value={numbering}
-            onChange={setNumbering}
-          />
-          <SegmentedControl
-            label={t('Teeth')}
-            options={DENTITION_OPTIONS}
-            value={dentition}
-            onChange={setDentition}
-          />
-        </div>
-      </div>
+      <h2
+        id="dental-tooth-chart"
+        className="text-base font-semibold text-gray-900"
+      >
+        {t('Tooth chart')}
+      </h2>
 
-      <Legend />
+      <Legend levels={new Set(levelByTooth.values())} />
 
       <div className="mt-4 grid gap-4 2xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0">
@@ -202,6 +177,31 @@ export function ToothChartPanel({
           numbering={numbering}
         />
       </div>
+
+      <Disclosure
+        title={t('Chart options')}
+        className="mt-3 border-t border-gray-100 pt-1"
+      >
+        <div className="flex flex-wrap gap-3">
+          <SegmentedControl
+            label={t('Numbering')}
+            options={NUMBERING_OPTIONS}
+            value={numbering}
+            onChange={setNumbering}
+          />
+          <SegmentedControl
+            label={t('Teeth')}
+            options={DENTITION_OPTIONS}
+            value={dentition}
+            onChange={setDentition}
+          />
+        </div>
+        <p className="mt-2 text-sm text-gray-600">
+          {numbering === 'fdi'
+            ? t('The small number is the US (Universal) number.')
+            : t('The small number is the international (FDI) number.')}
+        </p>
+      </Disclosure>
     </section>
   );
 }
@@ -242,11 +242,12 @@ function SegmentedControl<T extends string>({
   );
 }
 
-function Legend() {
+/** Only the marks this chart uses: a key to colours that are not there is noise. */
+function Legend({ levels }: { levels: Set<DentalActionLevel> }) {
   const { t } = useInterfaceLanguage();
   return (
     <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-700">
-      {LEVEL_ORDER.map((level) => (
+      {LEVEL_ORDER.filter((level) => levels.has(level)).map((level) => (
         <li key={level} className="inline-flex items-center gap-1.5">
           <span
             aria-hidden="true"

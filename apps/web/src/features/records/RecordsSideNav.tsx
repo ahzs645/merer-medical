@@ -60,7 +60,8 @@ export function RecordsSideNav() {
                       <>
                         <Icon className="h-5 w-5 shrink-0" />
                         <span className="flex-1 truncate">{item.label}</span>
-                        {count.kind !== 'pending' && (
+                        {/* Nothing where there is no tally to give. */}
+                        {count.kind === 'count' && (
                           <span
                             className={
                               isActive || showChildren
@@ -68,20 +69,7 @@ export function RecordsSideNav() {
                                 : 'text-gray-500'
                             }
                           >
-                            {count.kind === 'count' ? (
-                              count.value
-                            ) : (
-                              // A dash keeps "we don't tally this" from
-                              // reading as "this is empty".
-                              <>
-                                <span aria-hidden="true">–</span>
-                                <span className="sr-only">
-                                  {count.kind === 'unavailable'
-                                    ? 'count unavailable'
-                                    : 'not counted'}
-                                </span>
-                              </>
-                            )}
+                            {count.value}
                           </span>
                         )}
                       </>

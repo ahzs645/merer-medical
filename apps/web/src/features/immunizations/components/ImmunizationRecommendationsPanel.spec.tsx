@@ -65,11 +65,9 @@ describe('ImmunizationRecommendationsPanel with nothing recorded', () => {
   it('does not count routine vaccines as needing attention', () => {
     renderPanel({ hasRecords: false, hasBirthDate: true });
 
+    expect(screen.queryByText('Vaccines due')).toBeNull();
     expect(
-      screen.queryByText(/items need attention based on the selected schedule/),
-    ).toBeNull();
-    expect(
-      screen.getByText(/No immunization records yet, so nothing below/),
+      screen.getByText(/this is the routine schedule, not a finding about you/),
     ).toBeTruthy();
   });
 
@@ -84,9 +82,7 @@ describe('ImmunizationRecommendationsPanel with nothing recorded', () => {
   it('still counts them once records exist', () => {
     renderPanel({ hasRecords: true, hasBirthDate: true });
 
-    expect(
-      screen.getByText(/2 items need attention based on the selected schedule/),
-    ).toBeTruthy();
+    expect(screen.getByText('Vaccines due')).toBeTruthy();
     expect(screen.getByText('Due now')).toBeTruthy();
     expect(screen.getByText('Overdue')).toBeTruthy();
   });
@@ -129,15 +125,13 @@ describe('ImmunizationRecommendationsPanel without a birth date', () => {
   it('says the list is not filtered by age, and where to fix that', () => {
     renderPanel({ hasRecords: true, hasBirthDate: false });
 
-    expect(screen.getByText(/this list is not filtered by age/)).toBeTruthy();
-    expect(
-      screen.getByRole('link', { name: 'Add a birth date in Settings' }),
-    ).toBeTruthy();
+    expect(screen.getByText(/this covers every age group/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Add a birth date' })).toBeTruthy();
   });
 
   it('stays quiet once the profile carries one', () => {
     renderPanel({ hasRecords: true, hasBirthDate: true });
 
-    expect(screen.queryByText(/this list is not filtered by age/)).toBeNull();
+    expect(screen.queryByText(/this covers every age group/)).toBeNull();
   });
 });

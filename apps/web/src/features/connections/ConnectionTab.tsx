@@ -13,6 +13,7 @@ import {
 import { RxDocument } from 'rxdb';
 
 import { AppPage } from '../../shared/components/AppPage';
+import { Disclosure } from '../../shared/components/Disclosure';
 import { safeFormatDate } from '../../shared/utils/dateFormatters';
 import { ConnectionCard } from './components/ConnectionCard';
 import { EMRVendor, TenantSelectModal } from './components/TenantSelectModal';
@@ -48,19 +49,14 @@ export { getLoginUrlBySource, setTenantUrlBySource } from './oauth';
 /** A titled section within the Sources hub. */
 function SourcesSection({
   title,
-  description,
   children,
 }: {
   title: string;
-  description?: string;
   children: React.ReactNode;
 }) {
   return (
     <section className="mt-6">
       <h3 className="text-base font-bold text-gray-900">{title}</h3>
-      {description ? (
-        <p className="mt-1 text-sm font-medium text-gray-600">{description}</p>
-      ) : null}
       <div className="mt-4">{children}</div>
     </section>
   );
@@ -344,20 +340,12 @@ const ConnectionTab: React.FC = () => {
                   aria-hidden="true"
                 />
               </Link>
-              <p className="text-sm text-gray-600">
-                {t(
-                  'Review connected portals, imported devices, and sync history.',
-                )}
-              </p>
             </div>
           </>
         ) : null}
 
         {task === 'import' ? (
           <div className="mt-2">
-            <p className="mb-4 hidden text-sm text-gray-600 sm:block">
-              {t('Choose the kind of file you want to add.')}
-            </p>
             <ImportRecordsPanel
               includeBackupExport={false}
               returnTo={taskPath('import')}
@@ -369,7 +357,7 @@ const ConnectionTab: React.FC = () => {
           <div className="mt-2">
             <p className="text-sm text-gray-600">
               {t(
-                'Choose your provider, review what will be imported, then sign in to its patient portal.',
+                'Choose your provider, then sign in. You see what will be imported first.',
               )}
             </p>
             <button
@@ -393,11 +381,6 @@ const ConnectionTab: React.FC = () => {
 
         {task === 'manual' ? (
           <div className="mt-2">
-            <p className="text-sm text-gray-600">
-              {t(
-                'Choose a form. You can review it before saving to the selected profile.',
-              )}
-            </p>
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
               {[
                 { label: 'Add a medical record', specialty: undefined },
@@ -425,17 +408,7 @@ const ConnectionTab: React.FC = () => {
 
         {task === 'manage' ? (
           <>
-            <p className="mt-1 text-sm text-gray-600">
-              {t(
-                'Review connected portals, imported devices, and sync history.',
-              )}
-            </p>
-            <SourcesSection
-              title={t('Connected portals')}
-              description={t(
-                'Patient portals you have connected for automatic syncing.',
-              )}
-            >
+            <SourcesSection title={t('Connected portals')}>
               {portalConnections && portalConnections.length > 0 ? (
                 <ul className="grid grid-cols-1">
                   {portalConnections.map((item) => (
@@ -459,12 +432,7 @@ const ConnectionTab: React.FC = () => {
               </Link>
             </SourcesSection>
 
-            <SourcesSection
-              title={t('Devices and wearables')}
-              description={t(
-                'Continuous glucose monitors and other devices you import readings from.',
-              )}
-            >
+            <SourcesSection title={t('Devices and wearables')}>
               {deviceConnections && deviceConnections.length > 0 ? (
                 <ul className="grid grid-cols-1">
                   {deviceConnections.map((item) => (
@@ -477,9 +445,7 @@ const ConnectionTab: React.FC = () => {
                 </ul>
               ) : (
                 <p className="rounded-lg border border-dashed border-gray-300 p-4 text-sm text-gray-500">
-                  {t(
-                    'No devices yet. Import a FreeStyle Libre export or log device readings manually.',
-                  )}
+                  {t('No devices yet.')}
                 </p>
               )}
               <Link
@@ -490,17 +456,12 @@ const ConnectionTab: React.FC = () => {
               </Link>
             </SourcesSection>
 
-            <SourcesSection
-              title={t('Source health / sync history')}
-              description={t(
-                'Last successful and attempted sync for every source.',
-              )}
-            >
+            <Disclosure title={t('Sync history')} className="mt-6">
               {list && list.length > 0 ? (
                 <div
                   className="overflow-x-auto rounded-lg border border-gray-200 bg-white p-4 shadow-sm"
                   role="region"
-                  aria-label={t('Source health / sync history')}
+                  aria-label={t('Sync history')}
                   tabIndex={0}
                 >
                   <table className="w-full">
@@ -531,7 +492,7 @@ const ConnectionTab: React.FC = () => {
                   {t('No sources yet.')}
                 </p>
               )}
-            </SourcesSection>
+            </Disclosure>
           </>
         ) : null}
       </div>

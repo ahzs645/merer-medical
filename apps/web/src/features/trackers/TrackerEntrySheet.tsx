@@ -45,12 +45,15 @@ export function TrackerEntrySheet({
   entry,
   onClose,
   onSubmit,
+  onDelete,
 }: {
   open: boolean;
   /** The entry being corrected; without one the sheet adds. */
   entry?: TrackerEntry;
   onClose: () => void;
   onSubmit: (draft: TrackerEntryDraft) => Promise<void> | void;
+  /** Offered while correcting an entry. */
+  onDelete?: (id: string) => Promise<void> | void;
 }) {
   const fieldId = useId();
   const [kind, setKind] = useState<TrackerKind>('symptom');
@@ -208,6 +211,18 @@ export function TrackerEntrySheet({
         {/* Sticky so the action stays reachable while the fields scroll, the
             same contract the manual record form keeps inside this shell. */}
         <div className="sticky bottom-0 flex justify-end gap-2 border-t border-gray-200 bg-white px-4 py-3 sm:px-6">
+          {entry && onDelete && (
+            <button
+              type="button"
+              onClick={() => {
+                requestClose();
+                void onDelete(entry.id);
+              }}
+              className="me-auto inline-flex min-h-9 items-center rounded-md px-3 text-sm font-semibold text-red-700 hover:bg-red-50"
+            >
+              Delete
+            </button>
+          )}
           <button
             type="button"
             onClick={requestClose}

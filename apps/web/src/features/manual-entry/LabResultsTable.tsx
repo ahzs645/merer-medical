@@ -1,3 +1,4 @@
+import { Disclosure } from '../../shared/components/Disclosure';
 import { type ReactNode } from 'react';
 
 import {
@@ -97,14 +98,6 @@ export function LabResultsTable({
                 <TestField row={row} {...controlProps} />
               </LabField>
               <div className="grid grid-cols-2 gap-2">
-                <LabField label={t('Kind')}>
-                  <KindField row={row} {...controlProps} />
-                </LabField>
-                <LabField label={t('Sign')}>
-                  <SignField row={row} {...controlProps} />
-                </LabField>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
                 <LabField label={t('Value')}>
                   <ValueField row={row} {...controlProps} />
                 </LabField>
@@ -120,12 +113,32 @@ export function LabResultsTable({
                   <RangeHighField row={row} {...controlProps} />
                 </LabField>
               </div>
-              <LabField label={t('Range text')}>
-                <RangeTextField row={row} {...controlProps} />
-              </LabField>
-              <LabField label={t('Flag')}>
-                <FlagField row={row} {...controlProps} />
-              </LabField>
+              <Disclosure
+                title={t('More about this result')}
+                // What is set stays in sight: a hidden "<" is a wrong result.
+                note={
+                  [row.comparator, row.rangeText, row.interpretation]
+                    .filter(Boolean)
+                    .join(' · ') || t('“Less than” sign, text result, flag')
+                }
+              >
+                <div className="grid gap-3">
+                  <div className="grid grid-cols-2 gap-2">
+                    <LabField label={t('Kind')}>
+                      <KindField row={row} {...controlProps} />
+                    </LabField>
+                    <LabField label={t('Sign')}>
+                      <SignField row={row} {...controlProps} />
+                    </LabField>
+                  </div>
+                  <LabField label={t('Range text')}>
+                    <RangeTextField row={row} {...controlProps} />
+                  </LabField>
+                  <LabField label={t('Flag')}>
+                    <FlagField row={row} {...controlProps} />
+                  </LabField>
+                </div>
+              </Disclosure>
             </div>
           </div>
         ))}

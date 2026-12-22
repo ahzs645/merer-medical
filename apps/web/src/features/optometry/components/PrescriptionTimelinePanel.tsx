@@ -3,10 +3,8 @@ import { isManualRecord } from '../../../shared/utils/manualRecordUtils';
 import { ManualRecordActions } from '../../manual-entry/ManualRecordActions';
 import { OptometryRecord } from '../types';
 import {
-  EyeRxDelta,
   PrescriptionTimelineEntry,
   buildPrescriptionTimeline,
-  formatDelta,
 } from '../utils/prescriptionTimeline';
 import { EyeRxTable } from './EyeRxTable';
 import { formatRecordDate } from '../../../shared/utils/dateFormatters';
@@ -22,43 +20,26 @@ export function PrescriptionTimelinePanel({
   records: OptometryRecord[];
 }) {
   const { t } = useInterfaceLanguage();
-  const timeline = buildPrescriptionTimeline(records);
+  // The current ones are shown in full above this.
+  const timeline = buildPrescriptionTimeline(records).filter(
+    (entry) => !entry.isCurrent,
+  );
+  if (timeline.length === 0) return null;
 
   return (
     <section className="rounded-md bg-white p-4 shadow-sm ring-1 ring-gray-200">
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-        <div>
-          <h2 className="text-base font-semibold text-gray-900">
-            {t('Prescription timeline')}
-          </h2>
-          <p className="text-sm text-gray-600">
-            {t(
-              'How your glasses and contact lens prescriptions have changed over time.',
-            )}
-          </p>
-        </div>
-        <span className="text-xs font-semibold uppercase text-gray-500">
-          {timeline.length} {t('prescriptions')}
-        </span>
-      </div>
-
-      {timeline.length > 0 ? (
-        <ol className="mt-4">
-          {timeline.map((entry, index) => (
-            <TimelineRow
-              key={entry.id}
-              entry={entry}
-              isLast={index === timeline.length - 1}
-            />
-          ))}
-        </ol>
-      ) : (
-        <p className="mt-3 text-sm leading-6 text-gray-600">
-          {t(
-            'Glasses and contact lens prescriptions will appear here as a dated timeline once added or synced.',
-          )}
-        </p>
-      )}
+      <h2 className="text-base font-semibold text-gray-900">
+        {t('Earlier prescriptions')}
+      </h2>
+      <ol className="mt-4">
+        {timeline.map((entry, index) => (
+          <TimelineRow
+            key={entry.id}
+            entry={entry}
+            isLast={index === timeline.length - 1}
+          />
+        ))}
+      </ol>
     </section>
   );
 }
@@ -71,17 +52,12 @@ function TimelineRow({
   isLast: boolean;
 }) {
   const { t } = useInterfaceLanguage();
-  const changeSummary = buildChangeSummary(entry.odDelta, entry.osDelta);
 
   return (
     <li className="relative flex gap-3 pb-4">
       {/* timeline rail */}
       <div className="flex flex-col items-center">
-        <span
-          className={`mt-1 h-3 w-3 shrink-0 rounded-full ring-2 ring-white ${
-            entry.isCurrent ? 'bg-primary-600' : 'bg-gray-300'
-          }`}
-        />
+        <span className="mt-1 h-3 w-3 shrink-0 rounded-full bg-gray-300 ring-2 ring-white" />
         {!isLast && <span className="w-px flex-1 bg-gray-200" />}
       </div>
 
@@ -96,11 +72,6 @@ function TimelineRow({
             >
               {t(entry.rxClass)}
             </span>
-            {entry.isCurrent && (
-              <span className="rounded-full bg-primary-50 px-2 py-0.5 text-xs font-semibold uppercase text-primary-700 ring-1 ring-primary-200">
-                {t('Current')}
-              </span>
-            )}
           </div>
           <span className="text-xs font-medium text-gray-500">
             {formatRecordDate(entry.date, t('Undated'))}
@@ -120,37 +91,10 @@ function TimelineRow({
           osDelta={entry.osDelta}
         />
 
-        <p className="mt-2 text-xs text-gray-600">
-          {changeSummary
-            ? `${t('Change since previous')}: ${changeSummary}`
-            : t('No change from the previous prescription of this type.')}
-        </p>
-
         {isManualRecord(entry.document) && (
           <ManualRecordActions item={entry.document} />
         )}
       </div>
     </li>
   );
-}
-
-function buildChangeSummary(odDelta?: EyeRxDelta, osDelta?: EyeRxDelta) {
-  const parts: string[] = [];
-  appendDeltaParts(parts, 'OD', odDelta);
-  appendDeltaParts(parts, 'OS', osDelta);
-  return parts.join(', ');
-}
-
-function appendDeltaParts(target: string[], eye: string, delta?: EyeRxDelta) {
-  if (!delta) return;
-  const labels: Array<[keyof EyeRxDelta, string, 'power' | 'axis']> = [
-    ['sphere', 'sphere', 'power'],
-    ['cylinder', 'cyl', 'power'],
-    ['axis', 'axis', 'axis'],
-    ['add', 'add', 'power'],
-  ];
-  for (const [key, label, kind] of labels) {
-    const formatted = formatDelta(delta[key], kind);
-    if (formatted) target.push(`${eye} ${label} ${formatted}`);
-  }
 }

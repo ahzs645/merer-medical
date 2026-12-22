@@ -43,7 +43,7 @@ interface HistoriesData {
 
 /**
  * Most recent first, undated last. Nothing sorted these, so a section that is
- * cut off at five rows would have shown whichever five the database handed
+ * cut short would have shown whichever few the database handed
  * back — here, a 2012 pneumonia above a 2026 diagnosis.
  */
 function byDateDesc(items: HistoryItem[]): HistoryItem[] {
@@ -209,7 +209,10 @@ function useHistoriesData() {
  * screen and pushed the other three sections — the ones this page is the only
  * home for — out of sight.
  */
-const SUMMARY_ROWS = 5;
+const SUMMARY_ROWS = 3;
+
+/** What a reader assumes of a row with a date; only the exceptions are drawn. */
+const USUAL_STATUS = /^(active|completed|final|finished)$/i;
 
 const SECTIONS: {
   key: keyof HistoriesData;
@@ -363,8 +366,8 @@ function HistorySection({
                   <p className="break-words text-sm font-medium text-gray-900">
                     <bdi>{item.title}</bdi>
                   </p>
-                  {item.detail && (
-                    <p className="text-xs capitalize text-gray-500">
+                  {item.detail && !USUAL_STATUS.test(item.detail) && (
+                    <p className="text-xs capitalize text-gray-600">
                       <bdi>{item.detail}</bdi>
                     </p>
                   )}

@@ -1,3 +1,4 @@
+import { Disclosure } from '../../../shared/components/Disclosure';
 import { useMemo } from 'react';
 
 import { useInterfaceLanguage } from '../../../app/providers/InterfaceLanguageProvider';
@@ -35,21 +36,11 @@ export function ImmunizationTimelinePanel({
   const years = useMemo(() => groupByYear(records), [records]);
 
   return (
-    <section className="min-w-0 rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-200 sm:p-5">
-      <div className="flex items-baseline justify-between gap-2">
-        <div>
-          <h2 className="text-base font-semibold text-gray-900">
-            {t('Immunization timeline')}
-          </h2>
-          <p className="mt-0.5 text-sm text-gray-600">
-            {t('Every dose, most recent first.')}
-          </p>
-        </div>
-        <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-gray-600">
-          {records.length} {t('doses')}
-        </span>
-      </div>
-
+    <Disclosure
+      className="min-w-0 rounded-xl bg-white px-4 py-1 shadow-sm ring-1 ring-gray-200 sm:px-5"
+      title={t('Every dose, most recent first')}
+      note={`${records.length} ${t('doses')}`}
+    >
       {records.length > 0 ? (
         <div className="mt-4 space-y-4">
           {years.map((group) => (
@@ -62,7 +53,7 @@ export function ImmunizationTimelinePanel({
               <ol className="space-y-2.5 border-s border-gray-200 ps-4">
                 {group.records.map((record) => (
                   <li key={record.id} className="relative">
-                    <span className="absolute -left-[1.30rem] top-1.5 h-2.5 w-2.5 rounded-full bg-primary-500 ring-4 ring-white" />
+                    <span className="absolute -start-[1.30rem] top-1.5 h-2.5 w-2.5 rounded-full bg-primary-500 ring-4 ring-white" />
                     <div className="rounded-lg bg-gray-50 p-3 ring-1 ring-inset ring-gray-200">
                       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
                         <h3 className="min-w-0 text-sm font-semibold text-gray-900">
@@ -97,7 +88,7 @@ export function ImmunizationTimelinePanel({
                               {t('Lot')} {record.lotNumber}
                             </span>
                           )}
-                          {record.status && (
+                          {record.status && record.status !== 'completed' && (
                             <span className="capitalize">{record.status}</span>
                           )}
                         </p>
@@ -127,6 +118,6 @@ export function ImmunizationTimelinePanel({
           )}
         </p>
       )}
-    </section>
+    </Disclosure>
   );
 }

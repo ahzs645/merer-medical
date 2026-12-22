@@ -1,14 +1,14 @@
-import { FormEvent, useEffect, useId, useMemo, useState } from 'react';
+import { FormEvent, useEffect, useId, useState } from 'react';
 import {
-  BellAlertIcon,
-  CalendarDaysIcon,
+  ChevronRightIcon,
   ClipboardDocumentCheckIcon,
-  FlagIcon,
   PlusIcon,
 } from '@heroicons/react/24/outline';
 import { format, parseISO } from 'date-fns';
 import { Link } from 'react-router-dom';
 
+import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvider';
+import { Disclosure } from '../../shared/components/Disclosure';
 import { useRxDb } from '../../app/providers/RxDbProvider';
 import { useUser } from '../../app/providers/UserProvider';
 import { ClinicalDocument } from '../../models/clinical-document/ClinicalDocument.type';
@@ -61,6 +61,8 @@ type CareResource = {
   intent?: string;
   authoredOn?: string;
   statusDate?: string;
+  addresses?: { display?: string }[];
+  goal?: { display?: string }[];
 };
 
 const CARE_RESOURCE_TYPES: CareResourceType[] = [
@@ -78,6 +80,7 @@ function storageKey(userId: string) {
 }
 
 export function CarePlansTab() {
+  const { t } = useInterfaceLanguage();
   const db = useRxDb();
   const user = useUser();
   const [documents, setDocuments] = useState<CareDocument[]>([]);
@@ -150,12 +153,25 @@ export function CarePlansTab() {
     };
   }, [db, user.id, recordChangeTick]);
 
-  const groupedDocuments = useMemo(() => {
-    return CARE_RESOURCE_TYPES.map((type) => ({
-      type,
-      items: documents.filter((doc) => doc.data_record.resource_type === type),
-    }));
-  }, [documents]);
+  const allPlans = documents.filter(
+    (doc) => doc.data_record.resource_type === 'careplan',
+  );
+  const plans = allPlans.filter((doc) => writtenName(doc));
+  // Portals send plans with no title, reason or goal. A stack of cards all
+  // called "Care plan" hid the ones that say something.
+  const unnamedPlans = allPlans.filter((doc) => !writtenName(doc));
+  // Goals and referrals each have a page of their own; this one says how many.
+  const elsewhere = [
+    { to: AppRoutes.Goals, label: 'Goals', type: 'goal' },
+    { to: AppRoutes.Referrals, label: 'Referrals', type: 'servicerequest' },
+  ]
+    .map((link) => ({
+      ...link,
+      count: documents.filter(
+        (doc) => doc.data_record.resource_type === link.type,
+      ).length,
+    }))
+    .filter((link) => link.count > 0);
 
   function addLocalItem(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -214,20 +230,19 @@ export function CarePlansTab() {
     >
       <div className="h-full overflow-y-auto bg-gray-50">
         <div className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-4 px-4 py-4 pb-24 sm:px-6 lg:px-8 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <section className="grid gap-4">
+          <section className="grid content-start gap-4">
             {status === 'loading' ? (
               <div className="rounded-md bg-white p-8 text-center text-gray-600 shadow-sm ring-1 ring-gray-200">
                 Loading care plan records...
               </div>
-            ) : documents.length === 0 ? (
+            ) : allPlans.length === 0 ? (
               <div className="rounded-md bg-white p-8 text-center shadow-sm ring-1 ring-gray-200">
                 <ClipboardDocumentCheckIcon className="mx-auto h-10 w-10 text-gray-400" />
                 <h2 className="mt-3 text-sm font-semibold text-gray-900">
-                  No synced care plan records
+                  No care plans yet
                 </h2>
                 <p className="mt-1 text-sm text-gray-600">
-                  Connected care plans, goals, and service requests will appear
-                  here after sync.
+                  They appear here once synced, imported or added.
                 </p>
                 <Link
                   to={NEW_CARE_PLAN_PATH}
@@ -238,9 +253,50 @@ export function CarePlansTab() {
                 </Link>
               </div>
             ) : (
-              groupedDocuments.map(({ type, items }) => (
-                <CareResourceSection key={type} type={type} items={items} />
-              ))
+              <>
+                {plans.length > 0 && (
+                  <div className="divide-y divide-gray-100 rounded-md bg-white shadow-sm ring-1 ring-gray-200">
+                    {plans.map((item) => (
+                      <CareResourceRow key={item.id} item={item} />
+                    ))}
+                  </div>
+                )}
+                {unnamedPlans.length > 0 && (
+                  <Disclosure
+                    className="rounded-md bg-white px-4 py-1 shadow-sm ring-1 ring-gray-200"
+                    title={`${t('Plans sent without a name')} (${unnamedPlans.length})`}
+                  >
+                    <div className="-mx-4 divide-y divide-gray-100">
+                      {unnamedPlans.map((item) => (
+                        <CareResourceRow key={item.id} item={item} />
+                      ))}
+                    </div>
+                  </Disclosure>
+                )}
+              </>
+            )}
+            {elsewhere.length > 0 && (
+              <nav
+                aria-label={t('Related records')}
+                className="divide-y divide-gray-100 rounded-md bg-white shadow-sm ring-1 ring-gray-200"
+              >
+                {elsewhere.map(({ to, label, count }) => (
+                  <Link
+                    key={to}
+                    to={to}
+                    className="flex min-h-11 items-center justify-between gap-3 px-4 py-2 text-sm font-semibold text-gray-900 hover:bg-gray-50"
+                  >
+                    {t(label)}
+                    <span className="flex items-center gap-1 font-normal text-gray-600">
+                      {count}
+                      <ChevronRightIcon
+                        className="h-4 w-4 text-gray-400 rtl:rotate-180"
+                        aria-hidden="true"
+                      />
+                    </span>
+                  </Link>
+                ))}
+              </nav>
             )}
           </section>
 
@@ -407,42 +463,6 @@ export function CarePlansTab() {
   );
 }
 
-function CareResourceSection({
-  type,
-  items,
-}: {
-  type: CareResourceType;
-  items: CareDocument[];
-}) {
-  if (items.length === 0) return null;
-
-  const Icon =
-    type === 'goal'
-      ? FlagIcon
-      : type === 'servicerequest'
-        ? BellAlertIcon
-        : ClipboardDocumentCheckIcon;
-
-  return (
-    <section className="rounded-md bg-white shadow-sm ring-1 ring-gray-200">
-      <div className="flex items-center gap-2 border-b border-gray-200 px-4 py-3">
-        <Icon className="h-5 w-5 text-primary-700" />
-        <h2 className="text-sm font-semibold text-gray-900">
-          {sectionLabel(type)}
-        </h2>
-        <span className="ms-auto rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">
-          {items.length}
-        </span>
-      </div>
-      <div className="divide-y divide-gray-100">
-        {items.map((item) => (
-          <CareResourceRow key={item.id} item={item} />
-        ))}
-      </div>
-    </section>
-  );
-}
-
 function CareResourceRow({ item }: { item: CareDocument }) {
   const resource = getCareResource(item);
   const date =
@@ -456,32 +476,14 @@ function CareResourceRow({ item }: { item: CareDocument }) {
       : resource?.description?.text;
 
   return (
-    <article className="relative px-4 py-3">
+    <article className="relative px-4 pb-1 pt-3">
       {/* View source, Edit, History and Delete, behind one quiet button. */}
       <div className="absolute end-2 top-2.5">
         <ManualRecordActions item={item} inline />
       </div>
-      {/* No per-row "CARE PLANS" / "GOALS" tag: every row sits under a section
-          heading that already says it, so the tag repeated the heading once a
-          row, eight times down the page. */}
-      <div className="pe-8">
-        <div className="min-w-0">
-          <h3 className="text-sm font-semibold text-gray-900">{name}</h3>
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-600">
-            {status && (
-              <span className="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 font-medium text-gray-700">
-                {formatDisplayText(status)}
-              </span>
-            )}
-            {date && (
-              <span className="inline-flex items-center gap-1">
-                <CalendarDaysIcon className="h-4 w-4" />
-                {formatDate(date)}
-              </span>
-            )}
-          </div>
-        </div>
-      </div>
+      <h3 className="pe-8 text-sm font-semibold text-gray-900">
+        <bdi>{name}</bdi>
+      </h3>
       {/* A goal's description is often its name — "Lower hemoglobin A1c below
           7%" printed as the title and again as the line under it. */}
       {description && description.trim() !== name.trim() && (
@@ -489,15 +491,15 @@ function CareResourceRow({ item }: { item: CareDocument }) {
           {description}
         </p>
       )}
-      <RecordMoreDetails document={item} title={name} />
+      <RecordMoreDetails
+        document={item}
+        title={name}
+        lead={[status && formatDisplayText(status), date && formatDate(date)]
+          .filter(Boolean)
+          .join(' · ')}
+      />
     </article>
   );
-}
-
-function sectionLabel(type: CareResourceType) {
-  if (type === 'careplan') return 'Care plans';
-  if (type === 'servicerequest') return 'Service requests';
-  return 'Goals';
 }
 
 function readLegacyCareItems(userId: string): LocalCareItem[] {
@@ -533,10 +535,19 @@ function saveCareItemRecord(
  * the demo set rendered their opaque source identifier as the heading
  * ("abe3196c-2f56-43e1-9fb1-cd78b4c3f270", "TJxi4Rbf6Cp1aiFxX0ua9XXyVGa2a67…").
  * An id is not a name. When there is nothing to call the record, say what kind
- * of record it is and let the date underneath tell them apart.
+ * of record it is.
  */
 function displayName(item: CareDocument) {
+  return (
+    writtenName(item) || resourceTypeLabel(item.data_record.resource_type, 1)
+  );
+}
+
+/** A name the record itself gives, or else what the plan is for or aims at. */
+function writtenName(item: CareDocument) {
   const resource = getCareResource(item);
+  const list = (entries?: { display?: string }[]) =>
+    entries?.flatMap((entry) => entry.display?.trim() || []).join(', ');
   return (
     item.metadata?.display_name ||
     resource?.title ||
@@ -544,7 +555,8 @@ function displayName(item: CareDocument) {
       ? resource.description
       : resource?.description?.text) ||
     resource?.code?.text ||
-    resourceTypeLabel(item.data_record.resource_type, 1)
+    list(resource?.addresses) ||
+    list(resource?.goal)
   );
 }
 

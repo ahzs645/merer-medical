@@ -1,13 +1,16 @@
+import { CurrentPrescriptionPanel } from '../components/CurrentPrescriptionPanel';
+import { OptometryCheckupHistoryPanel } from '../components/OptometryCheckupHistoryPanel';
 import { OptometryQuickAdd } from '../components/OptometryQuickAdd';
-import { OptometrySummaryPanel } from '../components/OptometrySummaryPanel';
 import { useOptometryContext } from '../hooks/useOptometryContext';
 
+/** The numbers on your glasses and your last eye exam; the tabs hold the rest. */
 export function OptometryOverviewTab() {
-  const { counts } = useOptometryContext();
+  const { records } = useOptometryContext();
 
   return (
     <>
-      <OptometrySummaryPanel counts={counts} />
+      <CurrentPrescriptionPanel records={records} />
+      <OptometryCheckupHistoryPanel records={records} latestOnly />
       <OptometryQuickAdd />
     </>
   );

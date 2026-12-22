@@ -1,6 +1,9 @@
 import { DentalImagingMountsPanel } from '../components/DentalImagingMountsPanel';
 import { DentalImagingPanel } from '../components/DentalImagingPanel';
-import { DentalScanPreview } from '../components/DentalScanPreview';
+import {
+  DentalScanPreview,
+  isDentalScan,
+} from '../components/DentalScanPreview';
 import { DentalStudiesPanel } from '../components/DentalStudiesPanel';
 import { useDentalContext } from '../hooks/useDentalContext';
 import { UNGROUPED_MOUNT } from '../utils/dentalClinicalModels';
@@ -18,7 +21,10 @@ export function DentalImagingTab() {
       )}
       <DentalStudiesPanel imaging={imaging} />
       <DentalScanPreview imaging={imaging} />
-      <DentalImagingPanel items={imaging} />
+      {/* The 3D scans are listed just above, where they can be turned. */}
+      <DentalImagingPanel
+        items={imaging.filter((item) => !isDentalScan(item))}
+      />
     </>
   );
 }

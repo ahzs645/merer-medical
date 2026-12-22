@@ -1,3 +1,4 @@
+import { Disclosure } from '../../../shared/components/Disclosure';
 import { ReferenceRangeDisplay } from '../../../shared/components/ReferenceRangeDisplay';
 import { ReferenceOverlayMode, LabReferenceOverlay } from '../enrichment/types';
 import { partitionReferenceOverlays } from '../utils/referenceOverlays';
@@ -42,11 +43,16 @@ export function LabReferenceOverlayControls({
   }
 
   return (
-    <div className="rounded-md border border-gray-200 bg-gray-50 p-3">
+    <Disclosure
+      title="Reference ranges on the graph"
+      note={
+        plottable
+          .filter((overlay) => enabledModes.includes(overlay.mode))
+          .map((overlay) => overlay.label)
+          .join(', ') || 'None'
+      }
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <strong className="text-sm font-semibold text-gray-900">
-          Reference overlays
-        </strong>
         {/* Three buttons that all do the same thing is not a choice. They earn
             their room once there is more than one overlay to choose between. */}
         {plottable.length > 1 ? (
@@ -114,7 +120,7 @@ export function LabReferenceOverlayControls({
           {describeUnplottable(unplottable)}
         </p>
       ) : null}
-    </div>
+    </Disclosure>
   );
 }
 

@@ -87,7 +87,7 @@ test('Sources starts with tasks and device imports return to the chosen task', a
     await expect(main.getByRole('link', { name, exact: true })).toBeVisible();
   }
   await expect(
-    main.getByRole('heading', { name: 'Source health / sync history' }),
+    main.getByRole('heading', { name: 'Connected portals' }),
   ).toHaveCount(0);
   await fits(page);
   await capture(page, 'sources-task-choices');
@@ -145,8 +145,11 @@ test('Sources starts with tasks and device imports return to the chosen task', a
   await page.goBack();
   await main.getByRole('link', { name: 'Manage sources', exact: true }).click();
   await expect(
-    main.getByRole('heading', { name: 'Source health / sync history' }),
+    main.getByRole('heading', { name: 'Connected portals' }),
   ).toBeVisible();
+  await expect(main.getByRole('table')).toBeHidden();
+  await main.getByText('Sync history', { exact: true }).click();
+  await expect(main.getByRole('table')).toBeVisible();
   await fits(page);
 });
 

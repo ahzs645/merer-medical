@@ -45,17 +45,7 @@ import {
 } from '../../shared/storage/fileStore';
 import { ManualRecordActions } from '../manual-entry/ManualRecordActions';
 import { ManualRecordModal } from '../manual-entry/ManualRecordModal';
-import type { ManualRecordKind } from '../manual-entry/manualRecordTypes';
 import { getTimelineRecordElementId } from '../timeline/utils/timelineAnchors';
-
-// One-tap entry points so the most common records skip the type picker.
-const QUICK_ADD: { kind: ManualRecordKind; label: string }[] = [
-  { kind: 'lab', label: 'Lab' },
-  { kind: 'medicationstatement', label: 'Medication' },
-  { kind: 'condition', label: 'Condition' },
-  { kind: 'vital', label: 'Vital' },
-  { kind: 'encounter', label: 'Encounter' },
-];
 
 // Non-measurement record types are shown as compact links grouped by kind.
 const RECORD_GROUPS: {
@@ -191,13 +181,7 @@ export function DocumentDetailTab() {
   const writtenParts = useMemo(() => getWrittenParts(document), [document]);
   const [abnormalOnly, setAbnormalOnly] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
-  const [addType, setAddType] = useState<ManualRecordKind | undefined>();
   const [refreshKey, setRefreshKey] = useState(0);
-
-  const openAdd = (kind?: ManualRecordKind) => {
-    setAddType(kind);
-    setAddOpen(true);
-  };
 
   useEffect(() => {
     let cancelled = false;
@@ -444,29 +428,6 @@ export function DocumentDetailTab() {
             <Placeholder text={t('This document could not be found.')} />
           ) : (
             <>
-              {/* Summary stats — only the ones this document actually has.
-                  Measurements, Abnormal and Panels are lab vocabulary, and a
-                  consent form has none of them, so a signed PDF opened on four
-                  cards reading 0, 0, 0, 0 before anything true about it. */}
-              {linked.length > 0 || measureCount > 0 ? (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <Stat label="Linked records" value={linked.length} />
-                  {measureCount > 0 ? (
-                    <Stat label="Measurements" value={measureCount} />
-                  ) : null}
-                  {measureCount > 0 ? (
-                    <Stat
-                      label="Abnormal"
-                      value={abnormalCount}
-                      tone={abnormalCount > 0 ? 'danger' : 'default'}
-                    />
-                  ) : null}
-                  {panels.length > 0 ? (
-                    <Stat label="Panels" value={panels.length} />
-                  ) : null}
-                </div>
-              ) : null}
-
               <div className="grid gap-4 lg:grid-cols-12">
                 {/* The document — beside the measurements when there are
                     some, otherwise the thing to read, so it gets the room. */}
@@ -476,17 +437,6 @@ export function DocumentDetailTab() {
                   }`}
                 >
                   <div className="flex flex-col gap-4 lg:sticky lg:top-4">
-                    {document && (
-                      <div className="rounded-md bg-white p-2 shadow-sm ring-1 ring-gray-200">
-                        <ManualRecordActions
-                          item={document}
-                          connection={connection}
-                          explainReadOnly
-                          variant="buttons"
-                        />
-                      </div>
-                    )}
-
                     <section className="overflow-hidden rounded-md bg-white shadow-sm ring-1 ring-gray-200">
                       <div className="flex items-center justify-between gap-2 border-b border-gray-200 px-4 py-2">
                         <span className="text-sm font-semibold text-gray-900">
@@ -546,6 +496,13 @@ export function DocumentDetailTab() {
                       )}
                     </section>
 
+                    <ManualRecordActions
+                      item={document}
+                      connection={connection}
+                      explainReadOnly
+                      variant="buttons"
+                    />
+
                     <ProvenancePanel
                       document={document}
                       connection={connection}
@@ -561,37 +518,25 @@ export function DocumentDetailTab() {
                   }`}
                 >
                   {/* Add a record straight from the document, auto-linked */}
-                  <div className="rounded-md bg-white p-4 shadow-sm ring-1 ring-gray-200">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                      <div>
-                        <h2 className="text-sm font-semibold text-gray-900">
-                          {t('Records from this document')}
-                        </h2>
-                        <p className="mt-0.5 text-xs text-gray-600">
-                          {t('Add a record while reading. It links back here.')}
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-white p-4 shadow-sm ring-1 ring-gray-200">
+                    <div>
+                      <h2 className="text-sm font-semibold text-gray-900">
+                        {t('Records from this document')}
+                      </h2>
+                      {linked.length === 0 && (
+                        <p className="mt-0.5 text-sm text-gray-600">
+                          {t('Nothing is linked to this document yet.')}
                         </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => openAdd(undefined)}
-                        className="inline-flex min-h-9 w-fit shrink-0 items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary-700"
-                      >
-                        <PlusIcon className="h-4 w-4" />
-                        {t('Add linked record')}
-                      </button>
+                      )}
                     </div>
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {QUICK_ADD.map((quick) => (
-                        <button
-                          key={quick.kind}
-                          type="button"
-                          onClick={() => openAdd(quick.kind)}
-                          className="min-h-9 rounded-full border border-primary-200 bg-primary-50 px-3 py-1 text-xs font-semibold text-primary-700 hover:bg-primary-100"
-                        >
-                          + {quick.label}
-                        </button>
-                      ))}
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setAddOpen(true)}
+                      className="text-primary-700 border-primary-200 hover:bg-primary-50 inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md border bg-white px-3 text-sm font-semibold"
+                    >
+                      <PlusIcon className="h-4 w-4" />
+                      {t('Add linked record')}
+                    </button>
                   </div>
 
                   {/* Measurements */}
@@ -718,20 +663,12 @@ export function DocumentDetailTab() {
                       </div>
                     </section>
                   )}
-
-                  {linked.length === 0 && (
-                    <Placeholder
-                      text={t('Nothing is linked to this document yet.')}
-                    />
-                  )}
                 </section>
               </div>
 
               <ManualRecordModal
-                key={addType || 'picker'}
                 open={addOpen}
                 onClose={() => setAddOpen(false)}
-                initialRecordType={addType}
                 linkedDocumentId={document.metadata?.id || document.id}
                 linkedAttachmentId={attachmentUrl}
                 onSaved={() => setRefreshKey((key) => key + 1)}
@@ -811,29 +748,6 @@ function PanelDisclosure({
         </div>
       )}
     </Disclosure>
-  );
-}
-
-function Stat({
-  label,
-  value,
-  tone = 'default',
-}: {
-  label: string;
-  value: number;
-  tone?: 'default' | 'danger';
-}) {
-  return (
-    <div className="rounded-md bg-white p-3 shadow-sm ring-1 ring-gray-200">
-      <p
-        className={`text-2xl font-bold ${
-          tone === 'danger' && value > 0 ? 'text-red-700' : 'text-gray-900'
-        }`}
-      >
-        <bdi>{value}</bdi>
-      </p>
-      <p className="text-xs font-medium text-gray-500">{label}</p>
-    </div>
   );
 }
 

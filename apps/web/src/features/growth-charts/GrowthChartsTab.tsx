@@ -11,11 +11,14 @@ import {
   YAxis,
 } from 'recharts';
 
+import { useInterfaceLanguage } from '../../app/providers/InterfaceLanguageProvider';
 import { useRxDb } from '../../app/providers/RxDbProvider';
 import { useUser } from '../../app/providers/UserProvider';
 import { ClinicalDocument } from '../../models/clinical-document/ClinicalDocument.type';
 import { AppPage } from '../../shared/components/AppPage';
 import { GenericBanner } from '../../shared/components/GenericBanner';
+import { Reading } from '../../shared/components/Reading';
+import { safeFormatDate } from '../../shared/utils/dateFormatters';
 import { referenceSex } from '../../shared/utils/administrativeGender';
 import { birthDate } from '../../shared/utils/birthday';
 import { getFhirResource } from '../../shared/utils/fhirResource';
@@ -119,6 +122,8 @@ function pointsForMetric(
 }
 
 export function GrowthChartsTab() {
+  const { t } = useInterfaceLanguage();
+  const [chosen, setChosen] = useState<GrowthMetric>();
   const user = useUser();
   const { docs, status } = useGrowthData();
 
@@ -154,21 +159,16 @@ export function GrowthChartsTab() {
   const hasBirthday = Boolean(user.birthday);
   const hasReferenceSex = Boolean(sex);
   const patientName = user.first_name || 'Patient';
-  const patientLabel =
-    [user.first_name, sex ? `(${sex})` : undefined].filter(Boolean).join(' ') ||
-    'Patient';
+  // Until one is chosen, open on something there is a measurement for.
+  const metric =
+    METRICS.find((m) => m.id === chosen) ??
+    METRICS.find((m) => pointsByMetric[m.id].length > 0) ??
+    METRICS[0];
 
   return (
     <AppPage banner={<GenericBanner text="Growth charts" />}>
       <div className="h-full overflow-y-auto bg-gray-50">
         <div className="page-column w-full px-4 py-4 pb-24 sm:px-6 lg:px-8">
-          <p className="mb-4 text-sm text-gray-600">
-            {patientLabel}
-            {sex
-              ? ' plotted against approximate reference percentiles.'
-              : ' growth measurements use approximate reference percentiles once sex/gender is set.'}
-          </p>
-
           {!hasBirthday ? (
             <Placeholder text="Add a birth date in Settings to see growth percentiles." />
           ) : !hasReferenceSex ? (
@@ -176,22 +176,41 @@ export function GrowthChartsTab() {
           ) : status === 'loading' ? (
             <Placeholder text="Loading measurements…" />
           ) : (
-            <div className="grid gap-4">
-              {METRICS.map((metric) => (
-                <MetricChart
-                  key={metric.id}
-                  metric={metric}
-                  sex={sex as 'male' | 'female'}
-                  reference={bandsByMetric[metric.id]}
-                  points={pointsByMetric[metric.id]}
-                  patientName={patientName}
-                />
-              ))}
-              <p className="text-xs text-gray-600">
-                Reference percentiles are approximate and for visualization only
-                — not a clinical assessment.
+            <>
+              <div
+                role="group"
+                aria-label={t('Choose a chart')}
+                className="mb-3 inline-flex rounded-md bg-white p-1 ring-1 ring-gray-200"
+              >
+                {METRICS.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    aria-pressed={m.id === metric.id}
+                    onClick={() => setChosen(m.id)}
+                    className={`min-h-9 rounded px-4 text-sm font-semibold ${
+                      m.id === metric.id
+                        ? 'bg-primary-800 text-white'
+                        : 'text-gray-700 hover:bg-gray-100'
+                    }`}
+                  >
+                    {t(m.label)}
+                  </button>
+                ))}
+              </div>
+              <MetricChart
+                metric={metric}
+                sex={sex as 'male' | 'female'}
+                reference={bandsByMetric[metric.id]}
+                points={pointsByMetric[metric.id]}
+                patientName={patientName}
+              />
+              <p className="mt-3 text-xs text-gray-600">
+                {t(
+                  'The comparison is approximate. It is not a medical assessment.',
+                )}
               </p>
-            </div>
+            </>
           )}
         </div>
       </div>
@@ -212,35 +231,47 @@ function MetricChart({
   points: PatientPoint[];
   patientName: string;
 }) {
+  const { t } = useInterfaceLanguage();
+  const latest = points[points.length - 1];
   return (
     <section className="rounded-md bg-white p-4 shadow-sm ring-1 ring-gray-200">
       <h2 className="text-base font-semibold text-gray-900">
-        {metric.label}-for-age ({metric.unit})
+        {t(metric.label)} ({metric.unit})
       </h2>
-      <p className="mt-1 text-xs text-gray-500">
-        The shaded band spans the 5th to 95th percentile for {sex} children and
-        the dashed line is the 50th (median). {points.length} measurement
-        {points.length === 1 ? '' : 's'} plotted.
-      </p>
+      {latest && (
+        <p className="mt-0.5 text-sm text-gray-700">
+          {t('Latest')}{' '}
+          <Reading>
+            {latest.value} {metric.unit}
+          </Reading>{' '}
+          · {safeFormatDate(latest.date, 'PP', '')}
+        </p>
+      )}
       {/* Recharts' own <Legend> keys off series colour alone, which cannot
           distinguish the band from the median line; spell both out instead. */}
       <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600">
-        <LegendItem label="5th–95th percentile">
+        <LegendItem label={patientName}>
+          <span
+            className="block h-2 w-2 rounded-full"
+            style={{ backgroundColor: PATIENT_STROKE }}
+          />
+        </LegendItem>
+        <LegendItem
+          label={t(
+            sex === 'male'
+              ? 'Most boys (5th to 95th percentile)'
+              : 'Most girls (5th to 95th percentile)',
+          )}
+        >
           <span
             className="block h-3 w-4 rounded-sm"
             style={{ backgroundColor: BAND_FILL }}
           />
         </LegendItem>
-        <LegendItem label="50th percentile (median)">
+        <LegendItem label={t('The middle (50th)')}>
           <span
             className="block h-0 w-4 border-t-2 border-dashed"
             style={{ borderColor: MEDIAN_STROKE }}
-          />
-        </LegendItem>
-        <LegendItem label={`${patientName}'s measurements`}>
-          <span
-            className="block h-2 w-2 rounded-full"
-            style={{ backgroundColor: PATIENT_STROKE }}
           />
         </LegendItem>
       </ul>
