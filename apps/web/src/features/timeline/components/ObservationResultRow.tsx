@@ -121,12 +121,12 @@ export function ObservationResultRow({
           {({ open }) => (
             <>
               <div
-                className={`mx-4 grid grid-cols-6 gap-2 gap-y-2 border-solid border-gray-100 py-2 ${
+                className={`mx-4 grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)_4.5rem] gap-2 border-solid border-gray-100 py-2 ${
                   hideBottomDivider ? '' : 'border-b-2'
                 }`}
               >
                 {/* Lab Row Name */}
-                <div className="col-span-3 self-center text-xs font-semibold text-gray-600">
+                <div className="self-center text-xs font-semibold text-gray-600">
                   <p>
                     <bdi>{item.metadata?.display_name}</bdi>
                   </p>
@@ -137,7 +137,7 @@ export function ObservationResultRow({
                   </p>
                 </div>
                 {/* Value string */}
-                <div className={`col-span-2 flex flex-col self-center`}>
+                <div className="flex min-w-0 flex-col self-center break-words">
                   <span
                     className={`text-sm ${
                       isOutOfRangeResult(item) && 'text-red-700'
@@ -148,7 +148,7 @@ export function ObservationResultRow({
                         ? `${getValueQuantity(item)}`
                         : getInterpretationText(item) ||
                           (getValueString(item) && `${getValueString(item)}`)}
-                      <span className="inline ps-1 text-xs font-light">
+                      <span className="inline-block ps-1 text-xs font-light">
                         {getValueUnit(item)}
                       </span>
                     </Reading>
@@ -163,7 +163,7 @@ export function ObservationResultRow({
                   </p>
                 </div>
                 {/* Graphing button */}
-                <div className="flex-rows col-span-1 flex items-end justify-end align-middle">
+                <div className="flex items-center justify-end">
                   {relatedLabs.length > 0 &&
                     getValueQuantity(item) !== undefined && (
                       <Disclosure.Button className="text-primary-900 rounded bg-[#E2F5FA] p-1 duration-150 active:scale-90 active:bg-slate-50 focus:outline-none focus:ring-0">
@@ -210,9 +210,7 @@ export function ObservationResultRow({
                 </div>
                 {/* Comment string (if exists) */}
                 {getComments(item) ? (
-                  <div
-                    className={`col-span-2 col-start-4 flex self-center text-xs text-gray-800`}
-                  >
+                  <div className="col-span-3 text-xs text-gray-800">
                     {getComments(item)}
                   </div>
                 ) : null}
@@ -240,10 +238,10 @@ export function ObservationResultRow({
                     )}
                   </button>
                   {view === 'LIST' ? (
-                    <div className="m-4 grid grid-cols-6 gap-2 gap-y-2 py-2">
+                    <div className="m-4 grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)_4.5rem] gap-2 py-2">
                       {relatedLabs.map((rl) => (
                         <Fragment key={`rl-${rl.id}`}>
-                          <div className="col-span-3 self-center ps-4 text-xs font-bold text-gray-600">
+                          <div className="self-center ps-4 text-xs font-bold text-gray-600">
                             <p className="">
                               {formatRecordDate(rl.metadata?.date, '')}
                             </p>
@@ -254,7 +252,7 @@ export function ObservationResultRow({
                             </p>
                           </div>
                           <div
-                            className={`col-span-2 flex flex-col self-center text-sm ${
+                            className={`flex flex-col self-center text-sm ${
                               isOutOfRangeResult(rl) && 'text-red-700'
                             }`}
                           >
@@ -310,17 +308,17 @@ export function ObservationResultRow({
       ) : (
         <div>
           {
-            <div className="mx-4 grid grid-cols-6 gap-2 gap-y-2 border-b-2 border-solid border-gray-100 py-2">
-              <div className="col-span-3 self-center text-xs font-semibold text-gray-600">
+            <div className="mx-4 grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)_4.5rem] gap-2 border-b-2 border-solid border-gray-100 py-2">
+              <div className="self-center text-xs font-semibold text-gray-600">
                 Data missing reason
               </div>
-              <div className="col-span-2 flex self-center text-sm ">
+              <div className="flex self-center text-sm ">
                 {
                   (item.data_record.raw?.resource as Observation)
                     ?.dataAbsentReason?.text
                 }
               </div>
-              <div className="col-span-1 flex flex-col items-center justify-center"></div>
+              <div className="flex flex-col items-center justify-center"></div>
             </div>
           }
         </div>

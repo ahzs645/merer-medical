@@ -1,5 +1,30 @@
-import { parseDateString } from './parseCCDA/parseCCDA';
+import { Fragment } from 'react';
+
+import { CCDAValueList, CCDAValueRow, takenOn } from './CCDAValueList';
 import { CCDASocialHistoryItem } from './parseCCDA/parseCCDASocialHistorySection';
+
+/** What was recorded, with the details that belong to it set in under it. */
+function SocialHistoryRows({
+  items,
+}: {
+  items: Record<string, CCDASocialHistoryItem>;
+}) {
+  return (
+    <>
+      {Object.entries(items).map(([key, item]) => (
+        <Fragment key={key}>
+          <CCDAValueRow title={item.title} value={item.value} />
+          {item.entityRelationships &&
+            Object.keys(item.entityRelationships).length > 0 && (
+              <div className="divide-y divide-gray-200 ps-4">
+                <SocialHistoryRows items={item.entityRelationships} />
+              </div>
+            )}
+        </Fragment>
+      ))}
+    </>
+  );
+}
 
 export function SocialHistoryComponentSection({
   data,
@@ -9,164 +34,8 @@ export function SocialHistoryComponentSection({
   uniqueDates: Set<string | null>;
 }) {
   return (
-    <>
-      <table className="min-w-full divide-y divide-gray-300">
-        <thead>
-          <tr>
-            <th
-              scope="col"
-              className="py-3.5 ps-4 pe-3 text-start text-sm font-semibold text-gray-900 sm:ps-0"
-            >
-              Title
-            </th>
-            <th
-              scope="col"
-              className="py-3.5 ps-4 pe-3 text-start text-sm font-semibold text-gray-900 sm:ps-0"
-            >
-              Value
-            </th>
-          </tr>
-        </thead>
-        <tbody className="divide-y">
-          {Object.values(data).map((v) => (
-            <>
-              <tr key={v.value + v.title}>
-                <td className="break-word py-1 ps-4 pe-3 text-sm font-medium text-gray-900 sm:ps-0">
-                  {v.title}
-                </td>
-                <td className={`break-word px-3 py-1 text-sm text-gray-900 `}>
-                  {v.value}
-                </td>
-              </tr>
-              {v.entityRelationships && (
-                <tr>
-                  <td colSpan={2} className="p-2">
-                    <table className="w-full divide-y divide-gray-300 rounded border">
-                      <tbody className="w-full divide-y divide-gray-200">
-                        {Object.values(v.entityRelationships).map((q) => (
-                          <>
-                            <tr key={q.value + q.title}>
-                              <td className="break-word py-1 ps-4 pe-3 text-sm font-medium text-gray-900 sm:ps-0">
-                                {q.title}
-                              </td>
-                              <td
-                                className={`break-word px-3 py-1 text-sm text-gray-900 `}
-                              >
-                                {q.value}
-                              </td>
-                            </tr>
-                            <tr>
-                              <td colSpan={2} className="p-2">
-                                {q.entityRelationships && (
-                                  <table className="w-full divide-y divide-gray-300 rounded border">
-                                    <tbody className="divide-y divide-gray-200">
-                                      {Object.values(q.entityRelationships).map(
-                                        (r) => (
-                                          <tr key={r.value + r.title}>
-                                            <td className="break-word py-1 ps-4 pe-3 text-sm font-medium text-gray-900 sm:ps-0">
-                                              {r.title}
-                                            </td>
-                                            <td
-                                              className={`break-word px-3 py-1 text-sm text-gray-900 `}
-                                            >
-                                              {r.value}
-                                            </td>
-                                          </tr>
-                                        ),
-                                      )}
-                                    </tbody>
-                                  </table>
-                                )}
-                              </td>
-                            </tr>
-                          </>
-                        ))}
-                      </tbody>
-                    </table>
-                  </td>
-                </tr>
-              )}
-            </>
-          ))}
-        </tbody>
-      </table>
-      <p className="mt-2 mb-4 text-sm font-semibold italic text-gray-900">
-        {uniqueDates.size > 0 &&
-          `Results taken at ${[...uniqueDates]
-            .filter((d): d is string => Boolean(d))
-            .map(parseDateString)
-            .join('; ')}`}
-      </p>
-    </>
+    <CCDAValueList footer={takenOn('Results taken at', uniqueDates)}>
+      <SocialHistoryRows items={data} />
+    </CCDAValueList>
   );
 }
-
-// export function SocialHistoryComponentSectionGrid({
-//   data,
-//   uniqueDates,
-// }: {
-//   data: Record<string, CCDASocialHistoryItem>;
-//   uniqueDates: Set<string | null>;
-// }) {
-//   return (
-//     <>
-//       <div className="grid grid-cols-2 gap-2">
-//         {Object.values(data).map((v) => (
-//           <>
-//             <div key={v.value + v.title}>
-//               <div className="py-1 ps-4 pe-3 text-sm font-medium text-gray-900 sm:ps-0">
-//                 {v.title}
-//               </div>
-//               <div className={`px-3 py-1 text-sm text-gray-900 `}>
-//                 {v.value}
-//               </div>
-//             </div>
-//             <div>
-//               {v.entityRelationships && (
-//                 <div className="grid grid-cols-2 gap-2">
-//                   {Object.values(v.entityRelationships).map((q) => (
-//                     <>
-//                       <div key={q.value + q.title}>
-//                         <div className="py-1 ps-4 pe-3 text-sm font-medium text-gray-900 sm:ps-0">
-//                           {q.title}
-//                         </div>
-//                         <div className={`px-3 py-1 text-sm text-gray-900 `}>
-//                           {q.value}
-//                         </div>
-//                       </div>
-//                       <div>
-//                         {q.entityRelationships && (
-//                           <div className="grid grid-cols-2 gap-2">
-//                             {Object.values(q.entityRelationships).map((r) => (
-//                               <div key={r.value + r.title}>
-//                                 <div className="py-1 ps-4 pe-3 text-sm font-medium text-gray-900 sm:ps-0">
-//                                   {r.title}
-//                                 </div>
-//                                 <div
-//                                   className={`px-3 py-1 text-sm text-gray-900 `}
-//                                 >
-//                                   {r.value}
-//                                 </div>
-//                               </div>
-//                             ))}
-//                           </div>
-//                         )}
-//                       </div>
-//                     </>
-//                   ))}
-//                 </div>
-//               )}
-//             </div>
-//           </>
-//         ))}
-//       </div>
-//       <p className="mt-2 mb-4 text-sm font-semibold italic text-gray-900">
-//         {uniqueDates.size > 0 &&
-//           `Results taken at ${[...uniqueDates]
-//             .filter((d): d is string => Boolean(d))
-//             .map(parseDateString)
-//             .join('; ')}`}
-//       </p>
-//     </>
-//   );
-// }

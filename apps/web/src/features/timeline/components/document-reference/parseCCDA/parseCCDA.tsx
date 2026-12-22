@@ -217,7 +217,8 @@ export function parseDateString(d: string) {
       throw new Error('Invalid date format');
   }
   const date = parse(d, format, new Date());
-  return date.toLocaleString();
+  // A day with no time is not midnight.
+  return d.length === 8 ? date.toLocaleDateString() : date.toLocaleString();
 }
 
 export function getMatchingSections(

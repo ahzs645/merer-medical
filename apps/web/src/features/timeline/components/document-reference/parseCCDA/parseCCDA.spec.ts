@@ -58,7 +58,7 @@ UTC - 0700
 describe('parseDateString', () => {
   it('should parse timestamp yyyyMMdd', () => {
     const date = parseDateString('20121113');
-    const expectedLocalDate = new Date(2012, 10, 13).toLocaleString();
+    const expectedLocalDate = new Date(2012, 10, 13).toLocaleDateString();
     expect(date).toBe(expectedLocalDate);
   });
   it('should parse timestamp yyyyMMddHH', () => {

@@ -452,3 +452,84 @@ html {
     scroll-behavior: auto !important;
   }
 }
+
+/* A heading lines up with the values under it. Browsers centre it, and
+   `text-start` on the row does not change that. */
+@layer base {
+  th {
+    text-align: start;
+  }
+}
+
+/* Tables from outside the app: see ReadableTables.tsx. */
+.readable-tables {
+  /* The shade at an edge is covered by the white strip at each end, so it
+     shows only on the side that still has something to scroll to. */
+  background:
+    linear-gradient(to right, var(--surface, #fff) 30%, transparent) left /
+      2.5rem 100% local,
+    linear-gradient(to left, var(--surface, #fff) 30%, transparent) right /
+      2.5rem 100% local,
+    linear-gradient(to right, rgb(0 0 0 / 0.16), transparent) left / 0.75rem
+      100% scroll,
+    linear-gradient(to left, rgb(0 0 0 / 0.16), transparent) right / 0.75rem
+      100% scroll;
+  background-repeat: no-repeat;
+}
+
+/* Scroll before breaking words into single letters. */
+.readable-tables :is(th, td) {
+  min-width: 4.5rem;
+  overflow-wrap: break-word;
+}
+
+.readable-tables table[data-stacked],
+.readable-tables table[data-stacked] > :is(thead, tbody, caption),
+.readable-tables table[data-stacked] > * > tr {
+  display: block;
+  width: 100%;
+}
+
+.readable-tables
+  table[data-stacked]
+  > *
+  > tr:first-child:has(> [role='columnheader']) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.readable-tables table[data-stacked] > * > tr {
+  padding-block: 0.5rem;
+}
+
+.readable-tables table[data-stacked] > * > tr > [role='cell'] {
+  display: flow-root;
+  width: 100%;
+  min-width: 0;
+  padding: 0.125rem 0;
+  padding-inline-start: 40%;
+  text-align: start;
+  font-weight: 400;
+}
+
+.readable-tables table[data-stacked] > * > tr > [role='cell']:first-child {
+  font-weight: 600;
+}
+
+/* The heading sits in the space the padding leaves: 40% of the cell is two
+   thirds of the 60% its text has. */
+.readable-tables table[data-stacked] > * > tr > [data-label]::before {
+  content: attr(data-label);
+  float: inline-start;
+  width: 62%;
+  margin-inline-start: -66.667%;
+  color: #4b5563;
+  font-weight: 400;
+}
+
+.readable-tables table[data-stacked] > * > tr > [data-empty]::after {
+  content: '–';
+}

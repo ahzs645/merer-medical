@@ -4,6 +4,8 @@ import DOMPurify from 'dompurify';
 import { useMemo } from 'react';
 import parse from 'html-react-parser';
 
+import { ReadableTables } from '../../../../shared/components/ReadableTables';
+
 export function DisplayCCDARawSection({
   title,
   content,
@@ -47,9 +49,9 @@ export function DisplayCCDARawSection({
             </div>
           </Disclosure.Button>
           <Disclosure.Panel className="my-4 min-w-0 text-sm text-gray-800 sm:mx-4">
-            <div className="max-w-full overflow-x-auto p-2 prose-sm sm:prose [&_table]:table-auto [&_tr]:border-b [&_caption]:text-center">
+            <ReadableTables className="py-2 prose-sm sm:prose sm:max-w-full [&_table]:w-full [&_tr]:border-b [&_caption]:text-start">
               {sanitizedData}
-            </div>
+            </ReadableTables>
           </Disclosure.Panel>
         </>
       )}

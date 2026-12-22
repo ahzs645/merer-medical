@@ -117,7 +117,7 @@ export function DentalScanPreview({ imaging }: { imaging: ImagingItem[] }) {
                       : 'bg-white ring-slate-200'
                   } ${canView ? 'hover:bg-slate-50' : 'cursor-default'}`}
                 >
-                  <span className="w-full truncate text-sm font-medium text-slate-900">
+                  <span className="w-full break-words text-sm font-medium text-slate-900">
                     {source.title}
                   </span>
                   <span className="mt-0.5 text-xs text-slate-600">

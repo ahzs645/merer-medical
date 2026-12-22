@@ -165,7 +165,7 @@ describe('Sources task navigation', () => {
       screen.getByRole('heading', { name: 'Connected portals' }),
     ).toBeTruthy();
     expect(screen.getAllByText('Sample Clinic')).toHaveLength(2);
-    expect(screen.getByRole('table')).toBeTruthy();
+    expect(screen.getByRole('list', { name: 'Sync history' })).toBeTruthy();
     expect(
       screen.getByRole('link', { name: 'Connect a patient portal' }),
     ).toBeTruthy();

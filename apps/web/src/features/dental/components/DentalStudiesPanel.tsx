@@ -44,7 +44,7 @@ export function DentalStudiesPanel({ imaging }: { imaging: ImagingItem[] }) {
             className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-gray-50 p-3"
           >
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-gray-900">
+              <p className="break-words text-sm font-semibold text-gray-900">
                 {item.title || set.label}
               </p>
               <p className="text-xs text-gray-600">

@@ -124,6 +124,29 @@ export function ToothChartPanel({
     [statuses],
   );
   const teeth = TEETH_BY_DENTITION[dentition];
+  const upper = buildArchRows(teeth, 'upper', dentition);
+  const lower = buildArchRows(teeth, 'lower', dentition);
+
+  // A phone shows one side of the mouth at a time; see SideChooser.
+  const sideOf = (tooth: string) =>
+    [...upper, ...lower].some((row) =>
+      row.slice(row.length / 2).some((slot) => slot?.universal === tooth),
+    )
+      ? 'left'
+      : 'right';
+  const needing = statuses.filter(
+    (status) =>
+      status.actionLevel === 'active' || status.actionLevel === 'planned',
+  );
+  const needingOn = (side: MouthSide) =>
+    needing.filter((status) => sideOf(status.tooth) === side).length;
+  const [chosenSide, setSide] = useState<MouthSide>();
+  const side =
+    chosenSide || (needingOn('left') > needingOn('right') ? 'left' : 'right');
+  const selectTooth = (tooth: string | null) => {
+    setSelectedTooth(tooth);
+    if (tooth) setSide(sideOf(tooth));
+  };
 
   return (
     <section
@@ -140,38 +163,36 @@ export function ToothChartPanel({
       <Legend levels={new Set(levelByTooth.values())} />
 
       <div className="mt-4 grid gap-4 2xl:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="min-w-0">
-          {/* A mouth is a wide strip. On a phone it scrolls sideways rather
-              than wrapping an arch onto a second row, which drew your upper
-              left below your upper right. */}
-          <div className="-mx-1 overflow-x-auto px-1 pb-2">
-            <div className="min-w-[640px] sm:min-w-0">
-              <SideLabels />
-              <Arch
-                label={t('Upper')}
-                rows={buildArchRows(teeth, 'upper', dentition)}
-                levelByTooth={levelByTooth}
-                recordsByTooth={recordsByTooth}
-                numbering={numbering}
-                selectedTooth={selectedTooth}
-                onSelect={setSelectedTooth}
-              />
-              <div className="my-2 border-t border-dashed border-gray-300" />
-              <Arch
-                label={t('Lower')}
-                rows={buildArchRows(teeth, 'lower', dentition)}
-                levelByTooth={levelByTooth}
-                recordsByTooth={recordsByTooth}
-                numbering={numbering}
-                selectedTooth={selectedTooth}
-                onSelect={setSelectedTooth}
-              />
-            </div>
-          </div>
+        {/* A picture of a mouth, not text: mirrored for Arabic, every tooth
+            would be drawn on the wrong side. */}
+        <div dir="ltr" className="min-w-0">
+          <SideChooser side={side} onChange={setSide} needingOn={needingOn} />
+          <SideLabels />
+          <Arch
+            label={t('Upper')}
+            rows={upper}
+            side={side}
+            levelByTooth={levelByTooth}
+            recordsByTooth={recordsByTooth}
+            numbering={numbering}
+            selectedTooth={selectedTooth}
+            onSelect={selectTooth}
+          />
+          <div className="my-2 border-t border-dashed border-gray-300" />
+          <Arch
+            label={t('Lower')}
+            rows={lower}
+            side={side}
+            levelByTooth={levelByTooth}
+            recordsByTooth={recordsByTooth}
+            numbering={numbering}
+            selectedTooth={selectedTooth}
+            onSelect={selectTooth}
+          />
         </div>
         <ToothDetail
           selectedTooth={selectedTooth}
-          onSelect={setSelectedTooth}
+          onSelect={selectTooth}
           statuses={statuses}
           recordsByTooth={recordsByTooth}
           numbering={numbering}
@@ -266,10 +287,69 @@ function Legend({ levels }: { levels: Set<DentalActionLevel> }) {
   );
 }
 
+type MouthSide = 'right' | 'left';
+
+/**
+ * Sixteen teeth do not fit across a phone. Scrolled sideways, half the mouth
+ * was out of sight with nothing to say so, flagged teeth included; wrapped,
+ * the upper left sat below the upper right. One side at a time keeps each
+ * tooth over the one it bites on, and the count says what the other side has.
+ */
+function SideChooser({
+  side,
+  onChange,
+  needingOn,
+}: {
+  side: MouthSide;
+  onChange: (side: MouthSide) => void;
+  needingOn: (side: MouthSide) => number;
+}) {
+  const { t } = useInterfaceLanguage();
+  return (
+    <div
+      role="group"
+      aria-label={t('Side of the mouth')}
+      className="mb-3 grid grid-cols-2 rounded-md border border-gray-200 p-0.5 sm:hidden"
+    >
+      {(['right', 'left'] as const).map((option) => {
+        const count = needingOn(option);
+        return (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={side === option}
+            onClick={() => onChange(option)}
+            className={`flex min-h-9 items-center justify-center gap-1.5 rounded px-2 text-sm font-medium ${
+              side === option
+                ? 'bg-primary-800 text-white'
+                : 'text-gray-700 hover:bg-gray-100'
+            }`}
+          >
+            {t(option === 'right' ? 'Your right' : 'Your left')}
+            {count > 0 && (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-700 px-1 text-xs font-bold text-white"
+                >
+                  {count}
+                </span>
+                <span className="sr-only">
+                  {t('Teeth that need something')}: {count}
+                </span>
+              </>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function SideLabels() {
   const { t } = useInterfaceLanguage();
   return (
-    <div className="ms-14 mb-1 grid grid-cols-2 text-xs font-medium text-gray-600">
+    <div className="mb-1 ms-14 hidden grid-cols-2 text-xs font-medium text-gray-600 sm:grid">
       <span>← {t('Your right')}</span>
       <span className="text-end">{t('Your left')} →</span>
     </div>
@@ -279,6 +359,7 @@ function SideLabels() {
 function Arch({
   label,
   rows,
+  side,
   levelByTooth,
   recordsByTooth,
   numbering,
@@ -287,6 +368,7 @@ function Arch({
 }: {
   label: string;
   rows: ChartSlot[][];
+  side: MouthSide;
   levelByTooth: Map<string, DentalActionLevel>;
   recordsByTooth: Map<string, DentalRecord[]>;
   numbering: DentalNumberingSystem;
@@ -294,8 +376,8 @@ function Arch({
   onSelect: (tooth: string | null) => void;
 }) {
   return (
-    <div className="flex items-center gap-2">
-      <p className="w-12 shrink-0 text-xs font-semibold uppercase tracking-wide text-gray-600">
+    <div className="sm:flex sm:items-center sm:gap-2">
+      <p className="mb-1 shrink-0 sm:mb-0 sm:w-12 text-xs font-semibold uppercase tracking-wide text-gray-600">
         {label}
       </p>
       <div className="grid min-w-0 flex-1 gap-1">
@@ -303,17 +385,17 @@ function Arch({
           const half = row.length / 2;
           return (
             <div key={rowIndex} className="flex gap-1">
-              {[row.slice(0, half), row.slice(half)].map((side, sideIndex) => (
+              {[row.slice(0, half), row.slice(half)].map((slots, sideIndex) => (
                 <div
                   key={sideIndex}
-                  className={`grid flex-1 gap-1 ${
-                    sideIndex === 0 ? 'border-e-2 border-gray-300 pe-1' : ''
-                  }`}
+                  className={`flex-1 gap-1 sm:grid ${
+                    (sideIndex === 0) === (side === 'right') ? 'grid' : 'hidden'
+                  } ${sideIndex === 0 ? 'sm:border-e-2 sm:border-gray-300 sm:pe-1' : ''}`}
                   style={{
-                    gridTemplateColumns: `repeat(${side.length}, minmax(0, 1fr))`,
+                    gridTemplateColumns: `repeat(${slots.length}, minmax(0, 1fr))`,
                   }}
                 >
-                  {side.map((slot, index) =>
+                  {slots.map((slot, index) =>
                     slot ? (
                       <ToothButton
                         key={slot.universal}

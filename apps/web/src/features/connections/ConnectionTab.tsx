@@ -63,35 +63,43 @@ function SourcesSection({
 }
 
 function SyncHistoryRow({ item }: { item: RxDocument<ConnectionDocument> }) {
+  const { t } = useInterfaceLanguage();
   // Include the year: without it a sync from two years ago reads the same as
   // one from two weeks ago on the screen meant to answer exactly that.
   const fmt = (iso?: string) => safeFormatDate(iso, 'MMM d, yyyy, p', '—');
   const hasError = item.get('last_sync_was_error');
   return (
-    <tr className="border-b border-gray-100 last:border-0">
-      <td className="py-2 pe-3 text-sm font-medium text-gray-900">
-        {item.get('name')}
-      </td>
-      <td className="py-2 pe-3 text-sm text-gray-600">
-        {fmt(item.get('last_refreshed'))}
-      </td>
-      <td className="py-2 pe-3 text-sm text-gray-600">
-        {fmt(item.get('last_sync_attempt'))}
-      </td>
-      <td className="py-2 text-sm">
+    <li className="px-4 py-3 text-sm">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="min-w-0 break-words font-medium text-gray-900">
+          <bdi>{item.get('name')}</bdi>
+        </span>
         {hasError ? (
-          <span className="inline-flex items-center gap-1 text-red-600">
-            <ExclamationCircleIcon className="h-4 w-4" />
-            Error
+          <span className="inline-flex shrink-0 items-center gap-1 text-red-600">
+            <ExclamationCircleIcon className="h-4 w-4 self-center" />
+            {t('Error')}
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1 text-green-700">
-            <CheckCircleIcon className="h-4 w-4" />
-            OK
+          <span className="inline-flex shrink-0 items-center gap-1 text-green-700">
+            <CheckCircleIcon className="h-4 w-4 self-center" />
+            {t('OK')}
           </span>
         )}
-      </td>
-    </tr>
+      </div>
+      <dl className="mt-0.5 flex flex-wrap gap-x-4 text-gray-600">
+        {[
+          ['Last sync', fmt(item.get('last_refreshed'))],
+          ['Last attempt', fmt(item.get('last_sync_attempt'))],
+        ].map(([label, when]) => (
+          <div key={label} className="flex gap-1">
+            <dt>{t(label)}:</dt>
+            <dd>
+              <bdi>{when}</bdi>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </li>
   );
 }
 
@@ -458,35 +466,14 @@ const ConnectionTab: React.FC = () => {
 
             <Disclosure title={t('Sync history')} className="mt-6">
               {list && list.length > 0 ? (
-                <div
-                  className="overflow-x-auto rounded-lg border border-gray-200 bg-white p-4 shadow-sm"
-                  role="region"
+                <ul
                   aria-label={t('Sync history')}
-                  tabIndex={0}
+                  className="divide-y divide-gray-100 rounded-lg border border-gray-200 bg-white shadow-sm"
                 >
-                  <table className="w-full">
-                    <thead>
-                      <tr className="border-b border-gray-200 text-start">
-                        {['Source', 'Last sync', 'Last attempt', 'Status'].map(
-                          (label) => (
-                            <th
-                              key={label}
-                              scope="col"
-                              className="pb-2 pe-3 text-xs font-semibold uppercase tracking-wide text-gray-500"
-                            >
-                              {t(label)}
-                            </th>
-                          ),
-                        )}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {list.map((item) => (
-                        <SyncHistoryRow key={item.id} item={item} />
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                  {list.map((item) => (
+                    <SyncHistoryRow key={item.id} item={item} />
+                  ))}
+                </ul>
               ) : (
                 <p className="rounded-lg border border-dashed border-gray-300 p-4 text-sm text-gray-500">
                   {t('No sources yet.')}

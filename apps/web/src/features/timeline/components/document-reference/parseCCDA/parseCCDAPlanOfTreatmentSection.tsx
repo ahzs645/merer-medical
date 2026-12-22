@@ -1,4 +1,5 @@
 /* eslint-disable react/jsx-no-useless-fragment */
+import { ReadableTables } from '../../../../../shared/components/ReadableTables';
 import { Disclosure } from '@headlessui/react';
 import { ChevronRightIcon } from '@heroicons/react/20/solid';
 import DOMPurify from 'dompurify';
@@ -732,14 +733,14 @@ export function DisplayCCDAPlanOfTreatmentSection({
                       <dd className="mt-1 text-sm text-gray-900 sm:mt-0 sm:col-span-2">
                         <ul className="border border-gray-200 rounded-md divide-y divide-gray-200">
                           {data.planOfTreatment.value && (
-                            <div className="p-2 flex flex-col items-center justify-between text-sm overflow-x-scroll [&_table]:table-auto [&_tr]:border-b ">
+                            <ReadableTables className="p-2 text-sm [&_table]:w-full [&_tr]:border-b [&_caption]:text-start [&_caption]:font-bold [&_caption]:py-1">
                               {data.planOfTreatment.value}
-                            </div>
+                            </ReadableTables>
                           )}
                           {data.planOfTreatment.fallbackHtml && (
-                            <div className="p-2 flex flex-col items-center justify-between text-sm overflow-x-scroll [&_table]:table-auto [&_tr]:border-b [&_caption]:text-center  [&_caption]:font-bold [&_caption]:text-lg [&_caption]:uppercase [&_caption]:py-1">
+                            <ReadableTables className="p-2 text-sm [&_table]:w-full [&_tr]:border-b [&_caption]:text-start [&_caption]:font-bold [&_caption]:py-1">
                               {sanitizedFallbackHtml}
-                            </div>
+                            </ReadableTables>
                           )}
                         </ul>
                       </dd>

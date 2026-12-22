@@ -1,9 +1,6 @@
 import { LOINC_CODE_SYSTEM } from '../ShowDocumentReferenceAttachmentExpandable';
-import {
-  type CCDASections,
-  getMatchingSections,
-  parseDateString,
-} from './parseCCDA';
+import { CCDAValueList, CCDAValueRow, takenOn } from '../CCDAValueList';
+import { type CCDASections, getMatchingSections } from './parseCCDA';
 
 export function parseCCDAVitalsSection(
   sections: CCDASections,
@@ -50,10 +47,16 @@ export function parseCCDAVitalsSection(
         .getAttribute('displayName');
 
       if (codeSystem === LOINC_CODE_SYSTEM && codeId) {
-        extractedVital[codeId] = {
+        const datetime =
+          component
+            ?.getElementsByTagName('effectiveTime')?.[0]
+            ?.getAttribute('value') || null;
+        // Keyed by time as well: a second reading used to replace the first.
+        extractedVital[`${codeId} ${datetime}`] = {
           title:
             codeDisplayName ||
-            component?.getElementsByTagName('originalText')?.[0]?.innerHTML,
+            component?.getElementsByTagName('originalText')?.[0]?.textContent ||
+            '',
           value:
             component
               ?.getElementsByTagName('value')?.[0]
@@ -64,9 +67,7 @@ export function parseCCDAVitalsSection(
           unit: component
             ?.getElementsByTagName('value')?.[0]
             ?.getAttribute('unit'),
-          datetime: component
-            ?.getElementsByTagName('effectiveTime')?.[0]
-            ?.getAttribute('value'),
+          datetime,
           statusCode: component
             ?.getElementsByTagName('statusCode')?.[0]
             ?.getAttribute('code'),
@@ -74,50 +75,30 @@ export function parseCCDAVitalsSection(
       }
     }
   }
-  const uniqueDates = new Set([
-    ...Object.values(extractedVital).map((v) => v.datetime),
-  ]);
+  // One list per time taken: a single date line under them all could not say
+  // which reading was which.
+  const byDate = new Map<string, (typeof extractedVital)[string][]>();
+  for (const vital of Object.values(extractedVital)) {
+    const date = vital.datetime || '';
+    byDate.set(date, [...(byDate.get(date) || []), vital]);
+  }
 
   return (
     <>
-      <table className="min-w-full table-auto divide-y divide-gray-300 sm:table-auto">
-        <thead>
-          <tr>
-            <th
-              scope="col"
-              className="py-3.5 ps-4 pe-3 text-start text-sm font-semibold text-gray-900 sm:w-auto sm:ps-0"
-            >
-              Title
-            </th>
-            <th
-              scope="col"
-              className="py-3.5 ps-4 pe-3 text-start text-sm font-semibold text-gray-900 sm:ps-0"
-            >
-              Value
-            </th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-gray-200">
-          {Object.values(extractedVital).map((v) => (
-            <tr key={v.value}>
-              <td className="break-word py-4 ps-4 pe-3 text-sm font-medium text-gray-900 sm:ps-0">
-                {v.title}
-              </td>
-              <td className="break-word px-3 py-4 text-sm text-gray-900">
-                {v.value}
-                {v.unit}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="mt-2 mb-4 text-sm font-semibold italic text-gray-900">
-        Vitals taken at{' '}
-        {[...uniqueDates]
-          .filter((d): d is string => Boolean(d))
-          .map(parseDateString)
-          .join('; ')}
-      </p>
+      {[...byDate]
+        .sort(([a], [b]) => b.localeCompare(a))
+        .map(([date, vitals]) => (
+          <CCDAValueList key={date} footer={takenOn('Vitals taken at', [date])}>
+            {vitals.map((vital) => (
+              <CCDAValueRow
+                key={vital.title}
+                title={vital.title}
+                value={vital.value}
+                unit={vital.unit}
+              />
+            ))}
+          </CCDAValueList>
+        ))}
     </>
   );
 }

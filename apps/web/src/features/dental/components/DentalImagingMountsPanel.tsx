@@ -41,7 +41,7 @@ export function DentalImagingMountsPanel({
                   .join(' · ') || t('Dental image group')}
               </p>
               {(mount.dicomStudyUid || mount.dicomSeriesUid) && (
-                <p className="mt-2 truncate text-xs text-slate-500">
+                <p className="mt-2 break-words text-xs text-slate-500">
                   {mount.dicomStudyUid || mount.dicomSeriesUid}
                 </p>
               )}

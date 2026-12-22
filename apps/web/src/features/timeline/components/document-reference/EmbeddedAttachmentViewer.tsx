@@ -6,6 +6,7 @@ import {
 import DOMPurify from 'dompurify';
 import parse from 'html-react-parser';
 
+import { ReadableTables } from '../../../../shared/components/ReadableTables';
 import {
   AttachmentContent,
   attachmentMimeType,
@@ -155,9 +156,9 @@ export function EmbeddedAttachmentViewer({
 
   if (preview.kind === 'html') {
     return (
-      <div className="prose prose-sm min-w-0 max-w-full overflow-x-auto break-words p-4 [overflow-wrap:anywhere]">
+      <ReadableTables className="prose prose-sm break-words p-4 [overflow-wrap:anywhere]">
         {preview.html}
-      </div>
+      </ReadableTables>
     );
   }
 

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import DOMPurify from 'dompurify';
 import parse from 'html-react-parser';
 import { ClinicalDocument } from '../../../../models/clinical-document/ClinicalDocument.type';
+import { ReadableTables } from '../../../../shared/components/ReadableTables';
 import { Modal } from '../../../../shared/components/Modal';
 import { ModalHeader } from '../../../../shared/components/ModalHeader';
 import { useClinicalDoc } from '../../../../shared/hooks/useClinicalDoc';
@@ -202,7 +203,7 @@ export function ShowDocumentResultsExpandable({
 
             {/* Display CCDA Document */}
             {ccda && (
-              <div className="text-md whitespace-wrap overflow-x-scroll p-4 text-gray-900">
+              <div className="text-md overflow-x-auto p-4 text-gray-900">
                 <DisplayCCDADocument
                   ccda={ccda}
                   matchedChunks={matchedChunks}
@@ -234,7 +235,9 @@ export function ShowDocumentResultsExpandable({
 
             {/* Display HTML Document */}
             {html && (
-              <div className="prose prose-sm overflow-x-auto p-4">{html}</div>
+              <ReadableTables className="prose prose-sm p-4">
+                {html}
+              </ReadableTables>
             )}
 
             {/* Fallback when the linked binary is not stored locally */}

@@ -162,7 +162,7 @@ export function ObservationResultsTable({
 
   return (
     <div className="overflow-hidden rounded-md border border-gray-200">
-      <table className="min-w-full divide-y divide-gray-100 text-sm">
+      <table className="w-full divide-y divide-gray-100 text-sm">
         <thead className="bg-gray-50 text-start text-xs font-semibold uppercase tracking-wide text-gray-500">
           <tr>
             <th className="px-3 py-2">
@@ -191,10 +191,10 @@ export function ObservationResultsTable({
         <tbody className="divide-y divide-gray-100">
           {rows.map(({ item, reading }) => (
             <tr key={item.id} className={reading.abnormal ? 'bg-red-50' : ''}>
-              <td className="px-3 py-2 align-top font-medium text-gray-800">
+              <td className="break-words px-3 py-2 align-top font-medium text-gray-800">
                 <bdi>{reading.name}</bdi>
               </td>
-              <td className="px-3 py-2 align-top">
+              <td className="break-words px-3 py-2 align-top">
                 <span
                   className={`font-semibold ${
                     reading.abnormal ? 'text-red-700' : 'text-gray-900'
@@ -204,7 +204,7 @@ export function ObservationResultsTable({
                 </span>
                 {reading.interpretation && (
                   <span
-                    className={`ms-2 rounded px-1.5 py-0.5 text-xs font-medium ${
+                    className={`ms-2 inline-block rounded px-1.5 py-0.5 text-xs font-medium ${
                       reading.abnormal
                         ? 'bg-red-100 text-red-700'
                         : 'bg-gray-100 text-gray-600'
