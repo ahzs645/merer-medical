@@ -108,75 +108,103 @@ export const databaseCollections = {
   },
 };
 
-export function handleJSONDataImport(
+/**
+ * Checks that a file really is a backup from this app. Restoring one erases
+ * everything first, so any other JSON has to be turned away before that: the
+ * app's own FHIR export used to be accepted here and left an empty database.
+ */
+export function readJsonBackup(
+  jsonString: string,
+): RxDumpDatabaseAny<DatabaseCollections> {
+  let data;
+  try {
+    data = JSON.parse(jsonString);
+  } catch {
+    throw Error('This file is not valid JSON. Nothing was changed.');
+  }
+  if (data?.resourceType) {
+    throw Error(
+      'This is a FHIR file, not a Mere backup, so it cannot be restored here. Nothing was changed.',
+    );
+  }
+  const collections = data?.collections;
+  const isBackup =
+    Array.isArray(collections) &&
+    collections.length > 0 &&
+    collections.every(
+      (collection) =>
+        collection?.name in databaseCollections &&
+        Array.isArray(collection.docs),
+    );
+  if (!isBackup) {
+    throw Error('This file is not a Mere backup. Nothing was changed.');
+  }
+  return data;
+}
+
+type ImportResult = {
+  error: Record<string, unknown>;
+  success: Record<string, unknown>;
+};
+
+/** Erases every collection, then fills them from a backup. */
+async function replaceDatabase(
+  db: RxDatabase<DatabaseCollections>,
+  data: RxDumpDatabaseAny<DatabaseCollections>,
+): Promise<number> {
+  await Promise.all(Object.values(db.collections).map((col) => col?.remove()));
+  await db.addCollections<DatabaseCollections>(databaseCollections);
+  const results = (await (db.importJSON(
+    data,
+  ) as unknown)) as Array<ImportResult>;
+  const failed = results.flatMap((result) => Object.keys(result.error));
+  if (failed.length > 0) {
+    console.error('Errors with import:', results);
+    throw Error(`${failed.length} documents were not able to be imported`);
+  }
+  return results.flatMap((result) => Object.keys(result.success)).length;
+}
+
+/**
+ * Restores a JSON backup, replacing what is on this device. If anything goes
+ * wrong part-way (a backup from a different version, a record that no longer
+ * fits), what was here before is put back.
+ */
+export async function handleJSONDataImport(
   jsonString: string,
   db: RxDatabase<DatabaseCollections>,
 ): Promise<string> {
-  return new Promise((resolve, reject) => {
-    if (jsonString) {
-      const data = JSON.parse(
-        jsonString as string,
-      ) as RxDumpDatabaseAny<DatabaseCollections>;
-      Promise.all(
-        Object.values(db.collections).map((col) => col?.remove()),
-      ).then(async () => {
-        await db.addCollections<DatabaseCollections>(databaseCollections);
-        try {
-          const i = db.importJSON(data);
-          const res = i as unknown as Promise<
-            {
-              error: Record<string, RxDocument>;
-              success: Record<string, RxDocument>;
-            }[]
-          >;
-          let errors = {};
-          let success = {};
-
-          (await res).forEach((item) => {
-            errors = { ...errors, ...item.error };
-            success = { ...success, ...item.success };
-          });
-
-          if (Object.keys(errors).length > 0) {
-            console.group('Errors with import:');
-            console.error(errors);
-            console.groupEnd();
-            reject(
-              Error(
-                `${
-                  Object.keys(errors).length
-                } documents were not able to be imported`,
-              ),
-            );
-          } else {
-            const imported = Object.keys(success).length;
-            // The other import door — a legacy JSON backup, and the demo's own
-            // seed — logged nothing, so the audit log could sit at "No audit
-            // events yet" directly after the database had been replaced.
-            // Written after the import, since this path drops every collection
-            // (the audit entries with them) before restoring.
-            await recordAuditEvent(db, {
-              action: 'record.import',
-              actor: 'local-user',
-              targetType: 'JSON backup',
-              source: 'Replaced everything on this device',
-              summary: `Imported ${imported} document${
-                imported === 1 ? '' : 's'
-              } from a JSON backup`,
-            });
-            resolve(`${imported} documents were successfully imported`);
-          }
-        } catch (e) {
-          console.error(e);
-          reject(
-            Error(
-              'There was an error importing your data: ' + (e as Error).message,
-            ),
-          );
-        }
-      });
-    }
+  const data = readJsonBackup(jsonString);
+  const before = await db.exportJSON();
+  let imported: number;
+  try {
+    imported = await replaceDatabase(db, data);
+  } catch (e) {
+    console.error(e);
+    await replaceDatabase(
+      db,
+      before as unknown as RxDumpDatabaseAny<DatabaseCollections>,
+    );
+    throw Error(
+      `The backup could not be restored, so your records were left as they were: ${
+        (e as Error).message
+      }`,
+    );
+  }
+  // The other import door — a legacy JSON backup, and the demo's own seed —
+  // logged nothing, so the audit log could sit at "No audit events yet"
+  // directly after the database had been replaced. Written after the import,
+  // since this path drops every collection (the audit entries with them)
+  // before restoring.
+  const summary = `${imported} document${imported === 1 ? '' : 's'}`;
+  await recordAuditEvent(db, {
+    action: 'record.import',
+    actor: 'local-user',
+    targetType: 'JSON backup',
+    source: 'Replaced everything on this device',
+    summary: `Imported ${summary} from a JSON backup`,
   });
+  return `${imported} documents were successfully imported`;
 }
 
 async function initDemoRxDb() {

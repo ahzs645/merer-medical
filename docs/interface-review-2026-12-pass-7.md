@@ -1,6 +1,8 @@
 # Interface review, seventh pass — screens that disagree with each other
 
-> **Status:** findings only. Nothing in this document has been fixed.
+> **Status:** findings 1–11 are fixed. The tables under "Screens that contradict
+> each other" and "Smaller" are still open, apart from anything pass 8 notes.
+> See [pass 8](./interface-review-2026-12-pass-8.md).
 
 Companion to [`interface-review-2026-09-pass-6.md`](./interface-review-2026-09-pass-6.md)
 and the [November mobile passes](./mobile-design-pass-2026-11-08/README.md).

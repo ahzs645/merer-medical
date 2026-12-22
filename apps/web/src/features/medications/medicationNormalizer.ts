@@ -138,6 +138,8 @@ function getMedicationCodes(resource: AnyRecord): MedicationCode[] {
   const codeableConcepts = [
     resource.medicationCodeableConcept,
     resource.medication,
+    // Where a medication typed into this app keeps its code.
+    resource.code,
     resource.contained?.find?.(
       (contained: AnyRecord) => contained?.resourceType === 'Medication',
     )?.code,
@@ -529,7 +531,10 @@ function getConditionalInstructions(
 
 function getNotes(resource: AnyRecord): string[] {
   const notes = [
-    ...(resource.note || []).map((note: AnyRecord) => note.text),
+    // DSTU2 allows one plain string here; R4 has a list of annotations.
+    ...[resource.note]
+      .flat()
+      .map((note) => (typeof note === 'string' ? note : note?.text)),
     resource.text?.div,
     resource.patientInstruction,
     resource.comment,

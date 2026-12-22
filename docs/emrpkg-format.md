@@ -159,15 +159,22 @@ pick a deserialiser. A future "smart import" can ingest either shape.
 
 ### Attachments
 
-Attachments are stored as raw bytes under `attachments/<id>`. Today the
-Dexie-sourced exporter is the only one that uses this folder; the
-RxDB-sourced exporter still leaves embedded base64 inside FHIR resources
-in `clinical_documents.json`. The format permits either; the manifest's
-`attachmentCount` reflects what's actually in the folder.
+Files kept in the app's own file store are written as raw bytes under
+`attachments/<id>` and named by the `file_store` table. Files embedded in a
+FHIR resource (`DocumentReference.content[].attachment.data`) or stored as an
+attachment row stay where they are, as base64 inside `clinical_documents.json`.
+The manifest's `attachmentCount` reflects what is actually in the folder.
 
 When attachments are extracted, the corresponding `attachments` table row
 carries `{ id, ownerType, ownerId, mime, size, sha256? }`. The bytes are
 linked by `id` to the `attachments/<id>` file in the zip.
+
+### What an unencrypted package exposes
+
+`connection_documents` is included so that portals keep syncing after a
+restore, and it holds each portal's access and refresh tokens. Treat an
+unencrypted package like a password as well as a medical record: encrypt it
+before it leaves the device.
 
 ## Pure helper API
 

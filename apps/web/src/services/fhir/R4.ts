@@ -84,7 +84,10 @@ export function mapProcedureToClinicalDocument(
     },
     metadata: {
       id: parseId(bundleItem),
-      date: bundleItem.resource?.performedDateTime || new Date(0).toISOString(),
+      date:
+        bundleItem.resource?.performedDateTime ||
+        bundleItem.resource?.performedPeriod?.start ||
+        new Date(0).toISOString(),
       display_name: bundleItem.resource?.code?.text,
     },
   };
@@ -162,7 +165,10 @@ export function mapObservationToClinicalDocument(
     },
     metadata: {
       id: parseId(bundleItem),
-      date: bundleItem.resource?.effectiveDateTime || new Date(0).toISOString(),
+      date:
+        bundleItem.resource?.effectiveDateTime ||
+        bundleItem.resource?.effectivePeriod?.start ||
+        new Date(0).toISOString(),
       display_name: (bundleItem.resource?.code?.text || '')
         ?.replace(/- final result/gi, '')
         .replace(/- final/gi, ''),
@@ -193,7 +199,10 @@ export function mapDiagnosticReportToClinicalDocument(
     },
     metadata: {
       id: parseId(bundleItem),
-      date: bundleItem.resource?.effectiveDateTime || new Date(0).toISOString(),
+      date:
+        bundleItem.resource?.effectiveDateTime ||
+        bundleItem.resource?.effectivePeriod?.start ||
+        new Date(0).toISOString(),
       display_name: (bundleItem.resource?.code?.text || '')
         ?.replace(/- final result/gi, '')
         .replace(/- final/gi, ''),

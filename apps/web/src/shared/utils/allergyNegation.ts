@@ -28,6 +28,22 @@ const ALLERGY_NEGATION_TEXT =
   /^(no known|nka\b|none known|not on file|patient not asked|unknown|no allergies)/i;
 
 /**
+ * Why an allergy record no longer stands, or undefined if it does. DSTU2 says
+ * so in `status`, R4 in `verificationStatus`.
+ */
+export function allergyWithdrawal(
+  resource: Record<string, unknown>,
+): 'ruled out' | 'entered in error' | undefined {
+  const states = [
+    resource['status'],
+    ...conceptCodes(resource['verificationStatus']),
+    firstText(resource['verificationStatus']),
+  ].map((state) => String(state ?? '').toLowerCase());
+  if (states.includes('refuted')) return 'ruled out';
+  return states.includes('entered-in-error') ? 'entered in error' : undefined;
+}
+
+/**
  * True when an AllergyIntolerance resource records the absence of an allergy
  * or that no allergy history was taken, rather than an actual allergen.
  *
@@ -38,6 +54,8 @@ export function isAllergyNegation(
   resource: Record<string, unknown>,
   name: string,
 ): boolean {
+  // An allergy that was ruled out is not one the patient has.
+  if (allergyWithdrawal(resource)) return true;
   const codes = [
     ...conceptCodes(resource['substance']),
     ...conceptCodes(resource['code']),

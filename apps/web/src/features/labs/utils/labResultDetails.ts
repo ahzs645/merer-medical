@@ -218,7 +218,9 @@ function getLabComments(resource: any, lab: LabDocument): string[] {
     [
       resource?.comments,
       resource?.comment,
-      ...(resource?.note || []).map((note: any) => note?.text),
+      ...[resource?.note]
+        .flat()
+        .map((note: any) => (typeof note === 'string' ? note : note?.text)),
       lab.metadata?.provenance_notes,
     ]
       .filter(isPresent)

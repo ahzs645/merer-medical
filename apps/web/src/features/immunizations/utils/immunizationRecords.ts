@@ -9,6 +9,11 @@ import { classifyVaccine } from './vaccineClassification';
  * the `fhir` package would not line up — this captures the read surface, with
  * every field optional because portals populate them inconsistently.
  */
+type CodedText = {
+  text?: string;
+  coding?: Array<{ system?: string; code?: string; display?: string }>;
+};
+
 type ImmunizationResource = {
   date?: string;
   occurrenceDateTime?: string;
@@ -20,10 +25,8 @@ type ImmunizationResource = {
   performer?:
     | { display?: string }
     | Array<{ display?: string; actor?: { display?: string } }>;
-  vaccineCode?: {
-    text?: string;
-    coding?: Array<{ system?: string; code?: string; display?: string }>;
-  };
+  vaccineCode?: CodedText;
+  code?: CodedText;
   protocolApplied?: Array<{ doseNumberPositiveInt?: number }>;
   note?: Array<{ text?: string }>;
 };
@@ -42,7 +45,8 @@ export function mapImmunizationDocument(
     document,
     vaccineKeys: classifyVaccine({
       name: vaccineName,
-      codings: resource.vaccineCode?.coding,
+      // A dose typed into this app keeps its code on `code`.
+      codings: (resource.vaccineCode ?? resource.code)?.coding,
     }),
     vaccineName,
     date:

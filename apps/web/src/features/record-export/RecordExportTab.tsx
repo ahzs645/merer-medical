@@ -14,11 +14,15 @@ import { GenericBanner } from '../../shared/components/GenericBanner';
 import { safeFormatDate } from '../../shared/utils/dateFormatters';
 import { getFhirResource } from '../../shared/utils/fhirResource';
 import { firstText } from '../../shared/utils/fhirText';
-import { isAllergyNegationRecord } from '../../shared/utils/allergyNegation';
+import {
+  allergyWithdrawal,
+  isAllergyNegationRecord,
+} from '../../shared/utils/allergyNegation';
 import { OtherDownloadDoors } from '../../shared/components/OtherDownloadDoors';
 import { resourceTypeLabel } from '../../shared/utils/resourceTypeLabels';
 import { referencedAttachmentIds } from '../../shared/utils/standaloneAttachments';
 import { useRecordChangeTick } from '../../shared/utils/recordChangeSignal';
+import { buildR4Bundle } from './fhir/buildR4Bundle';
 import { recordAuditEvent } from '../audit/auditLog';
 
 /**
@@ -40,8 +44,6 @@ interface Counts {
   byType: Record<string, number>;
   /** Attachment rows: shipped inside the bundle, never counted as records. */
   attachments: number;
-  /** Everything in the database, i.e. how many entries the bundle carries. */
-  entries: number;
 }
 
 function useAllRecords() {
@@ -83,26 +85,6 @@ function download(filename: string, content: string, type: string) {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
-}
-
-function buildBundle(docs: ClinicalDocument[], patientName: string) {
-  return {
-    resourceType: 'Bundle',
-    type: 'collection',
-    meta: {
-      tag: [
-        {
-          system: 'https://meremedical.co',
-          code: 'mere-export',
-          display: `Mere Medical export for ${patientName}`,
-        },
-      ],
-    },
-    entry: docs.map((doc) => ({
-      fullUrl: doc.metadata?.id,
-      resource: getFhirResource(doc),
-    })),
-  };
 }
 
 function esc(value: string): string {
@@ -147,7 +129,7 @@ function buildHtmlSummary(
   docs: ClinicalDocument[],
   patientName: string,
 ): string {
-  const today = safeFormatDate('2026-06-09', 'PP', '');
+  const today = safeFormatDate(new Date().toISOString(), 'PP', '');
   const sections = SUMMARY_SECTIONS.map(({ type, title }) => {
     const items = docs
       .filter((d) => summaryBucket(d) === type)
@@ -159,10 +141,12 @@ function buildHtmlSummary(
           firstText(r['medicationCodeableConcept']) ||
           firstText(r['vaccineCode']) ||
           'Record';
+        const withdrawal =
+          type === 'allergyintolerance_negation' && allergyWithdrawal(r);
         const date = d.metadata?.date
           ? safeFormatDate(d.metadata.date, 'PP', '')
           : '';
-        return `<tr><td>${esc(name)}</td><td>${esc(date)}</td></tr>`;
+        return `<tr><td>${esc(withdrawal ? `${name} (${withdrawal})` : name)}</td><td>${esc(date)}</td></tr>`;
       });
     if (items.length === 0) return '';
     return `<h2>${esc(title)} (${items.length})</h2><table><thead><tr><th>Name</th><th>Date</th></tr></thead><tbody>${items.join(
@@ -220,7 +204,6 @@ export function RecordExportTab() {
     );
     return docs.reduce(
       (acc, doc) => {
-        acc.entries += 1;
         const type = doc.data_record.resource_type;
         const isWrappedAttachment =
           type === 'documentreference_attachment' &&
@@ -250,7 +233,7 @@ export function RecordExportTab() {
         acc.byType[bucket] = (acc.byType[bucket] || 0) + 1;
         return acc;
       },
-      { total: 0, byType: {}, attachments: 0, entries: 0 } as Counts,
+      { total: 0, byType: {}, attachments: 0 } as Counts,
     );
   }, [docs]);
 
@@ -363,7 +346,7 @@ export function RecordExportTab() {
                   const filename = `mere-fhir-bundle-${slug}.json`;
                   download(
                     filename,
-                    JSON.stringify(buildBundle(docs, patientName), null, 2),
+                    JSON.stringify(buildR4Bundle(docs, user), null, 2),
                     'application/fhir+json',
                   );
                   setLastDownload(filename);
@@ -414,11 +397,13 @@ export function RecordExportTab() {
                     FHIR Bundle
                   </dt>
                   <dd className="mt-1 text-sm text-gray-600">
+                    {`All ${counts.total} records in FHIR R4, linked to your profile`}
                     {counts.attachments > 0
-                      ? `Everything, unabridged: ${counts.entries} entries as an R4 collection Bundle — your ${counts.total} records plus ${counts.attachments} attached files.`
-                      : `Everything, unabridged: ${counts.entries} entries as an R4 collection Bundle.`}{' '}
-                    Machine-readable, for importing into another health app or
-                    keeping as a backup.
+                      ? `, with ${counts.attachments} attached files inside the documents they belong to. `
+                      : '. '}
+                    Machine-readable, for giving to another health app. To keep
+                    a backup you can restore here, use the encrypted package in
+                    Settings instead.
                   </dd>
                 </div>
               </dl>

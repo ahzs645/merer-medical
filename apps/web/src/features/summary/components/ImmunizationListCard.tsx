@@ -3,6 +3,10 @@ import { ChevronDownIcon } from '@heroicons/react/20/solid';
 import { formatRecordDate } from '../../../shared/utils/dateFormatters';
 import { BundleEntry, Immunization } from 'fhir/r2';
 import { ClinicalDocument } from '../../../models/clinical-document/ClinicalDocument.type';
+import {
+  mapImmunizationDocument,
+  wasGiven,
+} from '../../immunizations/utils/immunizationRecords';
 import { CardBase } from '../../connections/components/CardBase';
 
 function getVaccineCode(item: ClinicalDocument<BundleEntry<Immunization>>) {
@@ -36,11 +40,13 @@ export function ImmunizationListCard({
 }: {
   items: ClinicalDocument<BundleEntry<Immunization>>[];
 }) {
-  if (items.length === 0) return null;
+  // A refused or withdrawn dose is not one the reader has had.
+  const given = items.filter((item) => wasGiven(mapImmunizationDocument(item)));
+  if (given.length === 0) return null;
   const sortItems = groupBy<
     ClinicalDocument<BundleEntry<Immunization>>,
     string
-  >(items, getVaccineCode);
+  >(given, getVaccineCode);
 
   return (
     <div className="col-span-6 sm:col-span-3 ">

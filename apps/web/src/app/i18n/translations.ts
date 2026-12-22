@@ -67,6 +67,7 @@ export const arabicTranslations: Record<string, string> = {
   Connection: 'اتصال',
   Connections: 'الاتصالات',
   Continue: 'متابعة',
+  Description: 'الوصف',
   Date: 'التاريخ',
   'Date range': 'نطاق التاريخ',
   Delete: 'حذف',

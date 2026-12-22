@@ -233,7 +233,7 @@ function isActive(document: ClinicalDocument) {
     .join(' ')
     .toLowerCase();
 
-  return !/\b(inactive|resolved|entered-in-error|stopped|completed|cancelled)\b/.test(
+  return !/\b(inactive|resolved|refuted|entered-in-error|stopped|completed|cancelled)\b/.test(
     statusText,
   );
 }

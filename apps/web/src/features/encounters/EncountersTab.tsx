@@ -17,6 +17,7 @@ import { safeFormatDate } from '../../shared/utils/dateFormatters';
 import { getEncounterLocation } from '../../shared/utils/fhirAccessHelpers';
 import { getFhirResource } from '../../shared/utils/fhirResource';
 import { firstText, periodStart } from '../../shared/utils/fhirText';
+import { stripHtmlTags } from '../../services/fhir/R4';
 import { ManualRecordActions } from '../manual-entry/ManualRecordActions';
 import { SourceLine } from '../../shared/components/SourceLine';
 import { timelineDatePath } from '../timeline/timelineQueryParam';
@@ -138,19 +139,32 @@ function mapEncounterDocs(
     .filter((d) => d.data_record?.resource_type === 'encounter')
     .map((d) => {
       const r = getFhirResource<Record<string, unknown>>(d);
-      const classDisplay = firstText(
-        (r['class'] as Record<string, unknown>)?.['display'],
-      );
+      // R4 has a coding here, DSTU2 one word, and visits typed into this app
+      // carry the placeholder "manual".
+      const visitClass = r['class'];
+      const classDisplay =
+        typeof visitClass === 'string'
+          ? visitClass === 'manual'
+            ? undefined
+            : visitClass.charAt(0).toUpperCase() + visitClass.slice(1)
+          : firstText((visitClass as Record<string, unknown>)?.['display']);
       const date = periodStart(r['period']) || d.metadata?.date;
       const day = (date || '').slice(0, 10);
       return {
         id: d.id,
         document: d,
-        title: d.metadata?.display_name || classDisplay || 'Encounter',
+        title:
+          // Visits synced earlier hold the portal's HTML as their name.
+          stripHtmlTags(d.metadata?.display_name) ||
+          firstText((r['type'] as unknown[] | undefined)?.[0]) ||
+          classDisplay ||
+          'Encounter',
         date,
         classDisplay,
         location: getEncounterLocation(d),
-        reason: firstText((r['reasonCode'] as unknown[] | undefined)?.[0]),
+        reason: firstText(
+          ((r['reasonCode'] ?? r['reason']) as unknown[] | undefined)?.[0],
+        ),
         // Same-day count of OTHER records (encounters aren't counted above).
         sameDayCount: day ? recordsByDay.get(day) || 0 : 0,
         source:

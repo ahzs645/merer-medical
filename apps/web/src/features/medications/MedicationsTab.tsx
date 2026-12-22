@@ -21,7 +21,10 @@ import {
   RecordHeaderLink,
   RecordPageHeader,
 } from '../../shared/components/records/RecordPageHeader';
-import { isAllergyNegation } from '../../shared/utils/allergyNegation';
+import {
+  allergyWithdrawal,
+  isAllergyNegation,
+} from '../../shared/utils/allergyNegation';
 import { getAllergyIntoleranceDisplayName } from '../../shared/utils/fhirAccessHelpers';
 import { getFhirResource } from '../../shared/utils/fhirResource';
 import {
@@ -216,6 +219,9 @@ function AllergySafetyPanel({ allergies }: { allergies: ClinicalDocument[] }) {
         // "No Known Allergies" / "Not on File" are statements about the list,
         // not allergens. Chipping them next to PENICILLIN reads as five more
         // things the patient reacts to, which is the opposite of what they say.
+        withdrawn: allergyWithdrawal(
+          (resource as unknown as Record<string, unknown>) ?? {},
+        ),
         isNegation: isAllergyNegation(
           (resource as unknown as Record<string, unknown>) ?? {},
           name,
@@ -236,6 +242,7 @@ function AllergySafetyPanel({ allergies }: { allergies: ClinicalDocument[] }) {
     })
     .filter(
       (item) =>
+        !item.withdrawn &&
         !['inactive', 'resolved', 'entered-in-error'].includes(
           item.status.toLowerCase(),
         ),

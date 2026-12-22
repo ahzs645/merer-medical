@@ -99,3 +99,35 @@ describe('medication adherence', () => {
     expect(item?.adherence).toBe('not-taking');
   });
 });
+
+describe('valid FHIR the page used to trip over', () => {
+  it('reads a DSTU2 note, which is one plain string', () => {
+    const item = normalizeMedicationDocument(
+      medicationDocument({
+        resourceType: 'MedicationStatement',
+        status: 'active',
+        medicationCodeableConcept: { text: 'Finasteride' },
+        note: 'Reconciled at the last visit',
+      }),
+    );
+    expect(JSON.stringify(item)).toContain('Reconciled at the last visit');
+  });
+
+  it('finds the code on a medication typed into this app', () => {
+    const item = normalizeMedicationDocument(
+      medicationDocument({
+        resourceType: 'MedicationStatement',
+        code: {
+          text: 'Lisinopril',
+          coding: [
+            {
+              system: 'http://www.nlm.nih.gov/research/umls/rxnorm',
+              code: '29046',
+            },
+          ],
+        },
+      }),
+    );
+    expect(JSON.stringify(item)).toContain('29046');
+  });
+});
